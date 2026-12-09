@@ -1,6 +1,8 @@
 // Shared helpers: data loading, wording of probabilities, scenario choice, tiny SVG helpers.
 
-export const SCENARIO_KEY = "scenario";
+// "scen", not "scenario": values saved under the old key were ids, so a saved reference choice froze on the field
+// of the day; dropping them sends everyone back to the reference once.
+export const SCENARIO_KEY = "scen";
 const EARLY_DAYS = 60; // before this, the site says plainly that the numbers are mostly a curiosity
 // Legal blackout windows (loi n° 77-808) come from pipeline/blackout.py through summary.json.
 export const inBlackout = (summary, now = Date.now()) => summary.constants.blackout.some(([a, b]) => now >= Date.parse(a) && now < Date.parse(b));
@@ -66,7 +68,7 @@ export function scenarioTabs(el, summary, current, onChange) {
       b.setAttribute("aria-pressed", String(active));
       b.disabled = disabled;
       if (disabled) b.title = "Combinaison pas assez testée par les instituts";
-      b.onclick = () => { if (active) return; setScenario(key); onChange(key); };
+      b.onclick = () => { if (active) return; setScenario(scenarioToken(summary, key)); onChange(key); };
       wrap.append(b);
     }
     box.append(wrap);
@@ -87,8 +89,21 @@ export function scenarioTabs(el, summary, current, onChange) {
   box.append(note);
 }
 
+// What a choice is saved as (preference, links): the reference scenarios by meaning, since their ids change when
+// the computed reference line-up does; other line-ups by id, which is fixed by their candidates.
+export function scenarioToken(summary, key) {
+  const s = summary.scenarios[key];
+  return !s.reference ? key : s.rn === "bardella" ? "bardella" : "ref";
+}
+
+const fromToken = (summary, t) =>
+  t === "ref" ? summary.reference
+    : t === "bardella" ? Object.keys(summary.scenarios).find((k) => summary.scenarios[k].rn === "bardella")
+    : t;
+
 // Unknown or outdated scenario key (old links, saved preference) → the reference scenario.
-export const resolveScenario = (summary, ...keys) => keys.find((k) => k && summary.scenarios[k]) ?? summary.reference;
+export const resolveScenario = (summary, ...tokens) =>
+  tokens.map((t) => t && fromToken(summary, t)).find((k) => k && summary.scenarios[k]) ?? summary.reference;
 
 export function svg(tag, attrs = {}, text) {
   const n = document.createElementNS("http://www.w3.org/2000/svg", tag);

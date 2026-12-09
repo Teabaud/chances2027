@@ -120,3 +120,18 @@ for (const [label, key, g, curId] of [
   console.log(`  ${label}: éviter → ${N(v.forAvoid)}, faire gagner → ${N(v.forSupport)}`);
 }
 console.log("vote-logic tests ok");
+
+// Saved choices and links: the reference scenarios are kept by meaning and follow the reference when it changes.
+{
+  // ponytail: common.js builds its tooltip at load; a bare stub is enough for the pure functions tested here
+  globalThis.document ??= { createElement: () => ({ setAttribute() {} }), addEventListener() {} };
+  const { resolveScenario, scenarioToken } = await import("../site/common.js");
+  const before = { reference: "lu-old", scenarios: { "lu-old": { rn: "lepen", reference: true }, "bd-lu-old": { rn: "bardella", reference: true }, "lu-x": { rn: "lepen", reference: false } } };
+  const after = { reference: "lu-new", scenarios: { "lu-new": { rn: "lepen", reference: true }, "bd-lu-new": { rn: "bardella", reference: true }, "lu-old": { rn: "lepen", reference: false }, "lu-x": { rn: "lepen", reference: false } } };
+  const follow = (key) => resolveScenario(after, scenarioToken(before, key));
+  assert.equal(follow("lu-old"), "lu-new", "a saved reference choice follows the new reference");
+  assert.equal(follow("bd-lu-old"), "bd-lu-new", "a saved Bardella choice follows the new reference");
+  assert.equal(follow("lu-x"), "lu-x", "another line-up stays chosen");
+  assert.equal(resolveScenario(after, "lu-gone"), "lu-new", "unknown ids fall back to the reference");
+  assert.equal(resolveScenario(after, "", "ref"), "lu-new", "the first usable token wins");
+}
