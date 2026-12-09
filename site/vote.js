@@ -86,7 +86,7 @@ async function update() {
   writeHash();
   const out = document.getElementById("result");
   if (inBlackout(summary)) {
-    out.innerHTML = `<p class="box warn">L'outil est suspendu la veille et le jour du vote, comme le prévoit la loi n° 77-808. Il revient le dimanche à 20 h.</p>`;
+    out.innerHTML = `<p class="box warn">L'outil est suspendu la veille et le jour du vote, comme le prévoit la loi n° 77-808. Il ne rouvrira pas : il sert seulement au premier tour.</p>`;
     return;
   }
   const ids = sc().candidates.map((c) => c.id);
@@ -202,7 +202,7 @@ if (firstRoundOver(summary)) {
   renderStatus(summary);
   document.getElementById("caveat").innerHTML = caveat(summary);
   document.getElementById("tool").innerHTML = `<p class="box">Le premier tour est passé. Cet outil comparait les votes possibles ` +
-    `au premier tour ; il n'a plus d'objet pour le second. <a href="index.html">Voir les chances du second tour</a>.</p>`;
+    `au premier tour ; il n'a plus d'objet pour le second. <a href="index.html">Retour à l'accueil</a>.</p>`;
 } else {
   renderInputs();
   update();

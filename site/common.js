@@ -18,9 +18,8 @@ export function statusNote(summary, now = Date.now()) {
     return `L'élection a eu lieu le ${frDate(summary.r2_date)}. Ces chiffres sont les dernières estimations publiées avant le vote.`;
   }
   if ((summary.phase ?? "r1") === "r1" && now >= Date.parse(r1End)) {
-    return `Le premier tour a eu lieu le ${frDate(summary.r1_date)}. Ces chiffres datent d'avant le vote ; ils seront remplacés par ceux du second tour.`;
+    return `Le premier tour a eu lieu le ${frDate(summary.r1_date)}. Ces chiffres datent d'avant le vote.`;
   }
-  if (inBlackout(summary, now)) return null; // the pages carry their own blackout notice
   if (daysBetween(now, Date.parse(summary.asof + "T12:00:00")) > STALE_DAYS) {
     return `Ces chiffres n'ont pas été mis à jour depuis le ${frDate(summary.asof)}.`;
   }

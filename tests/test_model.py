@@ -296,6 +296,58 @@ def test_duplicate_candidate_drops_the_hypothesis_not_the_build() -> None:
     assert not out.duplicated(["hyp", "candidate"]).any() and POLLS.hyp.iloc[0] not in set(out.hyp)
 
 
+def test_unknown_pollster_warns_once_per_name() -> None:
+    """pollster_id runs per row: a new pollster flooded warnings.log past GitHub's comment size (review C1)."""
+    alerts.reset()
+    pd.Series(["Viavoice"] * 50 + ["CSA"] * 30).map(fetch.pollster_id)
+    lines = alerts.LOG.read_text().splitlines()
+    assert len(lines) == 2, lines[:3]
+
+
+def test_odd_cells_drop_their_hypothesis() -> None:
+    """« <1 » as a share or a malformed date crashed the build outside load_source's guard (review I1)."""
+    bad = POLLS.copy().astype({"share": object})
+    h1, h2 = POLLS.hyp.unique()[:2]
+    bad.loc[bad.hyp == h1, "share"] = "<1"
+    bad.loc[bad.hyp == h2, "end"] = "pas une date"
+    out = fetch.clean(bad)
+    assert not {h1, h2} & set(out.hyp) and len(set(out.hyp)) == POLLS.hyp.nunique() - 2
+    fetch.merge(out[out.source == "mieuxvoter"], out[out.source == "sondax"])
+
+
+def test_any_loader_error_keeps_the_previous_rows() -> None:
+    def nan_name(path: Path) -> pd.DataFrame:
+        raise TypeError("normalize() argument 2 must be str, not float")  # an empty pollster or candidate cell
+
+    assert len(load_offline(nan_name)) == (POLLS.source == "mieuxvoter").sum()
+
+
+def test_backfill_skips_a_past_date_that_fails() -> None:
+    """A newly offered line-up gets its past recomputed; one failing past date must not stop the build (review I2)."""
+    out, polls_path, real = model.OUT, model.POLLS, model.simulate_scenario
+    model.OUT, model.POLLS = Path(tempfile.mkdtemp()), Path(__file__).parent / "fixtures" / "polls.csv"
+    try:
+        model.main(pd.Timestamp("2026-12-09"))
+        (model.OUT / "history.csv").unlink()
+
+        def broken(*a, **k):
+            raise IndexError("proxy table")
+
+        model.simulate_scenario = broken
+        model.backfill_history()
+    finally:
+        model.OUT, model.POLLS, model.simulate_scenario = out, polls_path, real
+
+
+def test_r2_scenario_with_no_run_off_poll_in_the_window() -> None:
+    """Between rounds with no head-to-head in the last 120 days the reference scenario crashed (review M1)."""
+    sc = model.build_r2_scenario(POLLS, ["le-pen", "philippe"], [30.0, 20.0], pd.Timestamp("2027-04-19"), NAMES)
+    p1, p2, rn = model.load_params()
+    s = model.summarise(model.simulate_scenario(sc, p1, p2, rn, np.random.default_rng(0)), sc["avg"], NAMES)
+    assert all(c["p_win"] is None for c in s["candidates"])
+    json.dumps(s, allow_nan=False)
+
+
 if __name__ == "__main__":
     for name, fn in [(n, f) for n, f in globals().items() if n.startswith("test_")]:
         fn()

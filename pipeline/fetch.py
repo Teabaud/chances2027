@@ -7,6 +7,7 @@ A poll is identified by (pollster, fieldwork end date); Sondax polls already in 
 import re
 import unicodedata
 import urllib.request
+from functools import cache
 from pathlib import Path
 
 import pandas as pd
@@ -56,6 +57,7 @@ def slug(name: str) -> str:
     return ascii_lower(name).removeprefix("de ").replace(" ", "-")
 
 
+@cache  # called once per row: warn once per unknown name, not once per row (warnings.log feeds a GitHub issue)
 def pollster_id(name: str) -> str:
     """'Toluna Harris Interactive' -> 'harris', 'Cluster 17' -> 'cluster17', 'Élabe' -> 'elabe'."""
     squashed = re.sub(r"[^a-z0-9]", "", ascii_lower(name))
@@ -143,7 +145,7 @@ def load_source(name: str, url: str, loader, previous: pd.DataFrame | None) -> p
         if kept is not None and len(rows) < MIN_KEEP * len(kept):
             raise ValueError(f"{len(rows)} rows, {len(kept)} last time")
         return rows
-    except (OSError, KeyError, ValueError, pd.errors.ParserError) as err:
+    except Exception as err:  # trust boundary: any upstream surprise (renamed column, empty cell, HTML page…)
         if kept is None:
             raise
         warn(f"source {name} unusable ({err!r}); keeping its {len(kept)} rows from the last run")
@@ -152,10 +154,14 @@ def load_source(name: str, url: str, loader, previous: pd.DataFrame | None) -> p
 
 def clean(polls: pd.DataFrame) -> pd.DataFrame:
     """Drop hypotheses an upstream typo broke (a candidate twice, a missing share) rather than stop the update."""
-    bad = set(polls.hyp[polls.duplicated(["hyp", "candidate"], keep=False) | ~pd.to_numeric(polls.share).notna()])
+    share = pd.to_numeric(polls.share, errors="coerce")
+    end = pd.to_datetime(polls.end, errors="coerce", format="%Y-%m-%d")
+    broken = polls.duplicated(["hyp", "candidate"], keep=False) | ~share.notna() | end.isna()
+    bad = set(polls.hyp[broken])
     if bad:
         warn(f"dropped {len(bad)} malformed hypotheses: {sorted(map(str, bad))[:5]}")
-    return polls[~polls.hyp.isin(bad)]
+    keep = ~polls.hyp.isin(bad).to_numpy()  # positional: concatenated frames repeat index labels
+    return polls[keep].assign(share=share.to_numpy()[keep])
 
 
 def main() -> None:

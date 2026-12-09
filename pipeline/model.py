@@ -336,7 +336,7 @@ def build_r2_scenario(
     d2 = (R2_DATE - asof).days
     pair = set(qualified)
     polled = r2_averages(r2, asof, d2).assign(extra_sd=0.0)
-    polled = polled[[{a, b} == pair for a, b in zip(polled.a, polled.b)]]
+    polled = polled[polled.a.isin(pair) & polled.b.isin(pair)]  # a boolean mask, also when no duel is in the window
     in_window = pd.to_datetime(r2.end) > asof - pd.Timedelta(days=R2_WINDOW_DAYS)
     duel_hyps = r2.groupby("hyp").candidate.agg(set).map(lambda c: c == pair)
     used = r2[in_window & r2.hyp.map(duel_hyps)]
@@ -607,7 +607,10 @@ def backfill_history() -> None:
         part = {}
         for sc in build_scenarios(polls, reference, asof, names, only=todo, derived=need_derived):
             if sc["key"] in offered:
-                part[sc["key"]] = scenario_summary(sc, simulate_scenario(sc, p1, p2, rn_bias, rng), names)
+                try:
+                    part[sc["key"]] = scenario_summary(sc, simulate_scenario(sc, p1, p2, rn_bias, rng), names)
+                except Exception as err:  # noqa: BLE001 — a missing past point is harmless; a failed build every day is not
+                    print(f"{d} {sc['key']} skipped: {err!r}")
         append_history(d, part)
         print(
             d,
