@@ -93,10 +93,7 @@ a.btn { display: inline-block; text-decoration: none; background: var(--accent);
 .chart { width: 100%; overflow: visible; }
 .chart text { fill: var(--text-2); font-size: 13px; }
 .chart .label { fill: var(--text); font-size: 14px; }
-.chart .value { fill: var(--text); font-size: 13px; font-variant-numeric: tabular-nums; }
 .chart .grid { stroke: var(--border); stroke-width: 1; }
-.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.9rem; color: var(--text-2); margin: 6px 0; }
-.legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
 .tooltip {
   position: fixed; pointer-events: none; z-index: 10; background: var(--text); color: var(--surface);
   font-size: 0.85rem; padding: 6px 9px; border-radius: 6px; max-width: 260px; display: none;

@@ -112,14 +112,6 @@ export function svg(tag, attrs = {}, text) {
   return n;
 }
 
-// Horizontal bar with a 4px rounded end at the value side, square at the baseline.
-export function hbar(x0, y, w, h, fill) {
-  const r = Math.min(4, w / 2, h / 2);
-  if (w <= 0.5) return svg("rect", { x: x0, y, width: 0.5, height: h, fill });
-  const d = `M${x0},${y} h${w - r} a${r},${r} 0 0 1 ${r},${r} v${h - 2 * r} a${r},${r} 0 0 1 ${-r},${r} h${-(w - r)} z`;
-  return svg("path", { d, fill });
-}
-
 const tip = document.createElement("div");
 tip.className = "tooltip";
 tip.setAttribute("role", "status");
