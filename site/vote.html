@@ -4,55 +4,43 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Présidentielle 2027, mon vote</title>
-<meta name="description" content="Dites qui vous soutenez et qui vous jugez inacceptable : l'outil compare, d'après les sondages, l'effet de chaque vote au premier tour. Tout est calculé sur votre appareil.">
+<title>Présidentielle 2027, quel bulletin sert le mieux vos choix ?</title>
+<meta name="description" content="Dites qui vous aimeriez voir gagner et qui vous refusez : d'après les sondages, l'outil indique le bulletin du premier tour qui sert le mieux vos choix. Tout est calculé sur votre appareil.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
-<meta property="og:title" content="Présidentielle 2027 : quel vote sert le mieux vos choix ?">
-<meta property="og:description" content="Dites qui vous soutenez et qui vous jugez inacceptable : l'outil compare l'effet de chaque vote au premier tour, d'après les sondages. Rien n'est envoyé.">
+<meta property="og:title" content="Présidentielle 2027 : quel bulletin sert le mieux vos choix ?">
+<meta property="og:description" content="Dites qui vous aimeriez voir gagner et qui vous refusez : l'outil compare l'effet de chaque vote au premier tour, d'après les sondages. Rien n'est envoyé.">
 <meta property="og:url" content="https://teabaud.github.io/chances2027/vote.html">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://teabaud.github.io/chances2027/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="vote.css">
 </head>
 <body>
 <header><nav>
-  <a class="brand" href="index.html">Présidentielle 2027 · les chances</a>
+  <a class="brand" href="index.html">Présidentielle 2027</a>
   <a href="index.html">La course</a>
-  <a href="vote.html" aria-current="page">Mon vote</a>
   <a href="methode.html">Méthode</a>
+  <a class="btn primary" href="vote.html" aria-current="page">Trouver mon vote</a>
 </nav></header>
 <main>
-  <h1>Vote sincère ou vote stratégique ?</h1>
   <div id="status"></div>
-  <div id="tool">
-  <p class="lead">Au premier tour, voter pour son candidat préféré n'est pas toujours le meilleur moyen d'obtenir le résultat qu'on souhaite.
-    Dites ce que vous pensez des candidats : l'outil indique quel vote sert le mieux vos préférences, d'après les sondages actuels.</p>
-  <p class="small muted">Vos réponses restent sur votre appareil, rien n'est envoyé. Pour les retrouver ou les partager, copiez l'URL de la page.</p>
-  <div id="scenarios"></div>
+  <div id="tool" class="flow"></div>
 
-  <h2>1. Que pensez-vous des candidats ?</h2>
-  <p class="small muted">Par défaut, tous les candidats sont « acceptables ». Changez seulement ceux qui comptent pour vous.</p>
-  <div id="cands"></div>
-
-  <h2>2. Pour qui comptiez-vous voter au premier tour ?</h2>
-  <select id="current" aria-label="Votre intention de vote actuelle"></select>
-
-  <h2 id="result-h">3. Pour qui voter ?</h2>
-  <div id="result" aria-live="polite"><p class="muted">Indiquez au moins un candidat que vous soutenez ou que vous jugez inacceptable.</p></div>
-  </div>
-
-  <section class="notes">
+  <section class="notes" id="notes" hidden>
   <h2>À savoir</h2>
   <div id="caveat"></div>
-
+  <div id="scenarios"></div>
   <details>
     <summary>Pourquoi « les électeurs qui pensent comme vous » ?</summary>
     <p>Une seule voix ne décide presque jamais d'une présidentielle, moins d'une fois sur dix millions.
       L'outil raisonne donc pour un groupe d'électeurs qui pensent comme vous et feraient le même choix.
       Plus le groupe est grand, plus l'effet est grand : les chiffres affichés sont pour environ un million d'électeurs.</p>
-    <p>Pour chaque objectif, l'outil conseille le vote qui donne le meilleur résultat pour ce groupe. Quand plusieurs votes font aussi bien,
-      à la précision du calcul près, il retient celui que vous préférez : un candidat que vous soutenez, puis votre choix actuel.
-      Quand l'écart avec votre choix actuel est faible, moins d'un point sur 100, il le dit.</p>
+    <p>L'outil conseille le bulletin qui donne le meilleur résultat pour ce groupe, pour l'objectif que vous avez mis en premier.
+      Quand plusieurs bulletins font aussi bien, à la précision du calcul près, il retient celui que vous préférez :
+      un candidat que vous soutenez, puis votre choix actuel. Quand l'écart avec votre choix actuel est faible, moins d'un point sur 100, il le dit.</p>
   </details>
   <details>
     <summary>Ce que l'outil ne prend pas en compte</summary>
@@ -64,6 +52,7 @@
     </ul>
     <p>L'outil indique ce qui est le plus efficace <em>selon vos réponses</em>. Il ne dit pas qui devrait gagner.</p>
   </details>
+  <p class="small muted">Vos réponses restent sur votre appareil, rien n'est envoyé. Elles sont dans l'adresse de cette page : gardez-la pour les retrouver.</p>
   </section>
 </main>
 <footer>
