@@ -15,26 +15,35 @@ function parseCsv(text) {
   return lines.map((l) => Object.fromEntries(l.split(",").map((v, i) => [keys[i], isNaN(+v) ? v : +v])));
 }
 
+const R2 = summary.phase === "r2"; // between the rounds: one run-off scenario, no first-round charts
+
 function render() {
   const sc = summary.scenarios[scen];
   const cands = [...sc.candidates].sort((a, b) => b.p_qualify - a.p_qualify);
-  scenarioTabs(document.getElementById("scenarios"), summary, scen, (s) => { scen = s; render(); });
+  if (R2) document.getElementById("r1-only").hidden = true;
+  else scenarioTabs(document.getElementById("scenarios"), summary, scen, (s) => { scen = s; render(); });
   document.getElementById("asof").textContent =
     `Mis à jour le ${frDate(summary.asof)} · 1er tour le ${frDate(summary.r1_date)}, second tour le ${frDate(summary.r2_date)}`;
   document.getElementById("caveat").innerHTML = caveat(summary);
   renderStatus(summary);
   headline(cands);
+  historyChart(cands);
+  if (R2) return;
   winTable(cands);
   finalsTable(sc);
   sharesChart(cands);
-  historyChart(cands);
   duelsTable(sc);
 }
 
 function headline(cands) {
   const top = cands[0];
   const el = document.getElementById("headline");
-  if (top.p_qualify >= NEAR_CERTAIN) {
+  if (R2) {
+    const [a, b] = [...cands].sort(byWinDesc);
+    el.innerHTML = a.p_win === null
+      ? `Second tour le ${frDate(summary.r2_date)} entre ${a.name} et ${b.name}. Aucun sondage récent ne les oppose : les chances de victoire ne sont pas calculées.`
+      : `Second tour le ${frDate(summary.r2_date)} : ${a.name} a ${chances(a.p_win)} de l'emporter face à ${b.name}.`;
+  } else if (top.p_qualify >= NEAR_CERTAIN) {
     el.innerHTML = `${top.name} a ${chances(top.p_qualify)} d'être au second tour` +
       (top.p_win === null ? ". " : `, et ${chances(top.p_win)} de remporter l'élection. `) + `Reste à savoir qui lui fera face.`;
   } else if (cands.every((c) => c.p_win === null)) { // no run-off poll in the window: no win chance is published
@@ -100,7 +109,7 @@ function historyChart(cands) {
   const rows = history.filter((r) => r.scenario === scen);
   // the x axis spans the reference history, so a line-up tested only recently starts later instead of stretching
   // one time axis for all scenarios: a line-up tested only recently starts later instead of stretching
-  const dates = [...new Set(history.map((r) => r.date))].sort();
+  const dates = [...new Set((R2 ? rows : history).map((r) => r.date))].sort(); // the run-off has no pre-vote past
   if (dates.length < 2) { el.innerHTML = "<p class='muted small'>L'historique s'affichera après quelques jours de mises à jour.</p>"; return; }
   // the HISTORY_MAX candidates with the best chance of winning today
   const ids = cands.filter((c) => c.p_win !== null).sort(byWinDesc).slice(0, HISTORY_MAX).map((c) => c.id);

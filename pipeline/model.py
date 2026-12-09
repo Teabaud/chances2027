@@ -7,6 +7,7 @@ Candidates never polled in R2 get the weakest polled strength; their R2 figures 
 import hashlib
 import json
 import sys
+import tomllib
 from datetime import date
 from pathlib import Path
 
@@ -14,9 +15,20 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent))
-from aggregate import R1_WINDOW_DAYS, pollsters_testing, r1_average, r2_averages, tested_counts
-from blackout import WINDOWS as BLACKOUT
+from aggregate import (
+    R1_WINDOW_DAYS,
+    R2_WINDOW_DAYS,
+    R1Average,
+    pollsters_testing,
+    r1_average,
+    r2_averages,
+    tested_counts,
+)
 from alerts import warn
+from blackout import R1_DATE as R1_DAY
+from blackout import R2_DATE as R2_DAY
+from blackout import RESULTS
+from blackout import WINDOWS as BLACKOUT
 from simulate import ErrorParams, draw_r1, draw_r2, outcomes, sigma
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,8 +36,7 @@ POLLS = ROOT / "data" / "polls.csv"
 PARAMS = ROOT / "data" / "error_params.json"
 BACKTEST = ROOT / "site" / "data" / "backtest.json"
 OUT = ROOT / "site" / "data"
-R1_DATE = pd.Timestamp("2027-04-18")
-R2_DATE = pd.Timestamp("2027-05-02")
+R1_DATE, R2_DATE = pd.Timestamp(R1_DAY), pd.Timestamp(R2_DAY)
 N_DRAWS = 10_000
 REGISTERED = 49_000_000  # ponytail: 2022 figures held fixed; update with the 2027 electoral roll
 TURNOUT_EXPRESSED_R1, TURNOUT_EXPRESSED_R2 = 0.72, 0.63
@@ -304,6 +315,47 @@ def build_scenarios(
     return out
 
 
+def load_results(path: Path, known: set[str]) -> dict | None:
+    """First-round results, entered by hand on election night: {"qualified": [a, b], "shares": [x, y]}, or None."""
+    if not path.exists():
+        return None
+    r1 = tomllib.loads(path.read_text())["r1"]
+    qualified, shares = list(r1["qualified"]), [float(x) for x in r1["shares"]]
+    if len(qualified) != 2 or len(shares) != 2 or not set(qualified) <= known:
+        raise ValueError(f"{path.name}: need 2 candidate ids from polls.csv and 2 shares, got {qualified} {shares}")
+    return {"qualified": qualified, "shares": shares}
+
+
+def build_r2_scenario(
+    polls: pd.DataFrame, qualified: list[str], shares: list[float], asof: pd.Timestamp, names: dict[str, str]
+) -> dict:
+    """Between the rounds: the two finalists (both qualify in every draw), the run-off from their head-to-head
+    polls only. A duel never polled gets no published win chance, as before the first round."""
+    polls = polls[pd.to_datetime(polls.end) <= asof]
+    r2 = polls[polls["round"] == 2]
+    d2 = (R2_DATE - asof).days
+    pair = set(qualified)
+    polled = r2_averages(r2, asof, d2).assign(extra_sd=0.0)
+    polled = polled[[{a, b} == pair for a, b in zip(polled.a, polled.b)]]
+    in_window = pd.to_datetime(r2.end) > asof - pd.Timedelta(days=R2_WINDOW_DAYS)
+    duel_hyps = r2.groupby("hyp").candidate.agg(set).map(lambda c: c == pair)
+    used = r2[in_window & r2.hyp.map(duel_hyps)]
+    return {
+        "key": "r2-" + lineup_id(qualified),
+        "d2": d2,
+        "derived": False,
+        "swap": None,
+        "lineup": qualified,
+        "reference": True,
+        "avg": R1Average(pd.Series(shares, index=qualified).sort_values(ascending=False), 0.0, used),
+        "extra_sd": None,
+        "polled": polled,
+        "n_pollsters": int(used.pollster.nunique()),
+        "delta_polls": None,
+        "label": "Second tour",
+    }
+
+
 def simulate_scenario(
     sc: dict, p1: ErrorParams, p2: ErrorParams, rn_bias: dict, rng: np.random.Generator
 ) -> dict:
@@ -447,13 +499,18 @@ def main(asof: pd.Timestamp | None = None) -> None:
     names = candidate_names(polls)
     p1, p2, rn_bias = load_params()
     backtest = json.loads(BACKTEST.read_text())
-    reference = reference_lineup(polls, asof)
-    scenarios = build_scenarios(polls, reference, asof, names)
-    if swap_pair(reference) and not any(s["derived"] for s in scenarios):
-        warn(f"no derived scenario for {swap_pair(reference)}: too few polls tested both names")
+    results = load_results(RESULTS, set(polls.candidate))
+    if results:  # between the rounds: only the run-off of the two finalists
+        scenarios = [build_r2_scenario(polls, results["qualified"], results["shares"], asof, names)]
+    else:
+        reference = reference_lineup(polls, asof)
+        scenarios = build_scenarios(polls, reference, asof, names)
+        if swap_pair(reference) and not any(s["derived"] for s in scenarios):
+            warn(f"no derived scenario for {swap_pair(reference)}: too few polls tested both names")
     rng = np.random.default_rng(int(asof.strftime("%Y%m%d")))
     summary = {
         "asof": asof.date().isoformat(),
+        "phase": "r2" if results else "r1",
         "r1_date": R1_DATE.date().isoformat(),
         "r2_date": R2_DATE.date().isoformat(),
         "n_draws": N_DRAWS,
@@ -528,6 +585,8 @@ def backfill_history() -> None:
     """Give every scenario offered today a past: weekly from HISTORY_START, plus every date already in the history,
     computed from the polls published by each date (line-ups tested by fewer pollsters then are drawn dashed)."""
     summary = json.loads((OUT / "summary.json").read_text())
+    if summary.get("phase") == "r2":  # the run-off scenario has no past before the first-round results
+        return
     offered = summary["scenarios"]
     path = OUT / "history.csv"
     hist = pd.read_csv(path) if path.exists() else pd.DataFrame(columns=["date", "scenario"])

@@ -157,3 +157,13 @@ console.log("vote-logic tests ok");
   assert.equal(statusNote({ ...base, freshness: undefined }, at("2026-12-10T08:00:00Z")), null, "summaries from before this field");
   console.log("status banner tests ok");
 }
+
+// « Mon vote » is a first-round tool: closed once the first round is over, results file or not.
+{
+  const { firstRoundOver } = await import("../site/common.js");
+  const s = { phase: "r1", constants: { blackout: [["2027-04-16T18:00:00+02:00", "2027-04-18T20:00:00+02:00"], ["2027-04-30T18:00:00+02:00", "2027-05-02T20:00:00+02:00"]] } };
+  assert.equal(firstRoundOver(s, Date.parse("2027-04-17T12:00:00+02:00")), false, "blackout: suspended, not over");
+  assert.equal(firstRoundOver(s, Date.parse("2027-04-18T20:00:00+02:00")), true, "polls closed, no results file yet");
+  assert.equal(firstRoundOver({ ...s, phase: "r2" }, Date.parse("2027-04-01T12:00:00+02:00")), true);
+  console.log("first-round-over tests ok");
+}

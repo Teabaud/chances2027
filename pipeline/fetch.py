@@ -10,7 +10,6 @@ import urllib.request
 from pathlib import Path
 
 import pandas as pd
-
 from alerts import reset, warn
 
 ROOT = Path(__file__).resolve().parent.parent

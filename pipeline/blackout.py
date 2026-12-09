@@ -1,37 +1,43 @@
-"""Legal blackout guard (loi n° 77-808, art. 11): no new poll-based publication on the eve and day of each round.
+"""Publication gate. The single definition of the election dates.
 
-Frozen from Friday 18:00 Paris time (overseas territories vote on Saturday) to Sunday 20:00, both rounds.
+Legal blackout (loi n° 77-808, art. 11): no new poll-based publication on the eve and day of each round, frozen
+from Friday 18:00 Paris time (overseas territories vote on Saturday) to Sunday 20:00. After the first round,
+publication resumes only once data/results.toml names the two finalists, so first-round chances are never
+republished after the vote. Nothing is published after the second round.
 Prints `frozen=true|false`; the daily workflow appends it to $GITHUB_OUTPUT and skips build/deploy when true.
 """
 
 import sys
-from datetime import datetime
+from datetime import date, datetime, time, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 PARIS = ZoneInfo("Europe/Paris")
-WINDOWS = [
-    (datetime(2027, 4, 16, 18, 0, tzinfo=PARIS), datetime(2027, 4, 18, 20, 0, tzinfo=PARIS)),
-    (datetime(2027, 4, 30, 18, 0, tzinfo=PARIS), datetime(2027, 5, 2, 20, 0, tzinfo=PARIS)),
-]
+R1_DATE, R2_DATE = date(2027, 4, 18), date(2027, 5, 2)  # check against the convening decree (Feb 2027)
+RESULTS = Path(__file__).resolve().parent.parent / "data" / "results.toml"
 
 
-def frozen(now: datetime) -> bool:
-    return any(start <= now < end for start, end in WINDOWS)
+def window(sunday: date) -> tuple[datetime, datetime]:
+    return (
+        datetime.combine(sunday - timedelta(days=2), time(18), PARIS),
+        datetime.combine(sunday, time(20), PARIS),
+    )
 
 
-def demo() -> None:
-    assert frozen(datetime(2027, 4, 17, 12, 0, tzinfo=PARIS))
-    assert frozen(datetime(2027, 4, 16, 18, 0, tzinfo=PARIS))
-    assert not frozen(datetime(2027, 4, 16, 17, 59, tzinfo=PARIS))
-    assert not frozen(datetime(2027, 4, 18, 20, 0, tzinfo=PARIS))
-    assert frozen(datetime(2027, 5, 1, 23, 0, tzinfo=PARIS))
+WINDOWS = [window(R1_DATE), window(R2_DATE)]
+
+
+def frozen(now: datetime, has_r1_results: bool) -> bool:
+    if any(start <= now < end for start, end in WINDOWS):
+        return True
+    r1_end, r2_end = WINDOWS[0][1], WINDOWS[1][1]
+    return now >= r2_end or (now >= r1_end and not has_r1_results)
 
 
 if __name__ == "__main__":
-    demo()
     now = (
         datetime.fromisoformat(sys.argv[1]).replace(tzinfo=PARIS)
         if len(sys.argv) > 1
         else datetime.now(PARIS)
     )
-    print(f"frozen={'true' if frozen(now) else 'false'}")
+    print(f"frozen={'true' if frozen(now, RESULTS.exists()) else 'false'}")

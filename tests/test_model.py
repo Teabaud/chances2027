@@ -2,6 +2,8 @@
 
 import json
 import sys
+import tempfile
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -193,6 +195,57 @@ def test_a_scenario_failing_in_simulation_is_dropped() -> None:
     finally:
         model.simulate_scenario = real
     assert len(scenarios) > 1 and [sc["reference"] for sc, _, _ in done] == [True]
+
+def test_publication_gate() -> None:
+    """Legal blackout (loi 77-808) on both rounds; never republish R1 chances after the vote; nothing after 2 May."""
+    from blackout import PARIS, frozen
+
+    def t(*a: int) -> datetime:
+        return datetime(*a, tzinfo=PARIS)
+
+    assert not frozen(t(2027, 4, 16, 17, 59), False)
+    assert frozen(t(2027, 4, 16, 18, 0), False)
+    assert frozen(t(2027, 4, 17, 12), True)
+    assert frozen(t(2027, 4, 19, 7), False), "no results entered: never republish R1 chances after the vote"
+    assert not frozen(t(2027, 4, 19, 7), True)
+    assert frozen(t(2027, 5, 1, 12), True)
+    assert frozen(t(2027, 5, 3, 7), True), "nothing is published after the second round"
+
+
+def test_r2_scenario_has_two_finalists_and_sums_to_one() -> None:
+    sc = model.build_r2_scenario(POLLS, ["le-pen", "philippe"], [30.0, 20.0], pd.Timestamp("2026-12-09"), NAMES)
+    p1, p2, rn = model.load_params()
+    s = model.summarise(model.simulate_scenario(sc, p1, p2, rn, np.random.default_rng(0)), sc["avg"], NAMES)
+    assert [c["p_qualify"] for c in s["candidates"]] == [1.0, 1.0]
+    assert abs(sum(c["p_win"] for c in s["candidates"]) - 1) < 1e-9
+    assert {c["id"] for c in s["candidates"]} == {"le-pen", "philippe"} and not sc["derived"]
+    json.dumps(s, allow_nan=False)
+
+
+def test_r2_scenario_for_a_never_polled_duel_publishes_no_win_chance() -> None:
+    sc = model.build_r2_scenario(POLLS, ["arthaud", "roussel"], [22.0, 21.0], pd.Timestamp("2026-12-09"), NAMES)
+    p1, p2, rn = model.load_params()
+    s = model.summarise(model.simulate_scenario(sc, p1, p2, rn, np.random.default_rng(0)), sc["avg"], NAMES)
+    assert all(c["p_win"] is None for c in s["candidates"])
+    json.dumps(s, allow_nan=False)
+
+def test_results_file_rejects_unknown_ids() -> None:
+    """A typo in data/results.toml (« lepen ») must fail the build loudly, not publish an unpolled duel."""
+    path = Path(tempfile.mkdtemp()) / "results.toml"
+    known = set(POLLS.candidate)
+    try:
+        path.write_text('[r1]\nqualified = ["le-pen", "philippe"]\nshares = [30.1, 19.9]\n')
+        assert model.load_results(path, known) == {"qualified": ["le-pen", "philippe"], "shares": [30.1, 19.9]}
+        path.write_text('[r1]\nqualified = ["lepen", "philippe"]\nshares = [30.1, 19.9]\n')
+        try:
+            model.load_results(path, known)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("unknown candidate id accepted")
+    finally:
+        path.unlink(missing_ok=True)
+    assert model.load_results(path, known) is None, "no file: first-round phase"
 
 def test_pollster_names_match_across_sources() -> None:
     """Sondax writes « Cluster 17 », MieuxVoter « Cluster17 »: one pollster, else the same poll counts twice."""

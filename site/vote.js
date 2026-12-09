@@ -1,4 +1,4 @@
-import { caveat, getScenario, help, inBlackout, isEarly, loadSummary, renderStatus, resolveScenario, scenarioTabs, scenarioToken } from "./common.js";
+import { caveat, firstRoundOver, getScenario, help, inBlackout, isEarly, loadSummary, renderStatus, resolveScenario, scenarioTabs, scenarioToken } from "./common.js";
 import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, decisiveChange, evaluate, makeData } from "./vote-logic.js";
 
 const BLOC_SHARE = 0.02; // the group of voters « like you »: 2 % of registered voters ≈ « un million »
@@ -198,5 +198,12 @@ function table(res, current, hasSupport, hasUnacc) {
     `<div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody></table></div></details>`;
 }
 
-renderInputs();
-update();
+if (firstRoundOver(summary)) {
+  renderStatus(summary);
+  document.getElementById("caveat").innerHTML = caveat(summary);
+  document.getElementById("tool").innerHTML = `<p class="box">Le premier tour est passé. Cet outil comparait les votes possibles ` +
+    `au premier tour ; il n'a plus d'objet pour le second. <a href="index.html">Voir les chances du second tour</a>.</p>`;
+} else {
+  renderInputs();
+  update();
+}

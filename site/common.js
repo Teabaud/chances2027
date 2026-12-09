@@ -31,6 +31,10 @@ export function statusNote(summary, now = Date.now()) {
   return null;
 }
 
+// The first round is over once its polls close (results entered or not): first-round tools stop.
+export const firstRoundOver = (summary, now = Date.now()) =>
+  summary.phase === "r2" || now >= Date.parse(summary.constants.blackout[0][1]);
+
 export function renderStatus(summary) {
   const note = statusNote(summary);
   document.getElementById("status").innerHTML = note ? `<p class="box warn">${note}</p>` : "";
