@@ -6,13 +6,24 @@ const HISTORY_MAX = 5; // lines in the history chart: today's top candidates by 
 const FINALS_MAX = 6; // runoffs drawn on the home page
 const byWinDesc = (a, b) => (b.p_win ?? -1) - (a.p_win ?? -1);
 const SERIES = ["var(--series-1)", "var(--series-2)", "var(--series-3)", "var(--series-4)", "var(--series-5)"];
-// Colour follows the candidate, by today's chance of winning; the same in every chart. Others are grey.
-const seriesColor = (cands) => {
-  const ids = cands.filter((c) => c.p_win !== null).sort(byWinDesc).slice(0, HISTORY_MAX).map((c) => c.id);
-  return (id) => SERIES[ids.indexOf(id)] ?? "var(--text-3)";
-};
+const topIds = (cands) => cands.filter((c) => c.p_win !== null).sort(byWinDesc).slice(0, HISTORY_MAX).map((c) => c.id);
 
 const summary = await loadSummary();
+// One colour per candidate for the whole page, whatever the scenario. Two candidates share a colour only if no scenario
+// shows them together (history lines, run-off rows). The reference top 5 choose first, so they get series 1 to 5 in order;
+// then anyone in another scenario's top 5 (the RN substitute thus takes the RN candidate's). No colour left: grey.
+const colorOf = (() => {
+  const shown = Object.values(summary.scenarios).map((sc) =>
+    new Set([...topIds(sc.candidates), ...(sc.finals ?? []).slice(0, FINALS_MAX).flatMap((f) => [f.a, f.b])]));
+  const order = new Set([summary.reference, ...Object.keys(summary.scenarios)].flatMap((k) => topIds(summary.scenarios[k].candidates)));
+  const color = new Map();
+  for (const id of order) {
+    const taken = new Set(shown.filter((s) => s.has(id)).flatMap((s) => [...s].map((o) => color.get(o))));
+    const c = SERIES.find((x) => !taken.has(x));
+    if (c) color.set(id, c);
+  }
+  return (id) => color.get(id) ?? "var(--text-3)";
+})();
 let scen = resolveScenario(summary, getScenario());
 let history = await fetch("data/history.csv", { cache: "no-cache" }).then((r) => r.text()).then(parseCsv);
 
@@ -37,7 +48,7 @@ function render() {
   historyChart(cands);
   if (R2) return;
   winTable(cands);
-  finalsChart(sc, cands);
+  finalsChart(sc);
   sharesChart(cands);
   duelsTable(sc);
 }
@@ -73,8 +84,7 @@ function winTable(cands) {
 }
 
 // One row per runoff: how likely it is to happen, then, if it happens, who wins it. HTML, not SVG, so text stays readable on phones.
-function finalsChart(sc, cands) {
-  const color = seriesColor(cands);
+function finalsChart(sc) {
   const name = (id) => nameOf(summary, scen, id);
   const last = (id) => name(id).split(" ").slice(1).join(" ");
   const el = document.getElementById("finals");
@@ -87,7 +97,7 @@ function finalsChart(sc, cands) {
     const win = f.p_a_wins === null
       ? `<div class="final-win muted small">Ce duel n'a pas été sondé</div>`
       : `<div class="final-win"><span class="cap">S'il a lieu, qui le gagne${f.polled ? "" : " (estimé)"}</span>` +
-        `<span class="split"><span style="flex:${f.p_a_wins};background:${color(f.a)}"></span><span style="flex:${1 - f.p_a_wins};background:${color(f.b)}"></span></span>` +
+        `<span class="split"><span style="flex:${f.p_a_wins};background:${colorOf(f.a)}"></span><span style="flex:${1 - f.p_a_wins};background:${colorOf(f.b)}"></span></span>` +
         `<span class="ends"><span>${last(f.a)} ${pctShort(f.p_a_wins)}</span>${f.polled ? "" : "<span class='muted'>estimé</span>"}<span>${last(f.b)} ${pctShort(1 - f.p_a_wins)}</span></span></div>`;
     row.innerHTML = `<div class="final-name">${name(f.a)} – ${name(f.b)}</div>${p}${win}`;
     attachTip(row, `<strong>${name(f.a)} – ${name(f.b)}</strong><br>Ce duel a ${chances(f.p)} d'avoir lieu.<br>` +
@@ -131,8 +141,7 @@ function historyChart(cands) {
   const dates = [...new Set((R2 ? rows : history).map((r) => r.date))].sort(); // the run-off has no pre-vote past
   if (dates.length < 2) { el.innerHTML = "<p class='muted small'>L'historique s'affichera après quelques jours de mises à jour.</p>"; return; }
   // the HISTORY_MAX candidates with the best chance of winning today
-  const ids = cands.filter((c) => c.p_win !== null).sort(byWinDesc).slice(0, HISTORY_MAX).map((c) => c.id);
-  const color = seriesColor(cands);
+  const ids = topIds(cands);
   const W = 700, H = 320, L = 34, R = 170, T = 10, B = 26;
   const t0 = Date.parse(dates[0]), t1 = Date.parse(dates.at(-1));
   const x = (d) => L + ((Date.parse(d) - t0) / (t1 - t0)) * (W - L - R);
@@ -158,11 +167,11 @@ function historyChart(cands) {
       if (dates.indexOf(b.date) - dates.indexOf(a.date) > 1) { anyGap = true; continue; }
       const dashed = thin(a) || thin(b);
       anyThin ||= dashed;
-      root.append(svg("line", { x1: x(a.date), y1: y(a.p_win), x2: x(b.date), y2: y(b.p_win), stroke: color(id), "stroke-width": 2,
+      root.append(svg("line", { x1: x(a.date), y1: y(a.p_win), x2: x(b.date), y2: y(b.p_win), stroke: colorOf(id), "stroke-width": 2,
         "stroke-linecap": "round", ...(dashed ? { "stroke-dasharray": "4 5" } : {}) }));
     }
     const last = pts.at(-1);
-    labels.push({ y: y(last.p_win) + 4, text: `${nameOf(summary, scen, id)} ${pctShort(last.p_win)}`, color: color(id) });
+    labels.push({ y: y(last.p_win) + 4, text: `${nameOf(summary, scen, id)} ${pctShort(last.p_win)}`, color: colorOf(id) });
   });
   // keep end labels at least 16px apart so close lines stay readable
   // lines bunched near zero: spread labels downward, then shift the block back up if it overflows the plot
