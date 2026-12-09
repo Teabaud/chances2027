@@ -1,5 +1,6 @@
 {
  "asof": "2026-12-09",
+ "phase": "r1",
  "r1_date": "2027-04-18",
  "r2_date": "2027-05-02",
  "n_draws": 10000,
@@ -7,6 +8,13 @@
   "registered": 49000000,
   "expressed_r1": 0.72,
   "expressed_r2": 0.63
+ },
+ "freshness": {
+  "last_poll_end": "2026-12-03",
+  "by_source": {
+   "mieuxvoter": "2026-11-30",
+   "sondax": "2026-12-03"
+  }
  },
  "params": {
   "r1": {
@@ -63,7 +71,8 @@
  "reference": "lu-f9b8d98c",
  "scenarios": {
   "lu-f9b8d98c": {
-   "rn": "lepen",
+   "derived": false,
+   "swap": null,
    "lineup": [
     "arthaud",
     "attal",
@@ -1135,7 +1144,8 @@
    ]
   },
   "lu-28a9ed64": {
-   "rn": "lepen",
+   "derived": false,
+   "swap": null,
    "lineup": [
     "attal",
     "glucksmann",
@@ -2059,7 +2069,8 @@
    ]
   },
   "lu-7911efea": {
-   "rn": "lepen",
+   "derived": false,
+   "swap": null,
    "lineup": [
     "glucksmann",
     "le-pen",
@@ -2983,7 +2994,8 @@
    ]
   },
   "lu-5b76cb9d": {
-   "rn": "lepen",
+   "derived": false,
+   "swap": null,
    "lineup": [
     "glucksmann",
     "le-pen",
@@ -3647,7 +3659,8 @@
    ]
   },
   "lu-42ed177d": {
-   "rn": "lepen",
+   "derived": false,
+   "swap": null,
    "lineup": [
     "glucksmann",
     "le-pen",
@@ -4435,7 +4448,8 @@
    ]
   },
   "lu-a8bb811a": {
-   "rn": "lepen",
+   "derived": false,
+   "swap": null,
    "lineup": [
     "glucksmann",
     "le-pen",
@@ -5223,7 +5237,8 @@
    ]
   },
   "lu-af7a66d4": {
-   "rn": "lepen",
+   "derived": false,
+   "swap": null,
    "lineup": [
     "glucksmann",
     "le-pen",
@@ -5887,7 +5902,8 @@
    ]
   },
   "lu-d84beaf0": {
-   "rn": "lepen",
+   "derived": false,
+   "swap": null,
    "lineup": [
     "attal",
     "glucksmann",
@@ -6674,8 +6690,12 @@
     ]
    ]
   },
-  "bd-lu-f9b8d98c": {
-   "rn": "bardella",
+  "sw-lu-f9b8d98c": {
+   "derived": true,
+   "swap": [
+    "le-pen",
+    "bardella"
+   ],
    "lineup": [
     "arthaud",
     "attal",
