@@ -99,6 +99,26 @@ a.btn { display: inline-block; text-decoration: none; background: var(--accent);
   font-size: 0.85rem; padding: 6px 9px; border-radius: 6px; max-width: 260px; display: none;
 }
 
+/* runoffs: one row per duel, two bars */
+.final { display: grid; grid-template-columns: 1.3fr 1fr 1.2fr; gap: 4px 20px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 0.92rem; }
+.final-head { color: var(--text-2); font-weight: 600; padding-top: 0; }
+.final .cap { display: none; color: var(--text-2); font-size: 0.82rem; }
+.final-p { display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.final .track { flex: 1; height: 14px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.final .track > span { display: block; height: 100%; border-radius: 4px; background: var(--text-2); }
+.final .v { min-width: 5.5em; }
+.final .split { display: flex; gap: 2px; height: 14px; position: relative; }
+.final .split > span { border-radius: 4px; min-width: 2px; }
+.final .split::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; border-left: 1px dashed var(--text); }
+.final .ends { display: flex; justify-content: space-between; gap: 8px; font-size: 0.82rem; color: var(--text-2); font-variant-numeric: tabular-nums; margin-top: 2px; }
+@media (max-width: 600px) {
+  .final { grid-template-columns: 1fr; }
+  .final-head { display: none; }
+  .final .cap { display: block; }
+  .final-p { flex-wrap: wrap; }
+  .final-p .cap { flex-basis: 100%; }
+}
+
 /* tables */
 table { border-collapse: collapse; width: 100%; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
