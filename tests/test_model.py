@@ -126,6 +126,52 @@ def test_candidate_never_polled_in_r2_is_not_published() -> None:
     json.dumps(s, allow_nan=False)
 
 
+def test_pollster_names_match_across_sources() -> None:
+    """Sondax writes « Cluster 17 », MieuxVoter « Cluster17 »: one pollster, else the same poll counts twice."""
+    for raw, want in [("Cluster 17", "cluster17"), ("Cluster17", "cluster17"), ("Toluna Harris Interactive", "harris"),
+                      ("Harris", "harris"), ("ELABE", "elabe"), ("Élabe", "elabe"), ("Ipsos BVA", "ipsos"), ("IFOP", "ifop")]:
+        assert fetch.pollster_id(raw) == want, raw
+
+
+def test_same_poll_one_day_apart_is_kept_once() -> None:
+    def row(src: str, end: str, hyp: str) -> dict:
+        return {"source": src, "pollster": "ifop", "start": "2026-12-01", "end": end, "n": 1000, "round": 1,
+                "hyp": hyp, "candidate": "x", "share": 100.0, "ref": "", "name": "X", "sponsor": None}
+
+    out = fetch.merge(pd.DataFrame([row("mieuxvoter", "2026-12-03", "a")]), pd.DataFrame([row("sondax", "2026-12-04", "b")]))
+    assert list(out.source) == ["mieuxvoter"]
+
+
+def load_offline(loader) -> pd.DataFrame:
+    """fetch.load_source with the download stubbed out: the loader alone decides what the source returns."""
+    real, fetch.download = fetch.download, lambda url, dest: dest
+    try:
+        return fetch.load_source("mieuxvoter", "unused", loader, POLLS)
+    finally:
+        fetch.download = real
+
+
+def test_failing_source_keeps_its_previous_rows() -> None:
+    def renamed_column(path: Path) -> pd.DataFrame:
+        raise KeyError("nom_institut")
+
+    def unreachable(path: Path) -> pd.DataFrame:
+        raise OSError("HTTP Error 404")
+
+    for loader in (renamed_column, unreachable):
+        assert len(load_offline(loader)) == (POLLS.source == "mieuxvoter").sum(), loader.__name__
+
+
+def test_truncated_source_counts_as_failed() -> None:
+    out = load_offline(lambda path: POLLS[POLLS.source == "mieuxvoter"].head(10))  # loaders return COLUMNS rows
+    assert len(out) == (POLLS.source == "mieuxvoter").sum()
+
+
+def test_duplicate_candidate_drops_the_hypothesis_not_the_build() -> None:
+    out = fetch.clean(pd.concat([POLLS, POLLS.head(1)]))
+    assert not out.duplicated(["hyp", "candidate"]).any() and POLLS.hyp.iloc[0] not in set(out.hyp)
+
+
 if __name__ == "__main__":
     for name, fn in [(n, f) for n, f in globals().items() if n.startswith("test_")]:
         fn()

@@ -14,3 +14,4 @@ data/raw/
 
 # Simulation draws: rebuilt deterministically by pipeline/model.py (seed = date) on every deploy
 site/data/*.bin
+warnings.log
