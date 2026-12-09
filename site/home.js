@@ -1,4 +1,5 @@
-import { attachTip, caveat, chances, frDate, getScenario, help, loadSummary, nameOf, pctShort, renderStatus, resolveScenario, scenarioTabs, svg } from "./common.js";
+import { attachTip, caveat, chances, firstRoundOver, frDate, getScenario, help, loadSummary, nameOf, pctShort, renderStatus, resolveScenario, scenarioTabs, scenarioToken, svg } from "./common.js";
+import { SUPPORT, UNACCEPTABLE } from "./vote-logic.js";
 
 const NEAR_CERTAIN = 0.85; // above this P(qualify), the headline is about who will face them
 const MIN_QUALIFY_ROW = 0.01; // duels table: both candidates must qualify at least this often
@@ -45,6 +46,7 @@ function render() {
   document.getElementById("caveat").innerHTML = caveat(summary);
   renderStatus(summary);
   headline(cands);
+  entry(sc);
   historyChart(cands);
   if (R2) return;
   winTable(cands);
@@ -72,6 +74,26 @@ function headline(cands) {
     el.innerHTML = `Le mieux placé aujourd'hui est ${byWin[0].name}, avec ${chances(byWin[0].p_win)} de gagner, ` +
       `devant ${byWin[1].name}, avec ${chances(byWin[1].p_win)}. Rien n'est joué.`;
   }
+}
+
+// Two questions of equal weight, so the entry favours no candidate and no kind of vote. Same order and ids as « Mon vote ».
+function entry(sc) {
+  const form = document.getElementById("entry");
+  if (R2 || firstRoundOver(summary)) { form.hidden = true; return; }
+  const alpha = [...sc.candidates].sort((a, b) => a.id.localeCompare(b.id, "fr"));
+  for (const sel of form.querySelectorAll("select")) {
+    const keep = sel.value;
+    sel.innerHTML = "";
+    sel.add(new Option("—", ""));
+    for (const c of alpha) sel.add(new Option(c.name, c.id));
+    sel.value = alpha.some((c) => c.id === keep) ? keep : "";
+  }
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const sup = form.querySelector("#e-sup").value, una = form.querySelector("#e-una").value;
+    const g = [sup && `${sup}:${SUPPORT}`, una && una !== sup && `${una}:${UNACCEPTABLE}`].filter(Boolean).join(",");
+    location.href = g ? `vote.html#${new URLSearchParams({ g, s: scenarioToken(summary, scen) })}` : "vote.html";
+  };
 }
 
 function winTable(cands) {

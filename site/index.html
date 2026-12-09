@@ -6,6 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Présidentielle 2027, où en est la course ?</title>
 <meta name="description" content="Chances de chaque candidat à la présidentielle 2027, calculées à partir des sondages et de leurs erreurs passées. Méthode ouverte.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Présidentielle 2027, où en est la course ?">
+<meta property="og:description" content="Les chances de chaque candidat, calculées à partir des sondages et de leurs erreurs passées. Et quel vote sert le mieux vos choix au premier tour.">
+<meta property="og:url" content="https://teabaud.github.io/chances2027/">
+<meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -16,20 +22,24 @@
   <a href="methode.html">Méthode</a>
 </nav></header>
 <main>
-  <h1>Évolution des chances de victoire</h1>
+  <h1>Où en est la course ?</h1>
   <div id="status"></div>
   <p class="muted small" id="asof"></p>
   <div id="scenarios"></div>
   <p class="lead" id="headline"></p>
+  <form id="entry" class="box cta" action="vote.html">
+    <p><strong>Au premier tour, quel vote sert le mieux vos choix ?</strong></p>
+    <div class="entry-fields">
+      <label>Je soutiens <select id="e-sup"></select></label>
+      <label>Je juge inacceptable <select id="e-una"></select></label>
+    </div>
+    <button class="btn big" type="submit">Voir mon vote le plus utile</button>
+    <p class="small muted">Calculé sur votre appareil, rien n'est envoyé. Une seule réponse suffit.</p>
+  </form>
   <div id="history" class="hero"></div>
   <div id="caveat"></div>
 
   <div id="r1-only">
-  <div class="box cta center">
-    <p><strong>Faut-il voter pour son candidat préféré, ou pour un candidat mieux placé ?</strong></p>
-    <a class="btn big" href="vote.html">Comparer les votes possibles</a>
-  </div>
-
   <h2>Les seconds tours les plus probables</h2>
   <div id="finals" class="finals"></div>
   <details class="help"><summary>Comment lire ce graphique</summary><div>
