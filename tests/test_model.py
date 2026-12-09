@@ -12,13 +12,20 @@ import fetch
 import model
 
 POLLS = pd.read_csv(model.POLLS)
-REF = model.reference_lineup()
-NAMES = model.candidate_names(POLLS)
 ASOF = pd.Timestamp("2026-10-21")
+REF = model.reference_lineup(POLLS, ASOF)
+NAMES = model.candidate_names(POLLS)
 
 
 def by_key(scenarios: list[dict]) -> dict[str, dict]:
     return {s["key"]: s for s in scenarios}
+
+
+def test_reference_lineup_matches_the_hand_choice() -> None:
+    """On 2026-10-21 the rule gives the line-up that was then picked by hand, and later picks up Lisnard."""
+    assert REF == sorted(["arthaud", "roussel", "melenchon", "tondelier", "glucksmann", "attal", "philippe",
+                          "retailleau", "dupont-aignan", "le-pen", "zemmour"])
+    assert "lisnard" in model.reference_lineup(POLLS, pd.Timestamp("2026-12-09"))
 
 
 def test_bardella_uses_le_pen_duel_polls() -> None:
