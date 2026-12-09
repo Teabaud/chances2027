@@ -7,7 +7,6 @@ Candidates never polled in R2 get the weakest polled strength; their R2 figures 
 import hashlib
 import json
 import sys
-import tomllib
 from datetime import date
 from pathlib import Path
 
@@ -21,7 +20,6 @@ from simulate import ErrorParams, draw_r1, draw_r2, outcomes, sigma
 
 ROOT = Path(__file__).resolve().parent.parent
 POLLS = ROOT / "data" / "polls.csv"
-LINEUPS = ROOT / "data" / "lineups.toml"
 PARAMS = ROOT / "data" / "error_params.json"
 BACKTEST = ROOT / "site" / "data" / "backtest.json"
 OUT = ROOT / "site" / "data"
@@ -32,6 +30,7 @@ REGISTERED = 49_000_000  # ponytail: 2022 figures held fixed; update with the 20
 TURNOUT_EXPRESSED_R1, TURNOUT_EXPRESSED_R2 = 0.72, 0.63
 MODEL_SD_FLOOR = 0.15  # logit; error of a strength-model estimate for an unpolled pair
 QUANTILES = [0.05, 0.1, 0.5, 0.9, 0.95]
+REFERENCE_COVERAGE = 0.5  # in the reference line-up if in ≥ half the recent R1 hypotheses, pollsters weighted equally
 MIN_LINEUP_POLLSTERS = 3  # an alternative line-up is offered only if this many pollsters tested it recently
 MIN_DELTA_POLLS = 3  # the Bardella scenario needs this many polls that tested both Le Pen and Bardella
 HISTORY_START = pd.Timestamp("2026-07-15")  # first date of the history chart (day after the appeal ruling)
@@ -195,8 +194,19 @@ def tested_lineups(r1: pd.DataFrame, reference: list[str], asof: pd.Timestamp) -
     return [reference] + [sorted(m) + minors for m in others]
 
 
-def reference_lineup() -> list[str]:
-    return tomllib.loads(LINEUPS.read_text())["lepen"]["candidates"]
+def reference_lineup(polls: pd.DataFrame, asof: pd.Timestamp) -> list[str]:
+    """Candidates in at least REFERENCE_COVERAGE of the R1 hypotheses of the last R1_WINDOW_DAYS, each pollster
+    weighing the same however many hypotheses it tests. Computed, not hand-picked: who runs is not our call."""
+    r1 = polls[polls["round"] == 1]
+    end = pd.to_datetime(r1.end)
+    recent = r1[(end <= asof) & (end > asof - pd.Timedelta(days=R1_WINDOW_DAYS))]
+    n_hyps = recent.groupby("pollster").hyp.nunique()
+    share = recent.groupby(["pollster", "candidate"]).hyp.nunique().div(n_hyps, level="pollster")
+    coverage = share.groupby("candidate").sum() / len(n_hyps)
+    lineup = sorted(set(coverage[coverage >= REFERENCE_COVERAGE].index) - {"bardella"})  # Bardella = own scenario
+    if not pollsters_testing(r1, lineup, asof):
+        raise ValueError(f"no pollster tested the computed reference line-up {lineup}")
+    return lineup
 
 
 def candidate_names(polls: pd.DataFrame) -> dict[str, str]:
@@ -239,10 +249,10 @@ def build_scenarios(
                 "label": "Liste de référence" if is_ref else lineup_label(lineup, reference, names),
             }
         )
-    if bardella:
+    avg = r1_average(r1, reference, asof, d1)
+    if bardella and not avg.polls.empty:  # a reference line-up has no past before pollsters first tested it
         delta1, se1, n1 = bardella_r1_delta(r1)
         delta2, se2, _ = bardella_r2_delta(r2)
-        avg = r1_average(r1, reference, asof, d1)
         shares = avg.shares.rename({"le-pen": "bardella"})
         log_b = np.log(shares) + delta1.reindex(shares.index).fillna(0)
         shares_b = (100 * np.exp(log_b) / np.exp(log_b).sum()).sort_values(ascending=False)
@@ -390,7 +400,7 @@ def main(asof: pd.Timestamp | None = None) -> None:
     names = candidate_names(polls)
     p1, p2, rn_bias = load_params()
     backtest = json.loads(BACKTEST.read_text())
-    scenarios = build_scenarios(polls, reference_lineup(), asof, names)
+    scenarios = build_scenarios(polls, reference_lineup(polls, asof), asof, names)
     rng = np.random.default_rng(int(asof.strftime("%Y%m%d")))
     summary = {
         "asof": asof.date().isoformat(),
@@ -469,7 +479,8 @@ def backfill_history() -> None:
     dates = sorted({d.date().isoformat() for d in weekly} | set(hist.date) - {summary["asof"]})
     have = set(zip(hist.date, hist.scenario))
     polls = pd.read_csv(POLLS)
-    names, reference = candidate_names(polls), reference_lineup()
+    names = candidate_names(polls)
+    reference = offered[summary["reference"]]["lineup"]  # today's: the scenario keys offered derive from it
     p1, p2, rn_bias = load_params()
     for d in dates:
         todo = [s["lineup"] for k, s in offered.items() if s["rn"] == "lepen" and (d, k) not in have]

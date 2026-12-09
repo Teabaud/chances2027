@@ -26,4 +26,6 @@ uv run pipeline/blackout.py   # legal blackout guard (loi 77-808): no build on t
 - History: `data/hist_polls.csv` (Wikipedia poll tables 1995–2017, [NSPPolls](https://github.com/nsppolls/nsppolls) 2022),
   `data/results_history.csv` (official results 1965–2022), `data/jw_france_r1.csv`
   (extract of Jennings & Wlezien, doi:10.7910/DVN/8421DX). `pipeline/history.py` rebuilds the first two.
-- Editorial choices: `data/lineups.toml` (reference line-up), `data/blocs.csv` (political blocs, used only for tests).
+- Reference line-up: computed daily (`reference_lineup` in `pipeline/model.py`): every candidate in at least half the
+  first-round hypotheses of the last 45 days, each pollster weighted equally.
+- Editorial choice: `data/blocs.csv` (political blocs, used only for tests).
