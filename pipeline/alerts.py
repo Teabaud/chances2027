@@ -3,6 +3,7 @@
 from pathlib import Path
 
 LOG = Path(__file__).resolve().parent.parent / "warnings.log"
+PREFIX = "::warning::"  # GitHub Actions annotation; tests swap it for plain text
 
 
 def reset() -> None:
@@ -10,6 +11,6 @@ def reset() -> None:
 
 
 def warn(msg: str) -> None:
-    print(f"::warning::{msg}")
+    print(f"{PREFIX}{msg}")
     with LOG.open("a") as f:
         f.write(msg + "\n")

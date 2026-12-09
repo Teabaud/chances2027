@@ -1,5 +1,7 @@
 """Run: uv run python tests/test_model.py — checks of the scenario layer found by the design audit (2026-10-22)."""
 
+import contextlib
+import io
 import json
 import sys
 import tempfile
@@ -15,6 +17,7 @@ import fetch
 import model
 
 alerts.LOG = Path(tempfile.mkdtemp()) / "warnings.log"  # tests trigger warnings on purpose: keep them out of the alert
+alerts.PREFIX = "(test) "  # ... and off the run page
 
 POLLS = pd.read_csv(Path(__file__).parent / "fixtures" / "polls.csv")  # frozen: upstream revisions must not fail the build
 ASOF = pd.Timestamp("2026-10-21")
@@ -347,6 +350,14 @@ def test_r2_scenario_with_no_run_off_poll_in_the_window() -> None:
     assert all(c["p_win"] is None for c in s["candidates"])
     json.dumps(s, allow_nan=False)
 
+
+
+def test_deliberate_warnings_stay_off_the_run_page() -> None:
+    """The tests' injected failures showed as ~10 « ::warning:: » annotations on every daily run, burying real ones."""
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        alerts.warn("injected")
+    assert "::warning::" not in out.getvalue(), out.getvalue()
 
 if __name__ == "__main__":
     for name, fn in [(n, f) for n, f in globals().items() if n.startswith("test_")]:
