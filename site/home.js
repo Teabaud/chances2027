@@ -1,4 +1,5 @@
-import { attachTip, caveat, chances, frDate, getScenario, help, loadSummary, nameOf, pctShort, renderStatus, resolveScenario, scenarioTabs, svg } from "./common.js";
+import { attachTip, caveat, chances, firstRoundOver, frDate, getScenario, help, loadSummary, nameOf, pctShort, renderStatus, resolveScenario, scenarioTabs, scenarioToken, svg } from "./common.js";
+import { SUPPORT, UNACCEPTABLE } from "./vote-logic.js";
 
 const NEAR_CERTAIN = 0.85; // above this P(qualify), the headline is about who will face them
 const MIN_QUALIFY_ROW = 0.01; // duels table: both candidates must qualify at least this often
@@ -45,6 +46,7 @@ function render() {
   document.getElementById("caveat").innerHTML = caveat(summary);
   renderStatus(summary);
   headline(cands);
+  entry(sc);
   historyChart(cands);
   if (R2) return;
   winTable(cands);
@@ -72,6 +74,26 @@ function headline(cands) {
     el.innerHTML = `Le mieux placé aujourd'hui est ${byWin[0].name}, avec ${chances(byWin[0].p_win)} de gagner, ` +
       `devant ${byWin[1].name}, avec ${chances(byWin[1].p_win)}. Rien n'est joué.`;
   }
+}
+
+// Two questions of equal weight, so the entry favours no candidate and no kind of vote. Same order and ids as « Mon vote ».
+function entry(sc) {
+  const form = document.getElementById("entry");
+  if (R2 || firstRoundOver(summary)) { form.hidden = true; return; }
+  const alpha = [...sc.candidates].sort((a, b) => a.id.localeCompare(b.id, "fr"));
+  for (const sel of form.querySelectorAll("select")) {
+    const keep = sel.value;
+    sel.innerHTML = "";
+    sel.add(new Option("—", ""));
+    for (const c of alpha) sel.add(new Option(c.name, c.id));
+    sel.value = alpha.some((c) => c.id === keep) ? keep : "";
+  }
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const sup = form.querySelector("#e-sup").value, una = form.querySelector("#e-una").value;
+    const g = [sup && `${sup}:${SUPPORT}`, una && una !== sup && `${una}:${UNACCEPTABLE}`].filter(Boolean).join(",");
+    location.href = g ? `vote.html#${new URLSearchParams({ g, s: scenarioToken(summary, scen) })}` : "vote.html";
+  };
 }
 
 function winTable(cands) {
@@ -109,7 +131,8 @@ function finalsChart(sc) {
 
 function sharesChart(cands) {
   const rows = [...cands].sort((a, b) => b.poll_avg - a.poll_avg);
-  const W = 700, labelW = 170, rowH = 30, max = Math.max(...rows.map((c) => c.share_q["0.95"])) * 1.05;
+  const el = document.getElementById("shares");
+  const W = chartWidth(el), narrow = W < 520, labelW = narrow ? 104 : 170, rowH = 30, max = Math.max(...rows.map((c) => c.share_q["0.95"])) * 1.05;
   const x = (v) => labelW + (v / max) * (W - labelW - 40);
   const root = svg("svg", { viewBox: `0 0 ${W} ${rows.length * rowH + 24}`, class: "chart", role: "img",
     "aria-label": "Moyenne des sondages et fourchette du modèle par candidat" });
@@ -120,7 +143,7 @@ function sharesChart(cands) {
   rows.forEach((c, i) => {
     const y = i * rowH + 8;
     const g = svg("g");
-    root.append(svg("text", { x: 0, y: y + 11, class: "label" }, c.name));
+    root.append(svg("text", { x: 0, y: y + 11, class: "label" }, narrow ? lastName(c.name) : c.name));
     g.append(svg("rect", { x: x(c.share_q["0.1"]), y, width: x(c.share_q["0.9"]) - x(c.share_q["0.1"]), height: 14, rx: 4, fill: "var(--series-1)", opacity: 0.45 }));
     g.append(svg("rect", { x: x(c.poll_avg) - 1.5, y: y - 3, width: 3, height: 20, fill: "var(--text)" }));
     g.append(svg("rect", { x: 0, y: y - 6, width: W, height: rowH, fill: "transparent" }));
@@ -128,10 +151,14 @@ function sharesChart(cands) {
       `80 chances sur 100 entre ${c.share_q["0.1"].toFixed(1)} et ${c.share_q["0.9"].toFixed(1)} %`);
     root.append(g);
   });
-  const el = document.getElementById("shares");
   el.innerHTML = "";
   el.append(root);
 }
+
+// SVG charts are drawn at the width they are shown at, so 13px text stays 13px on a phone.
+// ponytail: measured once per render; a rotated phone keeps the first width until the page is reloaded.
+const chartWidth = (el) => Math.min(700, Math.max(300, el.clientWidth || 700));
+const lastName = (n) => n.split(" ").slice(1).join(" ") || n;
 
 function historyChart(cands) {
   const el = document.getElementById("history");
@@ -142,7 +169,7 @@ function historyChart(cands) {
   if (dates.length < 2) { el.innerHTML = "<p class='muted small'>L'historique s'affichera après quelques jours de mises à jour.</p>"; return; }
   // the HISTORY_MAX candidates with the best chance of winning today
   const ids = topIds(cands);
-  const W = 700, H = 320, L = 34, R = 170, T = 10, B = 26;
+  const W = chartWidth(el), narrow = W < 520, H = narrow ? 260 : 320, L = 34, R = narrow ? 120 : 170, T = 10, B = 26;
   const t0 = Date.parse(dates[0]), t1 = Date.parse(dates.at(-1));
   const x = (d) => L + ((Date.parse(d) - t0) / (t1 - t0)) * (W - L - R);
   const y = (p) => T + (1 - p) * (H - T - B);
@@ -151,8 +178,9 @@ function historyChart(cands) {
     root.append(svg("line", { x1: L, x2: W - R, y1: y(p), y2: y(p), class: "grid" }));
     root.append(svg("text", { x: L - 6, y: y(p) + 4, "text-anchor": "end" }, `${p * 100}`));
   }
-  root.append(svg("text", { x: L, y: H - 6 }, frDate(dates[0])));
-  root.append(svg("text", { x: W - R, y: H - 6, "text-anchor": "end" }, frDate(dates.at(-1))));
+  const day = (d) => (narrow ? new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : frDate(d));
+  root.append(svg("text", { x: L, y: H - 6 }, day(dates[0])));
+  root.append(svg("text", { x: W - R, y: H - 6, "text-anchor": "end" }, day(dates.at(-1))));
   const labels = [];
   const solid = summary.constants.min_lineup_pollsters; // fewer pollsters behind a point: drawn dashed
   const thin = (r) => r.n_pollsters > 0 && r.n_pollsters < solid;
@@ -171,7 +199,8 @@ function historyChart(cands) {
         "stroke-linecap": "round", ...(dashed ? { "stroke-dasharray": "4 5" } : {}) }));
     }
     const last = pts.at(-1);
-    labels.push({ y: y(last.p_win) + 4, text: `${nameOf(summary, scen, id)} ${pctShort(last.p_win)}`, color: colorOf(id) });
+    const n = nameOf(summary, scen, id);
+    labels.push({ y: y(last.p_win) + 4, text: `${narrow ? lastName(n) : n} ${pctShort(last.p_win)}`, color: colorOf(id) });
   });
   // keep end labels at least 16px apart so close lines stay readable
   // lines bunched near zero: spread labels downward, then shift the block back up if it overflows the plot
