@@ -48,7 +48,7 @@ assert.equal(planningA([6000, 4000, 5000]).forAvoid, 2, "measurably better → a
 // "lepen" = the reference scenario; any other name = the Le Pen line-up with that label (e.g. "sans Attal")
 function scenarioKey(summary, name) {
   if (name === "lepen") return summary.reference;
-  const key = Object.keys(summary.scenarios).find((k) => summary.scenarios[k].rn === "lepen" && summary.scenarios[k].label === name);
+  const key = Object.keys(summary.scenarios).find((k) => !summary.scenarios[k].derived && summary.scenarios[k].label === name);
   assert.ok(key, `no scenario labelled ${name}`);
   return key;
 }
@@ -126,11 +126,13 @@ console.log("vote-logic tests ok");
   // ponytail: common.js builds its tooltip at load; a bare stub is enough for the pure functions tested here
   globalThis.document ??= { createElement: () => ({ setAttribute() {} }), addEventListener() {} };
   const { resolveScenario, scenarioToken } = await import("../site/common.js");
-  const before = { reference: "lu-old", scenarios: { "lu-old": { rn: "lepen", reference: true }, "bd-lu-old": { rn: "bardella", reference: true }, "lu-x": { rn: "lepen", reference: false } } };
-  const after = { reference: "lu-new", scenarios: { "lu-new": { rn: "lepen", reference: true }, "bd-lu-new": { rn: "bardella", reference: true }, "lu-old": { rn: "lepen", reference: false }, "lu-x": { rn: "lepen", reference: false } } };
+  const before = { reference: "lu-old", scenarios: { "lu-old": { derived: false, reference: true }, "sw-lu-old": { derived: true, reference: true }, "lu-x": { derived: false, reference: false } } };
+  const after = { reference: "lu-new", scenarios: { "lu-new": { derived: false, reference: true }, "sw-lu-new": { derived: true, reference: true }, "lu-old": { derived: false, reference: false }, "lu-x": { derived: false, reference: false } } };
   const follow = (key) => resolveScenario(after, scenarioToken(before, key));
   assert.equal(follow("lu-old"), "lu-new", "a saved reference choice follows the new reference");
-  assert.equal(follow("bd-lu-old"), "bd-lu-new", "a saved Bardella choice follows the new reference");
+  assert.equal(follow("sw-lu-old"), "sw-lu-new", "a saved derived (Le Pen ↔ Bardella) choice follows the new reference");
+  assert.equal(scenarioToken(after, "sw-lu-new"), "swap");
+  assert.equal(resolveScenario(after, "bardella"), "sw-lu-new", "links saved before the swap was generic keep working");
   assert.equal(follow("lu-x"), "lu-x", "another line-up stays chosen");
   assert.equal(resolveScenario(after, "lu-gone"), "lu-new", "unknown ids fall back to the reference");
   assert.equal(resolveScenario(after, "", "ref"), "lu-new", "the first usable token wins");

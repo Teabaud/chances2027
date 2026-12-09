@@ -31,7 +31,7 @@ def test_reference_lineup_matches_the_hand_choice() -> None:
 def test_bardella_uses_le_pen_duel_polls() -> None:
     """Bardella duels come from the Le Pen duel polls shifted by the measured gap, not from the strength model."""
     sc = by_key(model.build_scenarios(POLLS, REF, ASOF, NAMES))
-    lp, bd = sc[model.lineup_id(REF)], sc["bd-" + model.lineup_id(REF)]
+    lp, bd = sc[model.lineup_id(REF)], sc["sw-" + model.lineup_id(REF)]
     pairs = model.r2_inputs(bd["polled"], list(bd["avg"].shares.index))
     cands = list(bd["avg"].shares.index)
     rows = pairs[(pairs.i == cands.index("bardella")) | (pairs.j == cands.index("bardella"))]
@@ -68,14 +68,14 @@ def test_lineup_id_ignores_the_reference() -> None:
     sc = by_key(model.build_scenarios(POLLS, REF, ASOF, NAMES))
     other_ref = [c for c in REF if c != "philippe"]
     sc2 = by_key(model.build_scenarios(POLLS, other_ref, ASOF, NAMES))
-    shared = set(sc) & set(sc2) - {k for k in sc if k.startswith("bd-")}
+    shared = set(sc) & set(sc2) - {k for k in sc if k.startswith("sw-")}
     assert shared, "the same line-up must keep the same id when the reference changes"
 
 
 def test_pollster_counts_are_honest() -> None:
     sc = model.build_scenarios(POLLS, REF, ASOF, NAMES)
     for s in sc:
-        if s["rn"] == "bardella":
+        if s["derived"]:
             assert s["n_pollsters"] is None and s["delta_polls"] >= 3, (
                 "Bardella is derived, not 'tested by N pollsters'"
             )
@@ -85,7 +85,7 @@ def test_pollster_counts_are_honest() -> None:
 
 def test_missing_bardella_pairs_fail_loudly() -> None:
     try:
-        model.bardella_r2_delta(POLLS[(POLLS["round"] == 2) & (POLLS.candidate != "bardella")])
+        model.swap_r2_delta(POLLS[(POLLS["round"] == 2) & (POLLS.candidate != "bardella")], "le-pen", "bardella")
     except ValueError:
         return
     raise AssertionError("no Bardella pair must raise, not return NaN")
@@ -115,7 +115,7 @@ def test_candidate_never_polled_in_r2_is_not_published() -> None:
     Such a candidate must run, with no R2 figure published (« non sondé »)."""
     major, counts = model.tested_counts(POLLS, pd.Timestamp("2026-11-17"))
     lineup = sorted(next(m for m in counts if "riner" in m)) + [c for c in REF if c not in major]
-    (sc,) = model.build_scenarios(POLLS, REF, pd.Timestamp("2026-11-17"), NAMES, only=[lineup], bardella=False)
+    (sc,) = model.build_scenarios(POLLS, REF, pd.Timestamp("2026-11-17"), NAMES, only=[lineup], derived=False)
     p1, p2, rn = model.load_params()
     s = model.summarise(model.simulate_scenario(sc, p1, p2, rn, np.random.default_rng(0)), sc["avg"], NAMES)
     by_id = {c["id"]: c for c in s["candidates"]}
@@ -124,6 +124,32 @@ def test_candidate_never_polled_in_r2_is_not_published() -> None:
     riner_duels = [d for d in s["duels"] if "riner" in (d["a"], d["b"])]
     assert riner_duels and all(d["unpolled"] and d["p_a"] is None for d in riner_duels)
     json.dumps(s, allow_nan=False)
+
+
+def bardella_only(polls: pd.DataFrame, since: str) -> pd.DataFrame:
+    """Polls after `since` test Bardella where they tested Le Pen (paired hypotheses keep only the Bardella one)."""
+    recent = pd.to_datetime(polls.end) > pd.Timestamp(since)
+    lp = set(polls[recent & (polls.candidate == "le-pen")].hyp)
+    out = polls[~(polls.hyp.isin(lp) & (polls.candidate == "bardella"))].copy()
+    out.loc[out.hyp.isin(lp) & (out.candidate == "le-pen"), "candidate"] = "bardella"
+    return out
+
+
+def test_bardella_only_polls_put_bardella_in_the_reference() -> None:
+    """If pollsters switch to Bardella the build crashed (2026-12-09 review); now Le Pen becomes the derived scenario."""
+    polls, day = bardella_only(POLLS, "2026-10-01"), pd.Timestamp("2026-12-09")
+    ref = model.reference_lineup(polls, day)
+    assert "bardella" in ref and "le-pen" not in ref
+    sc = model.build_scenarios(polls, ref, day, NAMES)
+    derived = [s for s in sc if s["derived"]]
+    assert derived and all(s["swap"] == ["bardella", "le-pen"] for s in derived)
+    assert "le-pen" in derived[0]["lineup"] and "bardella" not in derived[0]["lineup"]
+
+
+def test_too_few_paired_polls_skip_the_derived_scenario() -> None:
+    polls = POLLS[POLLS.candidate != "bardella"]
+    sc = model.build_scenarios(polls, model.reference_lineup(polls, ASOF), ASOF, NAMES)
+    assert sc and not any(s["derived"] for s in sc)
 
 
 def test_pollster_names_match_across_sources() -> None:

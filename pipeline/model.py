@@ -16,6 +16,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parent))
 from aggregate import R1_WINDOW_DAYS, pollsters_testing, r1_average, r2_averages, tested_counts
 from blackout import WINDOWS as BLACKOUT
+from alerts import warn
 from simulate import ErrorParams, draw_r1, draw_r2, outcomes, sigma
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -32,7 +33,10 @@ MODEL_SD_FLOOR = 0.15  # logit; error of a strength-model estimate for an unpoll
 QUANTILES = [0.05, 0.1, 0.5, 0.9, 0.95]
 REFERENCE_COVERAGE = 0.5  # in the reference line-up if in ≥ half the recent R1 hypotheses, pollsters weighted equally
 MIN_LINEUP_POLLSTERS = 3  # an alternative line-up is offered only if this many pollsters tested it recently
-MIN_DELTA_POLLS = 3  # the Bardella scenario needs this many polls that tested both Le Pen and Bardella
+MIN_DELTA_POLLS = 3  # the derived scenario needs this many polls that tested both SWAP names
+# One RN candidate is estimated from the polls of the other: whichever the polls cover is in the reference line-up,
+# the other is derived. Set to None once the candidacy is settled.
+SWAP: tuple[str, str] | None = ("le-pen", "bardella")
 HISTORY_START = pd.Timestamp("2026-07-15")  # first date of the history chart (day after the appeal ruling)
 POLL_LOGIT_SD = 0.065  # sampling sd of one R2 poll in logit (n ≈ 1000)
 
@@ -100,69 +104,71 @@ def r2_inputs(polled: pd.DataFrame, cands: list[str]) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def bardella_r2_delta(r2: pd.DataFrame) -> tuple[float, float, int]:
-    """Mean and s.e. of logit(Bardella vs X) − logit(Le Pen vs X), same poll and opponent; number of pairs."""
+def swap_pair(reference: list[str]) -> tuple[str, str] | None:
+    """(SWAP name in the reference line-up, the other one) — the derived scenario substitutes the second."""
+    if SWAP is None:
+        return None
+    a, b = SWAP
+    return (a, b) if a in reference else (b, a) if b in reference else None
+
+
+def swap_r2_delta(r2: pd.DataFrame, out: str, into: str) -> tuple[float, float, int]:
+    """Mean and s.e. of logit(`into` vs X) − logit(`out` vs X), same poll and opponent; number of pairs."""
     hyp = r2.groupby("hyp").agg(
         cands=("candidate", frozenset), pollster=("pollster", "first"), end=("end", "first")
     )
     share = r2.set_index(["hyp", "candidate"]).share
     deltas = []
     for _, g in hyp.groupby(["pollster", "end"]):
-        for h_b, cb in g.cands.items():
-            if "bardella" not in cb or len(cb) != 2:
+        for h_in, c_in in g.cands.items():
+            if into not in c_in or len(c_in) != 2:
                 continue
-            (x,) = cb - {"bardella"}
-            match = g.index[g.cands == frozenset({"le-pen", x})]
+            (x,) = c_in - {into}
+            match = g.index[g.cands == frozenset({out, x})]
             if len(match):
                 deltas.append(
-                    np.log(share[h_b, "bardella"] / share[h_b, x])
-                    - np.log(share[match[0], "le-pen"] / share[match[0], x])
+                    np.log(share[h_in, into] / share[h_in, x]) - np.log(share[match[0], out] / share[match[0], x])
                 )
     if len(deltas) < 2:
-        raise ValueError(
-            f"only {len(deltas)} R2 polls tested both Le Pen and Bardella against the same opponent"
-        )
+        raise ValueError(f"only {len(deltas)} R2 polls tested both {out} and {into} against the same opponent")
     d = np.array(deltas)
     return float(d.mean()), float(d.std(ddof=1) / np.sqrt(len(d))), len(d)
 
 
-def bardella_r1_delta(r1: pd.DataFrame) -> tuple[pd.Series, pd.Series, int]:
-    """Mean and s.e. of log-share changes when Bardella replaces Le Pen in an otherwise identical hypothesis
-    of the same poll; number of such pairs."""
+def swap_r1_delta(r1: pd.DataFrame, out: str, into: str) -> tuple[pd.Series, pd.Series, int]:
+    """Mean and s.e. of log-share changes when `into` replaces `out` in an otherwise identical hypothesis of the
+    same poll (indexed with `out` renamed `into`); number of such pairs."""
     lineups = r1.groupby("hyp").candidate.agg(frozenset)
     meta = r1.drop_duplicates("hyp").set_index("hyp")[["pollster", "end"]].assign(lineup=lineups)
     deltas = []
     for _, g in meta.groupby(["pollster", "end"]):
-        for h_b, lu_b in g.lineup.items():
-            if "bardella" not in lu_b:
+        for h_in, lu_in in g.lineup.items():
+            if into not in lu_in:
                 continue
-            match = g.index[g.lineup == (lu_b - {"bardella"}) | {"le-pen"}]
+            match = g.index[g.lineup == (lu_in - {into}) | {out}]
             if len(match):
-                pb = r1[r1.hyp == h_b].set_index("candidate").share
-                pl = r1[r1.hyp == match[0]].set_index("candidate").share.rename({"le-pen": "bardella"})
-                deltas.append(np.log(pb) - np.log(pl))
+                p_in = r1[r1.hyp == h_in].set_index("candidate").share
+                p_out = r1[r1.hyp == match[0]].set_index("candidate").share.rename({out: into})
+                deltas.append(np.log(p_in) - np.log(p_out))
     if len(deltas) < MIN_DELTA_POLLS:
-        raise ValueError(f"only {len(deltas)} R1 polls tested both Le Pen and Bardella in the same line-up")
+        raise ValueError(f"only {len(deltas)} R1 polls tested both {out} and {into} in the same line-up")
     d = pd.DataFrame(deltas)
     return d.mean(), d.std() / np.sqrt(d.count()), len(d)
 
 
-def as_bardella(polled: pd.DataFrame, delta: float, se: float) -> pd.DataFrame:
-    """Le Pen head-to-heads turned into Bardella ones: rename, shift by the measured gap, carry its uncertainty.
-    Real Bardella duels polled in the window take precedence over derived ones."""
-    real = set(
-        map(frozenset, polled.loc[(polled.a == "bardella") | (polled.b == "bardella"), ["a", "b"]].to_numpy())
-    )
-    out = polled[(polled.a != "bardella") & (polled.b != "bardella")].copy()
-    lp_a, lp_b = out.a == "le-pen", out.b == "le-pen"
-    out.loc[lp_a, "logit_a"] += delta
-    out.loc[lp_b, "logit_a"] -= delta
-    out.loc[lp_a | lp_b, "extra_sd"] = se
-    out = out.replace({"a": {"le-pen": "bardella"}, "b": {"le-pen": "bardella"}})
-    derived = out[[frozenset((a, b)) not in real for a, b in zip(out.a, out.b)]]
-    return pd.concat(
-        [derived, polled[(polled.a == "bardella") | (polled.b == "bardella")]], ignore_index=True
-    )
+def as_swap(polled: pd.DataFrame, out: str, into: str, delta: float, se: float) -> pd.DataFrame:
+    """`out` head-to-heads turned into `into` ones: rename, shift by the measured gap, carry its uncertainty.
+    Real `into` duels polled in the window take precedence over derived ones."""
+    has_into = (polled.a == into) | (polled.b == into)
+    real = set(map(frozenset, polled.loc[has_into, ["a", "b"]].to_numpy()))
+    moved = polled[~has_into].copy()
+    in_a, in_b = moved.a == out, moved.b == out
+    moved.loc[in_a, "logit_a"] += delta
+    moved.loc[in_b, "logit_a"] -= delta
+    moved.loc[in_a | in_b, "extra_sd"] = se
+    moved = moved.replace({"a": {out: into}, "b": {out: into}})
+    derived = moved[[frozenset((a, b)) not in real for a, b in zip(moved.a, moved.b)]]
+    return pd.concat([derived, polled[has_into]], ignore_index=True)
 
 
 def lineup_id(lineup: list[str]) -> str:
@@ -203,7 +209,10 @@ def reference_lineup(polls: pd.DataFrame, asof: pd.Timestamp) -> list[str]:
     n_hyps = recent.groupby("pollster").hyp.nunique()
     share = recent.groupby(["pollster", "candidate"]).hyp.nunique().div(n_hyps, level="pollster")
     coverage = share.groupby("candidate").sum() / len(n_hyps)
-    lineup = sorted(set(coverage[coverage >= REFERENCE_COVERAGE].index) - {"bardella"})  # Bardella = own scenario
+    kept = set(coverage[coverage >= REFERENCE_COVERAGE].index)
+    if SWAP and set(SWAP) <= kept:  # both RN names tested: the reference keeps the more covered, the other is derived
+        kept.discard(min(SWAP, key=lambda c: coverage[c]))
+    lineup = sorted(kept)
     if not pollsters_testing(r1, lineup, asof):
         raise ValueError(f"no pollster tested the computed reference line-up {lineup}")
     return lineup
@@ -219,12 +228,12 @@ def build_scenarios(
     asof: pd.Timestamp,
     names: dict[str, str],
     only: list[list[str]] | None = None,
-    bardella: bool = True,
+    derived: bool = True,
 ) -> list[dict]:
-    """Every scenario for one date, from the polls published by then (no look-ahead).
-    A scenario = an RN candidate × a line-up: each tested line-up with Le Pen (or the given `only` line-ups, for
-    the history backfill), plus Bardella on the reference line-up, derived from Le Pen's polls (R1 and R2)
-    shifted by the gap measured in polls that tested both."""
+    """Every scenario for one date, from the polls published by then (no look-ahead): each tested line-up (or the
+    given `only` line-ups, for the history backfill), plus the reference line-up with the other SWAP name, derived
+    from the polls of the first (R1 and R2) shifted by the gap measured in polls that tested both. Too few such
+    polls: no derived scenario."""
     polls = polls[pd.to_datetime(polls.end) <= asof]
     r1, r2 = polls[polls["round"] == 1], polls[polls["round"] == 2]
     d1 = (R1_DATE - asof).days
@@ -238,7 +247,8 @@ def build_scenarios(
         out.append(
             {
                 "key": lineup_id(lineup),
-                "rn": "lepen",
+                "derived": False,
+                "swap": None,
                 "lineup": lineup,
                 "reference": is_ref,
                 "avg": avg,
@@ -250,21 +260,27 @@ def build_scenarios(
             }
         )
     avg = r1_average(r1, reference, asof, d1)
-    if bardella and not avg.polls.empty:  # a reference line-up has no past before pollsters first tested it
-        delta1, se1, n1 = bardella_r1_delta(r1)
-        delta2, se2, _ = bardella_r2_delta(r2)
-        shares = avg.shares.rename({"le-pen": "bardella"})
-        log_b = np.log(shares) + delta1.reindex(shares.index).fillna(0)
-        shares_b = (100 * np.exp(log_b) / np.exp(log_b).sum()).sort_values(ascending=False)
+    pair = swap_pair(reference)
+    if derived and pair and not avg.polls.empty:  # a reference line-up has no past before pollsters first tested it
+        name_out, name_in = pair
+        try:
+            delta1, se1, n1 = swap_r1_delta(r1, name_out, name_in)
+            delta2, se2, _ = swap_r2_delta(r2, name_out, name_in)
+        except ValueError:
+            return out  # main() reports it for today; past dates simply have no derived history
+        shares = avg.shares.rename({name_out: name_in})
+        log_s = np.log(shares) + delta1.reindex(shares.index).fillna(0)
+        shares_d = (100 * np.exp(log_s) / np.exp(log_s).sum()).sort_values(ascending=False)
         out.append(
             {
-                "key": "bd-" + lineup_id(reference),
-                "rn": "bardella",
-                "lineup": [c if c != "le-pen" else "bardella" for c in reference],
+                "key": "sw-" + lineup_id(reference),
+                "derived": True,
+                "swap": [name_out, name_in],
+                "lineup": [name_in if c == name_out else c for c in reference],
                 "reference": True,
-                "avg": type(avg)(shares_b, avg.d_eff, avg.polls),
-                "extra_sd": se1.reindex(shares_b.index).fillna(0).to_numpy(),
-                "polled": as_bardella(polled, delta2, se2),
+                "avg": type(avg)(shares_d, avg.d_eff, avg.polls),
+                "extra_sd": se1.reindex(shares_d.index).fillna(0).to_numpy(),
+                "polled": as_swap(polled, name_out, name_in, delta2, se2),
                 "n_pollsters": None,
                 "delta_polls": n1,
                 "label": "Liste de référence",
@@ -382,7 +398,7 @@ def polls_table(used: pd.DataFrame) -> list[dict]:
 
 
 def scenario_summary(sc: dict, sim: dict, names: dict[str, str]) -> dict:
-    fields = ["rn", "lineup", "reference", "label", "n_pollsters", "delta_polls"]
+    fields = ["derived", "swap", "lineup", "reference", "label", "n_pollsters", "delta_polls"]
     return {
         **{k: sc[k] for k in fields},
         "d_eff": sc["avg"].d_eff,
@@ -400,7 +416,10 @@ def main(asof: pd.Timestamp | None = None) -> None:
     names = candidate_names(polls)
     p1, p2, rn_bias = load_params()
     backtest = json.loads(BACKTEST.read_text())
-    scenarios = build_scenarios(polls, reference_lineup(polls, asof), asof, names)
+    reference = reference_lineup(polls, asof)
+    scenarios = build_scenarios(polls, reference, asof, names)
+    if swap_pair(reference) and not any(s["derived"] for s in scenarios):
+        warn(f"no derived scenario for {swap_pair(reference)}: too few polls tested both names")
     rng = np.random.default_rng(int(asof.strftime("%Y%m%d")))
     summary = {
         "asof": asof.date().isoformat(),
@@ -423,7 +442,7 @@ def main(asof: pd.Timestamp | None = None) -> None:
         "mae_by_horizon": backtest[
             "mae_by_horizon"
         ],  # poll error by days before R1, for the « too early » caveat
-        "reference": next(s["key"] for s in scenarios if s["rn"] == "lepen" and s["reference"]),
+        "reference": next(s["key"] for s in scenarios if not s["derived"] and s["reference"]),
         "scenarios": {},
     }
     for sc in scenarios:
@@ -439,7 +458,7 @@ def main(asof: pd.Timestamp | None = None) -> None:
     append_history(summary["asof"], summary["scenarios"])
     for s in summary["scenarios"].values():
         top = sorted((c for c in s["candidates"] if c["p_win"] is not None), key=lambda c: -c["p_win"])[:4]
-        print(f"{s['rn']:8} {s['label'][:40]:40}", " · ".join(f"{c['id']} {c['p_win']:.0%}" for c in top))
+        print(f"{'derived' if s['derived'] else '':8} {s['label'][:40]:40}", " · ".join(f"{c['id']} {c['p_win']:.0%}" for c in top))
 
 
 def append_history(day: str, scenarios: dict) -> None:
@@ -483,21 +502,21 @@ def backfill_history() -> None:
     reference = offered[summary["reference"]]["lineup"]  # today's: the scenario keys offered derive from it
     p1, p2, rn_bias = load_params()
     for d in dates:
-        todo = [s["lineup"] for k, s in offered.items() if s["rn"] == "lepen" and (d, k) not in have]
-        need_bd = any(s["rn"] == "bardella" and (d, k) not in have for k, s in offered.items())
-        if not todo and not need_bd:
+        todo = [s["lineup"] for k, s in offered.items() if not s["derived"] and (d, k) not in have]
+        need_derived = any(s["derived"] and (d, k) not in have for k, s in offered.items())
+        if not todo and not need_derived:
             continue
         asof = pd.Timestamp(d)
         rng = np.random.default_rng(int(asof.strftime("%Y%m%d")))
         part = {}
-        for sc in build_scenarios(polls, reference, asof, names, only=todo, bardella=need_bd):
+        for sc in build_scenarios(polls, reference, asof, names, only=todo, derived=need_derived):
             if sc["key"] in offered:
                 part[sc["key"]] = scenario_summary(sc, simulate_scenario(sc, p1, p2, rn_bias, rng), names)
         append_history(d, part)
         print(
             d,
             {
-                offered[k]["label"][:25] + ("/BD" if offered[k]["rn"] == "bardella" else ""): v["n_pollsters"]
+                offered[k]["label"][:25] + ("/derived" if offered[k]["derived"] else ""): v["n_pollsters"]
                 for k, v in part.items()
             },
         )
