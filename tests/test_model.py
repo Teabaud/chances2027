@@ -10,8 +10,11 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import alerts
 import fetch
 import model
+
+alerts.LOG = Path(tempfile.mkdtemp()) / "warnings.log"  # tests trigger warnings on purpose: keep them out of the alert
 
 POLLS = pd.read_csv(Path(__file__).parent / "fixtures" / "polls.csv")  # frozen: upstream revisions must not fail the build
 ASOF = pd.Timestamp("2026-10-21")
