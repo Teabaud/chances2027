@@ -1,10 +1,8 @@
-import { attachTip, caveat, chances, frDate, getScenario, hbar, help, loadSummary, nameOf, pctShort, resolveScenario, scenarioTabs, svg } from "./common.js";
+import { attachTip, caveat, chances, frDate, getScenario, help, loadSummary, nameOf, pctShort, resolveScenario, scenarioTabs, svg } from "./common.js";
 
 const NEAR_CERTAIN = 0.85; // above this P(qualify), the headline is about who will face them
 const MIN_QUALIFY_ROW = 0.01; // duels table: both candidates must qualify at least this often
-const UNRELIABLE_QUALIFY = 0.05;
 const HISTORY_MAX = 5; // lines in the history chart: today's top candidates by chance of winning
-const NOT_POLLED = "second tour non sondé"; // p_win is null for a candidate never tested in a second-round poll
 const byWinDesc = (a, b) => (b.p_win ?? -1) - (a.p_win ?? -1);
 
 const summary = await loadSummary();
@@ -25,7 +23,6 @@ function render() {
     `Mis à jour le ${frDate(summary.asof)} · 1er tour le ${frDate(summary.r1_date)}, second tour le ${frDate(summary.r2_date)}`;
   document.getElementById("caveat").innerHTML = caveat(summary);
   headline(cands);
-  challengers(cands);
   winTable(cands);
   finalsTable(sc);
   sharesChart(cands);
@@ -44,40 +41,6 @@ function headline(cands) {
     el.innerHTML = `Le mieux placé aujourd'hui est ${byWin[0].name}, avec ${chances(byWin[0].p_win)} de gagner, ` +
       `devant ${byWin[1].name}, avec ${chances(byWin[1].p_win)}. Rien n'est joué.`;
   }
-}
-
-function challengers(cands) {
-  // every candidate, most likely to qualify first; the conditional win bar only when it rests on enough simulations
-  const W = 700, labelW = 190, rowH = 46, barH = 14, barW = W - labelW - 50;
-  const root = svg("svg", { viewBox: `0 0 ${W} ${cands.length * rowH + 24}`, class: "chart", role: "img",
-    "aria-label": "Pour chaque candidat : chance d'être au second tour, chance de gagner en cas de qualification, chance de victoire" });
-  for (const t of [0, 0.25, 0.5, 0.75, 1]) {
-    const x = labelW + t * barW;
-    root.append(svg("line", { x1: x, x2: x, y1: 0, y2: cands.length * rowH, class: "grid" }));
-    root.append(svg("text", { x, y: cands.length * rowH + 16, "text-anchor": "middle" }, `${t * 100}`));
-  }
-  cands.forEach((c, i) => {
-    const y = i * rowH + 6;
-    const g = svg("g");
-    root.append(svg("text", { x: 0, y: y + barH - 1, class: "label" }, c.name));
-    root.append(svg("text", { x: 0, y: y + 2 * barH + 1 }, c.p_win === null ? `victoire : ${NOT_POLLED}` : `victoire : ${pctShort(c.p_win)} sur 100`));
-    g.append(hbar(labelW, y, c.p_qualify * barW, barH, "var(--series-1)"));
-    root.append(svg("text", { x: labelW + c.p_qualify * barW + 6, y: y + barH - 2, class: "value" }, pctShort(c.p_qualify)));
-    const reliable = c.p_qualify >= UNRELIABLE_QUALIFY && c.p_win_if_qualified !== null;
-    if (reliable) {
-      g.append(hbar(labelW, y + barH + 2, c.p_win_if_qualified * barW, barH, "var(--series-2)"));
-      root.append(svg("text", { x: labelW + c.p_win_if_qualified * barW + 6, y: y + 2 * barH, class: "value" }, pctShort(c.p_win_if_qualified)));
-    } else {
-      root.append(svg("text", { x: labelW + 4, y: y + 2 * barH }, c.p_win === null ? NOT_POLLED : "trop rare pour estimer"));
-    }
-    g.append(svg("rect", { x: 0, y: y - 4, width: W, height: rowH - 4, fill: "transparent" }));
-    attachTip(g, `<strong>${c.name}</strong><br>Au second tour : ${chances(c.p_qualify)}<br>` +
-      (reliable ? `Gagne en cas de qualification : ${chances(c.p_win_if_qualified)}<br>` : "") + `Victoire : ${c.p_win === null ? NOT_POLLED : chances(c.p_win)}`);
-    root.append(g);
-  });
-  const el = document.getElementById("challengers");
-  el.innerHTML = "";
-  el.append(root);
 }
 
 function winTable(cands) {
