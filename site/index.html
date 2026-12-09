@@ -16,28 +16,32 @@
 </head>
 <body>
 <header><nav>
-  <a class="brand" href="index.html">Présidentielle 2027 · les chances</a>
+  <a class="brand" href="index.html">Présidentielle 2027</a>
   <a href="index.html" aria-current="page">La course</a>
-  <a href="vote.html">Mon vote</a>
   <a href="methode.html">Méthode</a>
+  <a class="btn primary" href="vote.html">Trouver mon vote</a>
 </nav></header>
 <main>
-  <h1>Où en est la course ?</h1>
   <div id="status"></div>
+  <section class="hero" id="ask">
+    <h1 id="ask-h">Au premier tour, quel bulletin sert le mieux vos choix ?</h1>
+    <p class="lead">Dites qui vous aimeriez voir gagner et qui vous refusez. D'après les sondages, l'outil compare l'effet de chaque vote possible.</p>
+    <div class="actions">
+      <a class="btn primary" href="vote.html">Trouver mon vote</a>
+      <span class="small muted">Quatre questions au plus. Rien n'est envoyé.</span>
+    </div>
+    <a class="slips-link" href="vote.html" tabindex="-1" aria-hidden="true"><div class="slips mini" id="slips"></div></a>
+  </section>
+
+  <h2>Où en est la course ?</h2>
   <p class="muted small" id="asof"></p>
   <div id="scenarios"></div>
-  <p class="lead" id="headline"></p>
-  <form id="entry" class="box cta" action="vote.html">
-    <p><strong>Au premier tour, quel vote sert le mieux vos choix ?</strong></p>
-    <div class="entry-fields">
-      <label>Je soutiens <select id="e-sup"></select></label>
-      <label>Je juge inacceptable <select id="e-una"></select></label>
-    </div>
-    <button class="btn big" type="submit">Comparer les votes</button>
-    <p class="small muted">Calculé sur votre appareil, rien n'est envoyé. Une seule réponse suffit.</p>
-  </form>
-  <div id="history" class="hero"></div>
+  <p class="small muted" id="race-title"></p>
+  <ol class="race" id="race"></ol>
   <div id="caveat"></div>
+
+  <h2>Les chances de victoire, jour après jour</h2>
+  <div id="history" class="history"></div>
 
   <div id="r1-only">
   <h2>Les seconds tours les plus probables</h2>
