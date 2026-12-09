@@ -5,11 +5,6 @@ on:
     - cron: "30 5 * * *" # 07:30 Paris (summer) — after overnight poll releases
   workflow_dispatch:
 
-permissions:
-  contents: write
-  pages: write
-  id-token: write
-
 concurrency:
   group: daily
   cancel-in-progress: false
@@ -17,6 +12,10 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      frozen: ${{ steps.guard.outputs.frozen }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
@@ -43,5 +42,19 @@ jobs:
         if: steps.guard.outputs.frozen != 'true'
         with:
           path: site
+
+  # Separate job: the artifact list API lags the upload by a moment, and deploying
+  # in the same step sequence raced it ("No artifacts named github-pages").
+  deploy:
+    needs: build
+    if: needs.build.outputs.frozen != 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-        if: steps.guard.outputs.frozen != 'true'
+        id: deployment
