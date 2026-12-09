@@ -7,6 +7,35 @@ const EARLY_DAYS = 60; // before this, the site says plainly that the numbers ar
 // Legal blackout windows (loi n° 77-808) come from pipeline/blackout.py through summary.json.
 export const inBlackout = (summary, now = Date.now()) => summary.constants.blackout.some(([a, b]) => now >= Date.parse(a) && now < Date.parse(b));
 
+const STALE_DAYS = 3; // a daily build older than this means the pipeline has stopped
+const NO_POLL_DAYS = 21; // no poll fieldwork this long before the build: the average rests on old polls
+
+// One status line, from dates alone (works even when the daily build has stopped). First match wins.
+export function statusNote(summary, now = Date.now()) {
+  const [[, r1End], [, r2End]] = summary.constants.blackout;
+  const daysBetween = (a, b) => (a - b) / 864e5;
+  if (now >= Date.parse(r2End)) {
+    return `L'élection a eu lieu le ${frDate(summary.r2_date)}. Ces chiffres sont les dernières estimations publiées avant le vote.`;
+  }
+  if ((summary.phase ?? "r1") === "r1" && now >= Date.parse(r1End)) {
+    return `Le premier tour a eu lieu le ${frDate(summary.r1_date)}. Ces chiffres datent d'avant le vote ; ils seront remplacés par ceux du second tour.`;
+  }
+  if (inBlackout(summary, now)) return null; // the pages carry their own blackout notice
+  if (daysBetween(now, Date.parse(summary.asof + "T12:00:00")) > STALE_DAYS) {
+    return `Ces chiffres n'ont pas été mis à jour depuis le ${frDate(summary.asof)}.`;
+  }
+  const last = summary.freshness?.last_poll_end;
+  if (last && daysBetween(Date.parse(summary.asof), Date.parse(last)) > NO_POLL_DAYS) {
+    return `Aucun nouveau sondage depuis le ${frDate(last)} : les chiffres reposent sur des sondages anciens.`;
+  }
+  return null;
+}
+
+export function renderStatus(summary) {
+  const note = statusNote(summary);
+  document.getElementById("status").innerHTML = note ? `<p class="box warn">${note}</p>` : "";
+}
+
 export async function loadSummary() {
   const res = await fetch("data/summary.json", { cache: "no-cache" });
   return res.json();

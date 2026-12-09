@@ -137,3 +137,23 @@ console.log("vote-logic tests ok");
   assert.equal(resolveScenario(after, "lu-gone"), "lu-new", "unknown ids fall back to the reference");
   assert.equal(resolveScenario(after, "", "ref"), "lu-new", "the first usable token wins");
 }
+
+// Status banner: computed in the browser from dates, so it still shows when the daily pipeline has stopped.
+{
+  globalThis.document ??= { createElement: () => ({ setAttribute() {} }), addEventListener() {} };
+  const { statusNote } = await import("../site/common.js");
+  const base = { asof: "2026-12-09", phase: "r1", r1_date: "2027-04-18", r2_date: "2027-05-02",
+    freshness: { last_poll_end: "2026-12-03" },
+    constants: { blackout: [["2027-04-16T18:00:00+02:00", "2027-04-18T20:00:00+02:00"], ["2027-04-30T18:00:00+02:00", "2027-05-02T20:00:00+02:00"]] } };
+  const at = (iso) => Date.parse(iso);
+  assert.equal(statusNote(base, at("2026-12-10T08:00:00Z")), null, "fresh build, recent polls: no banner");
+  assert.match(statusNote(base, at("2026-12-14T08:00:00Z")), /pas été mis à jour depuis le 9 décembre 2026/);
+  assert.match(statusNote({ ...base, freshness: { last_poll_end: "2026-11-01" } }, at("2026-12-09T08:00:00Z")), /Aucun nouveau sondage depuis le 1 novembre 2026/);
+  assert.equal(statusNote({ ...base, asof: "2027-04-16" }, at("2027-04-17T12:00:00+02:00")), null, "the blackout has its own notice");
+  assert.match(statusNote({ ...base, asof: "2027-04-16" }, at("2027-04-18T20:30:00+02:00")), /premier tour a eu lieu le 18 avril 2027/);
+  assert.match(statusNote({ ...base, asof: "2027-04-16" }, at("2027-04-25T08:00:00+02:00")), /premier tour a eu lieu/, "after the vote beats « not updated »");
+  assert.equal(statusNote({ ...base, phase: "r2", asof: "2027-04-26", freshness: { last_poll_end: "2027-04-24" } }, at("2027-04-27T08:00:00+02:00")), null, "between rounds, fresh: no banner");
+  assert.match(statusNote({ ...base, phase: "r2", asof: "2027-04-30" }, at("2027-05-03T08:00:00+02:00")), /L'élection a eu lieu le 2 mai 2027/);
+  assert.equal(statusNote({ ...base, freshness: undefined }, at("2026-12-10T08:00:00Z")), null, "summaries from before this field");
+  console.log("status banner tests ok");
+}

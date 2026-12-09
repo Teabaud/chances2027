@@ -1,4 +1,4 @@
-import { attachTip, caveat, chances, frDate, getScenario, help, loadSummary, nameOf, pctShort, resolveScenario, scenarioTabs, svg } from "./common.js";
+import { attachTip, caveat, chances, frDate, getScenario, help, loadSummary, nameOf, pctShort, renderStatus, resolveScenario, scenarioTabs, svg } from "./common.js";
 
 const NEAR_CERTAIN = 0.85; // above this P(qualify), the headline is about who will face them
 const MIN_QUALIFY_ROW = 0.01; // duels table: both candidates must qualify at least this often
@@ -22,6 +22,7 @@ function render() {
   document.getElementById("asof").textContent =
     `Mis à jour le ${frDate(summary.asof)} · 1er tour le ${frDate(summary.r1_date)}, second tour le ${frDate(summary.r2_date)}`;
   document.getElementById("caveat").innerHTML = caveat(summary);
+  renderStatus(summary);
   headline(cands);
   winTable(cands);
   finalsTable(sc);

@@ -1,4 +1,4 @@
-import { caveat, getScenario, help, inBlackout, isEarly, loadSummary, resolveScenario, scenarioTabs, scenarioToken } from "./common.js";
+import { caveat, getScenario, help, inBlackout, isEarly, loadSummary, renderStatus, resolveScenario, scenarioTabs, scenarioToken } from "./common.js";
 import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, decisiveChange, evaluate, makeData } from "./vote-logic.js";
 
 const BLOC_SHARE = 0.02; // the group of voters « like you »: 2 % of registered voters ≈ « un million »
@@ -47,6 +47,7 @@ const fmt = (p) => (100 * p).toLocaleString("fr-FR", { minimumFractionDigits: 1,
 function renderInputs() {
   scenarioTabs(document.getElementById("scenarios"), summary, scen, (s) => { scen = s; renderInputs(); update(); });
   document.getElementById("caveat").innerHTML = caveat(summary);
+  renderStatus(summary);
   const box = document.getElementById("cands");
   box.innerHTML = "";
   for (const c of alpha()) {

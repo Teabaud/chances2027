@@ -462,6 +462,11 @@ def main(asof: pd.Timestamp | None = None) -> None:
             "expressed_r1": TURNOUT_EXPRESSED_R1,
             "expressed_r2": TURNOUT_EXPRESSED_R2,
         },
+        # the site warns when the latest fieldwork is old (statusNote in site/common.js)
+        "freshness": {
+            "last_poll_end": str(polls.end.max()),
+            "by_source": {k: str(v) for k, v in polls.groupby("source").end.max().items()},
+        },
         "params": {"r1": p1.to_dict(), "r2": p2.to_dict(), "r2_rn_bias": rn_bias},
         # constants the site uses: defined once here and in backtest.py / blackout.py, never retyped in JS
         "constants": {
