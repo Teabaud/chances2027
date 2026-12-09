@@ -3,7 +3,14 @@ import { attachTip, caveat, chances, frDate, getScenario, help, loadSummary, nam
 const NEAR_CERTAIN = 0.85; // above this P(qualify), the headline is about who will face them
 const MIN_QUALIFY_ROW = 0.01; // duels table: both candidates must qualify at least this often
 const HISTORY_MAX = 5; // lines in the history chart: today's top candidates by chance of winning
+const FINALS_MAX = 6; // runoffs drawn on the home page
 const byWinDesc = (a, b) => (b.p_win ?? -1) - (a.p_win ?? -1);
+const SERIES = ["var(--series-1)", "var(--series-2)", "var(--series-3)", "var(--series-4)", "var(--series-5)"];
+// Colour follows the candidate, by today's chance of winning; the same in every chart. Others are grey.
+const seriesColor = (cands) => {
+  const ids = cands.filter((c) => c.p_win !== null).sort(byWinDesc).slice(0, HISTORY_MAX).map((c) => c.id);
+  return (id) => SERIES[ids.indexOf(id)] ?? "var(--text-3)";
+};
 
 const summary = await loadSummary();
 let scen = resolveScenario(summary, getScenario());
@@ -30,7 +37,7 @@ function render() {
   historyChart(cands);
   if (R2) return;
   winTable(cands);
-  finalsTable(sc);
+  finalsChart(sc, cands);
   sharesChart(cands);
   duelsTable(sc);
 }
@@ -65,17 +72,29 @@ function winTable(cands) {
     `</tbody>`;
 }
 
-function finalsTable(sc) {
-  document.getElementById("table-finals").innerHTML =
-    `<thead><tr><th>Second tour</th><th class="num">Chance que ce duel ait lieu</th><th>Qui gagnerait ce duel</th></tr></thead><tbody>` +
-    sc.finals.slice(0, 6).map((f) => {
-      if (f.p_a_wins === null) {
-        return `<tr><td>${nameOf(summary, scen, f.a)} – ${nameOf(summary, scen, f.b)}</td><td class="num">${pctShort(f.p)} sur 100</td><td class="muted">non sondé</td></tr>`;
-      }
-      const [fav, pFav] = f.p_a_wins >= 0.5 ? [f.a, f.p_a_wins] : [f.b, 1 - f.p_a_wins];
-      return `<tr><td>${nameOf(summary, scen, f.a)} – ${nameOf(summary, scen, f.b)}</td><td class="num">${pctShort(f.p)} sur 100</td>` +
-        `<td>${nameOf(summary, scen, fav)}, ${chances(pFav)}${f.polled ? "" : " <span class='muted'>(estimé)</span>"}</td></tr>`;
-    }).join("") + `</tbody>`;
+// One row per runoff: how likely it is to happen, then, if it happens, who wins it. HTML, not SVG, so text stays readable on phones.
+function finalsChart(sc, cands) {
+  const color = seriesColor(cands);
+  const name = (id) => nameOf(summary, scen, id);
+  const last = (id) => name(id).split(" ").slice(1).join(" ");
+  const el = document.getElementById("finals");
+  el.innerHTML = `<div class="final final-head" aria-hidden="true"><span></span><span>Chance que ce duel ait lieu</span><span>S'il a lieu, qui le gagne</span></div>`;
+  for (const f of sc.finals.slice(0, FINALS_MAX)) {
+    const row = document.createElement("div");
+    row.className = "final";
+    const p = `<div class="final-p"><span class="cap">Chance que ce duel ait lieu</span><span class="track"><span style="width:${Math.max(1, 100 * f.p)}%"></span></span>` +
+      `<span class="v">${pctShort(f.p)} sur 100</span></div>`;
+    const win = f.p_a_wins === null
+      ? `<div class="final-win muted small">Ce duel n'a pas été sondé</div>`
+      : `<div class="final-win"><span class="cap">S'il a lieu, qui le gagne${f.polled ? "" : " (estimé)"}</span>` +
+        `<span class="split"><span style="flex:${f.p_a_wins};background:${color(f.a)}"></span><span style="flex:${1 - f.p_a_wins};background:${color(f.b)}"></span></span>` +
+        `<span class="ends"><span>${last(f.a)} ${pctShort(f.p_a_wins)}</span>${f.polled ? "" : "<span class='muted'>estimé</span>"}<span>${last(f.b)} ${pctShort(1 - f.p_a_wins)}</span></span></div>`;
+    row.innerHTML = `<div class="final-name">${name(f.a)} – ${name(f.b)}</div>${p}${win}`;
+    attachTip(row, `<strong>${name(f.a)} – ${name(f.b)}</strong><br>Ce duel a ${chances(f.p)} d'avoir lieu.<br>` +
+      (f.p_a_wins === null ? "Aucun sondage de second tour." :
+        `S'il a lieu : ${name(f.a)} ${chances(f.p_a_wins)}, ${name(f.b)} ${chances(1 - f.p_a_wins)} de le gagner${f.polled ? "" : " (estimé par le modèle)"}.`));
+    el.append(row);
+  }
 }
 
 function sharesChart(cands) {
@@ -113,7 +132,7 @@ function historyChart(cands) {
   if (dates.length < 2) { el.innerHTML = "<p class='muted small'>L'historique s'affichera après quelques jours de mises à jour.</p>"; return; }
   // the HISTORY_MAX candidates with the best chance of winning today
   const ids = cands.filter((c) => c.p_win !== null).sort(byWinDesc).slice(0, HISTORY_MAX).map((c) => c.id);
-  const colors = ["var(--series-1)", "var(--series-2)", "var(--series-3)", "var(--series-4)", "var(--series-5)"];
+  const color = seriesColor(cands);
   const W = 700, H = 320, L = 34, R = 170, T = 10, B = 26;
   const t0 = Date.parse(dates[0]), t1 = Date.parse(dates.at(-1));
   const x = (d) => L + ((Date.parse(d) - t0) / (t1 - t0)) * (W - L - R);
@@ -139,11 +158,11 @@ function historyChart(cands) {
       if (dates.indexOf(b.date) - dates.indexOf(a.date) > 1) { anyGap = true; continue; }
       const dashed = thin(a) || thin(b);
       anyThin ||= dashed;
-      root.append(svg("line", { x1: x(a.date), y1: y(a.p_win), x2: x(b.date), y2: y(b.p_win), stroke: colors[k], "stroke-width": 2,
+      root.append(svg("line", { x1: x(a.date), y1: y(a.p_win), x2: x(b.date), y2: y(b.p_win), stroke: color(id), "stroke-width": 2,
         "stroke-linecap": "round", ...(dashed ? { "stroke-dasharray": "4 5" } : {}) }));
     }
     const last = pts.at(-1);
-    labels.push({ y: y(last.p_win) + 4, text: `${nameOf(summary, scen, id)} ${pctShort(last.p_win)}`, color: colors[k] });
+    labels.push({ y: y(last.p_win) + 4, text: `${nameOf(summary, scen, id)} ${pctShort(last.p_win)}`, color: color(id) });
   });
   // keep end labels at least 16px apart so close lines stay readable
   // lines bunched near zero: spread labels downward, then shift the block back up if it overflows the plot
