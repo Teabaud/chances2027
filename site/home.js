@@ -34,8 +34,11 @@ function headline(cands) {
   const top = cands[0];
   const el = document.getElementById("headline");
   if (top.p_qualify >= NEAR_CERTAIN) {
-    el.innerHTML = `${top.name} a ${chances(top.p_qualify)} d'être au second tour, et ${chances(top.p_win)} de remporter l'élection. ` +
-      `Reste à savoir qui lui fera face.`;
+    el.innerHTML = `${top.name} a ${chances(top.p_qualify)} d'être au second tour` +
+      (top.p_win === null ? ". " : `, et ${chances(top.p_win)} de remporter l'élection. `) + `Reste à savoir qui lui fera face.`;
+  } else if (cands.every((c) => c.p_win === null)) { // no run-off poll in the window: no win chance is published
+    el.innerHTML = `${top.name} a ${chances(top.p_qualify)} d'être au second tour. ` +
+      `Faute de sondage récent sur le second tour, les chances de victoire ne sont pas calculées.`;
   } else {
     const byWin = [...cands].sort(byWinDesc);
     el.innerHTML = `Le mieux placé aujourd'hui est ${byWin[0].name}, avec ${chances(byWin[0].p_win)} de gagner, ` +

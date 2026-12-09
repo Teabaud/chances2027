@@ -152,6 +152,48 @@ def test_too_few_paired_polls_skip_the_derived_scenario() -> None:
     assert sc and not any(s["derived"] for s in sc)
 
 
+def test_no_second_round_polls_still_publishes_without_win_chances() -> None:
+    """A 2027-04-25 run crashed with no run-off poll in the window (2026-12-09 review)."""
+    polls = POLLS[POLLS["round"] == 1]
+    (sc,) = [s for s in model.build_scenarios(polls, REF, ASOF, NAMES, derived=False) if s["reference"]]
+    p1, p2, rn = model.load_params()
+    s = model.summarise(model.simulate_scenario(sc, p1, p2, rn, np.random.default_rng(0)), sc["avg"], NAMES)
+    assert all(c["p_win"] is None for c in s["candidates"]) and all(c["p_qualify"] is not None for c in s["candidates"])
+    json.dumps(s, allow_nan=False)
+
+
+def test_a_failing_alternative_line_up_is_skipped() -> None:
+    real = model.r1_average
+
+    def flaky(polls: pd.DataFrame, lineup: list[str], *rest):
+        if sorted(lineup) != sorted(REF):
+            raise ValueError("boom")
+        return real(polls, lineup, *rest)
+
+    model.r1_average = flaky
+    try:
+        sc = model.build_scenarios(POLLS, REF, ASOF, NAMES, derived=False)
+    finally:
+        model.r1_average = real
+    assert [s["reference"] for s in sc] == [True]
+
+def test_a_scenario_failing_in_simulation_is_dropped() -> None:
+    """The 2026-11-18 crash was in the simulation of one alternative line-up: it must not stop the others."""
+    scenarios = model.build_scenarios(POLLS, REF, ASOF, NAMES, derived=False)
+    real = model.simulate_scenario
+
+    def flaky(sc: dict, *rest) -> dict:
+        if not sc["reference"]:
+            raise IndexError("proxy table")
+        return real(sc, *rest)
+
+    model.simulate_scenario = flaky
+    try:
+        done = model.simulate_all(scenarios, *model.load_params(), np.random.default_rng(0), NAMES)
+    finally:
+        model.simulate_scenario = real
+    assert len(scenarios) > 1 and [sc["reference"] for sc, _, _ in done] == [True]
+
 def test_pollster_names_match_across_sources() -> None:
     """Sondax writes « Cluster 17 », MieuxVoter « Cluster17 »: one pollster, else the same poll counts twice."""
     for raw, want in [("Cluster 17", "cluster17"), ("Cluster17", "cluster17"), ("Toluna Harris Interactive", "harris"),

@@ -80,11 +80,15 @@ def r2_inputs(polled: pd.DataFrame, cands: list[str]) -> pd.DataFrame:
     polled = polled.copy()
     polled.loc[flip, ["a", "b"]] = polled.loc[flip, ["b", "a"]].to_numpy()
     polled.loc[flip, "logit_a"] *= -1
-    strengths, model_sd = fit_strengths(polled, cands)
+    if polled.empty:  # no run-off poll in the window: every duel is unpolled, no R2 figure published
+        strengths, model_sd = pd.Series(dtype=float), MODEL_SD_FLOOR
+    else:
+        strengths, model_sd = fit_strengths(polled, cands)
     # ponytail: one rule for every never-polled candidate, no political neighbour. Judgement: pollsters test the duels
     # they find plausible, so an untested candidate is assumed no stronger than the weakest tested one.
     unpolled = {c for c in cands if c not in strengths}
-    strengths = pd.concat([strengths, pd.Series(strengths.min(), index=sorted(unpolled))])
+    weakest = strengths.min() if len(strengths) else 0.0
+    strengths = pd.concat([strengths, pd.Series(weakest, index=sorted(unpolled))])
     poll_map = {(a, b): r for a, b, r in zip(polled.a, polled.b, polled.itertuples())}
     rows = []
     for i, a in enumerate(cands):
@@ -239,14 +243,24 @@ def build_scenarios(
     d1 = (R1_DATE - asof).days
     polled = r2_averages(r2, asof, (R2_DATE - asof).days).assign(extra_sd=0.0)
     out = []
+    d2 = (R2_DATE - asof).days
     for lineup in only if only is not None else tested_lineups(r1, reference, asof):
-        avg = r1_average(r1, lineup, asof, d1)
+        is_ref = sorted(lineup) == sorted(reference)
+        try:
+            avg = r1_average(r1, lineup, asof, d1)
+            n_pollsters = pollsters_testing(r1, lineup, asof)
+        except Exception as err:  # one odd line-up must not take the others down; the reference must not fail
+            if is_ref:
+                raise
+            if only is None:  # today's run only: past dates would repeat the same warning every day
+                warn(f"line-up {lineup_label(lineup, reference, names)} skipped: {err!r}")
+            continue
         if avg.polls.empty:
             continue
-        is_ref = sorted(lineup) == sorted(reference)
         out.append(
             {
                 "key": lineup_id(lineup),
+                "d2": d2,
                 "derived": False,
                 "swap": None,
                 "lineup": lineup,
@@ -254,7 +268,7 @@ def build_scenarios(
                 "avg": avg,
                 "extra_sd": None,
                 "polled": polled,
-                "n_pollsters": pollsters_testing(r1, lineup, asof),
+                "n_pollsters": n_pollsters,
                 "delta_polls": None,
                 "label": "Liste de référence" if is_ref else lineup_label(lineup, reference, names),
             }
@@ -274,6 +288,7 @@ def build_scenarios(
         out.append(
             {
                 "key": "sw-" + lineup_id(reference),
+                "d2": d2,
                 "derived": True,
                 "swap": [name_out, name_in],
                 "lineup": [name_in if c == name_out else c for c in reference],
@@ -299,9 +314,8 @@ def simulate_scenario(
     pair_arr = pairs[["i", "j"]].to_numpy()
     pair_index = np.zeros((len(cands), len(cands)), dtype=int)
     pair_index[pair_arr[:, 0], pair_arr[:, 1]] = np.arange(len(pairs))
-    d2_eff = float(
-        np.average(polled.d_eff, weights=polled.n_eff)
-    )  # days to R2 + age of the head-to-head polls
+    # days to R2 + age of the head-to-head polls; days to R2 alone when none is in the window
+    d2_eff = float(np.average(polled.d_eff, weights=polled.n_eff)) if len(polled) else float(sc["d2"])
     is_rn = np.isin(cands, rn_bias["candidates"])
     r2 = draw_r2(
         pairs.mu.to_numpy(),
@@ -397,6 +411,23 @@ def polls_table(used: pd.DataFrame) -> list[dict]:
     ]
 
 
+def simulate_all(
+    scenarios: list[dict], p1: ErrorParams, p2: ErrorParams, rn_bias: dict, rng: np.random.Generator, names: dict
+) -> list[tuple[dict, dict, dict]]:
+    """(scenario, simulation, published summary) for each scenario that runs; a failing one is dropped with a
+    warning, unless it is the reference line-up, which nothing can replace."""
+    done = []
+    for sc in scenarios:
+        try:
+            sim = simulate_scenario(sc, p1, p2, rn_bias, rng)
+            done.append((sc, sim, scenario_summary(sc, sim, names)))
+        except Exception as err:
+            if sc["reference"] and not sc["derived"]:
+                raise
+            warn(f"scenario {sc['label']}{' (derived)' if sc['derived'] else ''} dropped: {err!r}")
+    return done
+
+
 def scenario_summary(sc: dict, sim: dict, names: dict[str, str]) -> dict:
     fields = ["derived", "swap", "lineup", "reference", "label", "n_pollsters", "delta_polls"]
     return {
@@ -445,10 +476,11 @@ def main(asof: pd.Timestamp | None = None) -> None:
         "reference": next(s["key"] for s in scenarios if not s["derived"] and s["reference"]),
         "scenarios": {},
     }
-    for sc in scenarios:
-        sim = simulate_scenario(sc, p1, p2, rn_bias, rng)
-        summary["scenarios"][sc["key"]] = scenario_summary(sc, sim, names)
+    done = simulate_all(scenarios, p1, p2, rn_bias, rng, names)
+    for sc, sim, sc_summary in done:
+        summary["scenarios"][sc["key"]] = sc_summary
         export_draws(sim, sc["key"])
+    scenarios = [sc for sc, _, _ in done]
     used = pd.concat([sc["avg"].polls for sc in scenarios]).drop_duplicates("hyp")
     summary["polls_used"] = polls_table(used)
     summary["r2_polled"] = (
