@@ -1,4 +1,4 @@
-import { caveat, getScenario, help, inBlackout, isEarly, loadSummary, resolveScenario, scenarioTabs } from "./common.js";
+import { caveat, getScenario, help, inBlackout, isEarly, loadSummary, resolveScenario, scenarioTabs, scenarioToken } from "./common.js";
 import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, decisiveChange, evaluate, makeData } from "./vote-logic.js";
 
 const BLOC_SHARE = 0.02; // the group of voters « like you »: 2 % of registered voters ≈ « un million »
@@ -26,7 +26,7 @@ function writeHash() {
   const h = new URLSearchParams();
   if (g) h.set("g", g);
   if (state.current) h.set("a", state.current);
-  if (g || state.current) h.set("s", scen);
+  if (g || state.current) h.set("s", scenarioToken(summary, scen));
   history.replaceState(null, "", h.toString() ? `#${h}` : location.pathname);
 }
 
