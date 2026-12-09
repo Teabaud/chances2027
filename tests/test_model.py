@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 import fetch
 import model
 
-POLLS = pd.read_csv(model.POLLS)
+POLLS = pd.read_csv(Path(__file__).parent / "fixtures" / "polls.csv")  # frozen: upstream revisions must not fail the build
 ASOF = pd.Timestamp("2026-10-21")
 REF = model.reference_lineup(POLLS, ASOF)
 NAMES = model.candidate_names(POLLS)
