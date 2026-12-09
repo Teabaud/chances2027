@@ -14,16 +14,17 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      issues: write # alert.sh: failed or degraded runs open an issue
     outputs:
       frozen: ${{ steps.guard.outputs.frozen }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - name: Legal blackout guard
+      - name: Publication gate (legal blackout, between rounds, after the election)
         id: guard
-        run: uv run --frozen pipeline/blackout.py | tee -a "$GITHUB_OUTPUT"
+        run: python3 pipeline/blackout.py | tee -a "$GITHUB_OUTPUT" # stdlib only: no network needed to stay closed
       - name: Fetch polls and run model
-        if: steps.guard.outputs.frozen != 'true'
+        if: steps.guard.outputs.frozen == 'false'
         run: |
           uv run --frozen pipeline/fetch.py
           uv run --frozen pipeline/model.py
@@ -31,30 +32,54 @@ jobs:
           node tests/vote-logic.test.mjs
           uv run --frozen python tests/test_model.py
       - name: Archive today's build in git (legal record of what was published)
-        if: steps.guard.outputs.frozen != 'true'
+        if: steps.guard.outputs.frozen == 'false'
         run: |
           git config user.name "forecast-bot"
           git config user.email "forecast-bot@users.noreply.github.com"
           git add data/polls.csv site/data
           git diff --cached --quiet || git commit -m "data: daily update $(date -u +%F)"
+          git pull --rebase # a push to main since checkout must not fail the run
           git push
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        if: steps.guard.outputs.frozen != 'true'
+        if: steps.guard.outputs.frozen == 'false'
         with:
           path: site
+      - name: Alert on failure or degraded run
+        if: always()
+        continue-on-error: true # an alert problem must never block the deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ job.status }}" = failure ]; then .github/alert.sh "build failed"
+          elif [ -s warnings.log ]; then .github/alert.sh "build degraded" warnings.log
+          fi
 
   # Separate job: the artifact list API lags the upload by a moment, and deploying
   # in the same step sequence raced it ("No artifacts named github-pages").
   deploy:
     needs: build
-    if: needs.build.outputs.frozen != 'true'
+    if: needs.build.outputs.frozen == 'false'
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pages: write
       id-token: write
+      issues: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # checked again here: re-running only this job (e.g. after a failed deploy) must not publish in the blackout
+      - name: Publication gate
+        id: guard
+        run: python3 pipeline/blackout.py | tee -a "$GITHUB_OUTPUT" # stdlib only: no network needed to stay closed
       - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        if: steps.guard.outputs.frozen == 'false'
         id: deployment
+      - name: Alert on failure
+        if: failure()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/alert.sh "deploy failed"

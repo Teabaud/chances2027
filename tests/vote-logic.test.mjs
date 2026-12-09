@@ -48,7 +48,7 @@ assert.equal(planningA([6000, 4000, 5000]).forAvoid, 2, "measurably better → a
 // "lepen" = the reference scenario; any other name = the Le Pen line-up with that label (e.g. "sans Attal")
 function scenarioKey(summary, name) {
   if (name === "lepen") return summary.reference;
-  const key = Object.keys(summary.scenarios).find((k) => summary.scenarios[k].rn === "lepen" && summary.scenarios[k].label === name);
+  const key = Object.keys(summary.scenarios).find((k) => !summary.scenarios[k].derived && summary.scenarios[k].label === name);
   assert.ok(key, `no scenario labelled ${name}`);
   return key;
 }
@@ -126,12 +126,45 @@ console.log("vote-logic tests ok");
   // ponytail: common.js builds its tooltip at load; a bare stub is enough for the pure functions tested here
   globalThis.document ??= { createElement: () => ({ setAttribute() {} }), addEventListener() {} };
   const { resolveScenario, scenarioToken } = await import("../site/common.js");
-  const before = { reference: "lu-old", scenarios: { "lu-old": { rn: "lepen", reference: true }, "bd-lu-old": { rn: "bardella", reference: true }, "lu-x": { rn: "lepen", reference: false } } };
-  const after = { reference: "lu-new", scenarios: { "lu-new": { rn: "lepen", reference: true }, "bd-lu-new": { rn: "bardella", reference: true }, "lu-old": { rn: "lepen", reference: false }, "lu-x": { rn: "lepen", reference: false } } };
+  const before = { reference: "lu-old", scenarios: { "lu-old": { derived: false, reference: true }, "sw-lu-old": { derived: true, reference: true }, "lu-x": { derived: false, reference: false } } };
+  const after = { reference: "lu-new", scenarios: { "lu-new": { derived: false, reference: true }, "sw-lu-new": { derived: true, reference: true }, "lu-old": { derived: false, reference: false }, "lu-x": { derived: false, reference: false } } };
   const follow = (key) => resolveScenario(after, scenarioToken(before, key));
   assert.equal(follow("lu-old"), "lu-new", "a saved reference choice follows the new reference");
-  assert.equal(follow("bd-lu-old"), "bd-lu-new", "a saved Bardella choice follows the new reference");
+  assert.equal(follow("sw-lu-old"), "sw-lu-new", "a saved derived (Le Pen ↔ Bardella) choice follows the new reference");
+  assert.equal(scenarioToken(after, "sw-lu-new"), "swap");
+  assert.equal(resolveScenario(after, "bardella"), "sw-lu-new", "links saved before the swap was generic keep working");
   assert.equal(follow("lu-x"), "lu-x", "another line-up stays chosen");
   assert.equal(resolveScenario(after, "lu-gone"), "lu-new", "unknown ids fall back to the reference");
   assert.equal(resolveScenario(after, "", "ref"), "lu-new", "the first usable token wins");
+}
+
+// Status banner: computed in the browser from dates, so it still shows when the daily pipeline has stopped.
+{
+  globalThis.document ??= { createElement: () => ({ setAttribute() {} }), addEventListener() {} };
+  const { statusNote } = await import("../site/common.js");
+  const base = { asof: "2026-12-09", phase: "r1", r1_date: "2027-04-18", r2_date: "2027-05-02",
+    freshness: { last_poll_end: "2026-12-03" },
+    constants: { blackout: [["2027-04-16T18:00:00+02:00", "2027-04-18T20:00:00+02:00"], ["2027-04-30T18:00:00+02:00", "2027-05-02T20:00:00+02:00"]] } };
+  const at = (iso) => Date.parse(iso);
+  assert.equal(statusNote(base, at("2026-12-10T08:00:00Z")), null, "fresh build, recent polls: no banner");
+  assert.match(statusNote(base, at("2026-12-14T08:00:00Z")), /pas été mis à jour depuis le 9 décembre 2026/);
+  assert.match(statusNote({ ...base, freshness: { last_poll_end: "2026-11-01" } }, at("2026-12-09T08:00:00Z")), /Aucun nouveau sondage depuis le 1 novembre 2026/);
+  assert.equal(statusNote({ ...base, asof: "2027-04-16", freshness: { last_poll_end: "2027-04-15" } }, at("2027-04-17T12:00:00+02:00")), null, "Friday's build during the blackout: not stale");
+  assert.match(statusNote({ ...base, asof: "2027-04-06" }, at("2027-04-17T12:00:00+02:00")), /pas été mis à jour depuis le 6 avril 2027/, "a dead pipeline stays visible on the busiest weekend (review I4)");
+  assert.match(statusNote({ ...base, asof: "2027-04-16" }, at("2027-04-18T20:30:00+02:00")), /premier tour a eu lieu le 18 avril 2027/);
+  assert.match(statusNote({ ...base, asof: "2027-04-16" }, at("2027-04-25T08:00:00+02:00")), /premier tour a eu lieu/, "after the vote beats « not updated »");
+  assert.equal(statusNote({ ...base, phase: "r2", asof: "2027-04-26", freshness: { last_poll_end: "2027-04-24" } }, at("2027-04-27T08:00:00+02:00")), null, "between rounds, fresh: no banner");
+  assert.match(statusNote({ ...base, phase: "r2", asof: "2027-04-30" }, at("2027-05-03T08:00:00+02:00")), /L'élection a eu lieu le 2 mai 2027/);
+  assert.equal(statusNote({ ...base, freshness: undefined }, at("2026-12-10T08:00:00Z")), null, "summaries from before this field");
+  console.log("status banner tests ok");
+}
+
+// « Mon vote » is a first-round tool: closed once the first round is over, results file or not.
+{
+  const { firstRoundOver } = await import("../site/common.js");
+  const s = { phase: "r1", constants: { blackout: [["2027-04-16T18:00:00+02:00", "2027-04-18T20:00:00+02:00"], ["2027-04-30T18:00:00+02:00", "2027-05-02T20:00:00+02:00"]] } };
+  assert.equal(firstRoundOver(s, Date.parse("2027-04-17T12:00:00+02:00")), false, "blackout: suspended, not over");
+  assert.equal(firstRoundOver(s, Date.parse("2027-04-18T20:00:00+02:00")), true, "polls closed, no results file yet");
+  assert.equal(firstRoundOver({ ...s, phase: "r2" }, Date.parse("2027-04-01T12:00:00+02:00")), true);
+  console.log("first-round-over tests ok");
 }

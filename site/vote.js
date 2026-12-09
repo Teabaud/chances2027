@@ -1,4 +1,4 @@
-import { caveat, getScenario, help, inBlackout, isEarly, loadSummary, resolveScenario, scenarioTabs, scenarioToken } from "./common.js";
+import { caveat, firstRoundOver, getScenario, help, inBlackout, isEarly, loadSummary, renderStatus, resolveScenario, scenarioTabs, scenarioToken } from "./common.js";
 import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, decisiveChange, evaluate, makeData } from "./vote-logic.js";
 
 const BLOC_SHARE = 0.02; // the group of voters « like you »: 2 % of registered voters ≈ « un million »
@@ -47,6 +47,7 @@ const fmt = (p) => (100 * p).toLocaleString("fr-FR", { minimumFractionDigits: 1,
 function renderInputs() {
   scenarioTabs(document.getElementById("scenarios"), summary, scen, (s) => { scen = s; renderInputs(); update(); });
   document.getElementById("caveat").innerHTML = caveat(summary);
+  renderStatus(summary);
   const box = document.getElementById("cands");
   box.innerHTML = "";
   for (const c of alpha()) {
@@ -85,7 +86,7 @@ async function update() {
   writeHash();
   const out = document.getElementById("result");
   if (inBlackout(summary)) {
-    out.innerHTML = `<p class="box warn">L'outil est suspendu la veille et le jour du vote, comme le prévoit la loi n° 77-808. Il revient le dimanche à 20 h.</p>`;
+    out.innerHTML = `<p class="box warn">L'outil est suspendu la veille et le jour du vote, comme le prévoit la loi n° 77-808. Il ne rouvrira pas : il sert seulement au premier tour.</p>`;
     return;
   }
   const ids = sc().candidates.map((c) => c.id);
@@ -197,5 +198,12 @@ function table(res, current, hasSupport, hasUnacc) {
     `<div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody></table></div></details>`;
 }
 
-renderInputs();
-update();
+if (firstRoundOver(summary)) {
+  renderStatus(summary);
+  document.getElementById("caveat").innerHTML = caveat(summary);
+  document.getElementById("tool").innerHTML = `<p class="box">Le premier tour est passé. Cet outil comparait les votes possibles ` +
+    `au premier tour ; il n'a plus d'objet pour le second. <a href="index.html">Retour à l'accueil</a>.</p>`;
+} else {
+  renderInputs();
+  update();
+}

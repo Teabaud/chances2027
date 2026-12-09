@@ -14,11 +14,12 @@ uv run pipeline/backtest.py   # fit + leave-one-election-out validation on 1995�
 uv run pipeline/model.py      # averages, 10 000 simulations per scenario → site/data/
 node tests/vote-logic.test.mjs   # « Mon vote » logic
 uv run python tests/test_model.py   # scenario layer: Bardella, no look-ahead, line-up ids, pollster counts
-uv run pipeline/blackout.py   # legal blackout guard (loi 77-808): no build on the eve and day of each round
+uv run pipeline/blackout.py   # publication gate: legal blackout (loi 77-808), nothing after round 1 until data/results.toml, nothing after round 2
 ```
 
 `.github/workflows/daily.yml` runs fetch → model → tests daily, commits the published data
-(legal record) and deploys `site/` to GitHub Pages, except during the blackout windows.
+(legal record) and deploys `site/` to GitHub Pages, except when the publication gate is closed.
+On election night, copy `data/results.example.toml` to `data/results.toml` with the two finalists: the site then shows the run-off only.
 
 ## Data
 

@@ -125,7 +125,8 @@ def r2_averages(polls: pd.DataFrame, asof: pd.Timestamp, days_to_election: float
                 "d_eff": days_to_election + float((w * g.age).sum() / w.sum()),
             }
         )
-    return pd.DataFrame(rows)
+    # columns even when empty: no run-off poll in the window must not break the callers
+    return pd.DataFrame(rows, columns=["a", "b", "logit_a", "n_eff", "n_polls", "last", "d_eff"])
 
 
 def tested_counts(r1: pd.DataFrame, asof: pd.Timestamp) -> tuple[set[str], dict[frozenset, int]]:
