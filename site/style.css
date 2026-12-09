@@ -101,6 +101,11 @@ header nav a.btn { color: var(--kraft-ink); }
 .btn.quiet { background: none; border: 0; box-shadow: none; padding-left: 4px; padding-right: 4px; text-decoration: underline; text-underline-offset: 4px; color: var(--ink-2); font-weight: 400; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 header nav .btn { min-height: 0; padding: 7px 14px; font-size: 0.92rem; }
+@media (max-width: 520px) {
+  header nav { gap: 14px; }
+  header nav a:not(.brand):not(.btn) { display: none; } /* the brand leads home; Méthode is in the footer */
+  header nav .brand { font-size: 0.95rem; }
+}
 .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 20px 0; }
 
 /* the ballot slip: 148 × 105, first name over SURNAME, centred like the real thing */
@@ -170,7 +175,7 @@ button.slip:hover { transform: translateY(-2px); }
 .race .bar > span { display: block; height: 100%; background: var(--ink); }
 .race .n { text-align: right; font-weight: 700; }
 .race li.rest { display: block; color: var(--ink-2); font-size: 0.88rem; border-bottom: 0; }
-@media (max-width: 520px) { .race li { grid-template-columns: 7.5rem 1fr 2.2rem; gap: 8px; } }
+@media (max-width: 520px) { .race li { grid-template-columns: minmax(0, 1fr) 32% 2rem; gap: 10px; } }
 
 /* scenario picker */
 details.scen { margin: 8px 0 4px; }
@@ -261,5 +266,5 @@ footer { border-top: 1px solid var(--rule); margin-top: 56px; padding-top: 16px;
 .slips.mini .slip { padding: 4px; }
 .slips.mini .slip .first { font-size: 0.72rem; }
 .slips.mini .slip .last { font-size: 0.8rem; }
-@media (max-width: 520px) { .slips.mini { gap: 6px; } .slips.mini .slip .first { font-size: 0.62rem; } .slips.mini .slip .last { font-size: 0.66rem; letter-spacing: 0.02em; } }
+@media (max-width: 520px) { .slips.mini { grid-template-columns: repeat(3, 1fr); gap: 8px; } .slips.mini .slip .last { font-size: 0.74rem; letter-spacing: 0.02em; overflow-wrap: normal; } }
 .history .chart { min-height: 240px; }
