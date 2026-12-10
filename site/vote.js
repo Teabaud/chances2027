@@ -354,7 +354,7 @@ async function renderResult() {
 
   tool.innerHTML = nb(`<div class="reveal"><h1 tabindex="-1">${head}</h1>${slip}${instead}` +
     (note ? `<p class="note">${note}</p>` : "") + lines + `<p class="small muted">Sondages du ${frDate(summary.asof)}.${early}</p></div>`) +
-    `<div class="share panel"><button type="button" class="btn primary" data-act="result">Partager mon résultat</button>` +
+    `<div class="share panel"><button type="button" class="btn primary" data-act="result">Partager le test</button>` +
     `<div class="preview"><img id="share-img" alt="Image jointe au message" width="96" height="96"><p id="share-text" class="small"></p></div>` +
     `<div class="actions">${again}</div></div>`;
 
