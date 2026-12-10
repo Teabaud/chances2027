@@ -218,12 +218,12 @@ function sharePanel() {
   const text = shareText(message()), url = toolUrl(), e = encodeURIComponent;
   const msg = `<p class="small preview">${text} ${url}</p>`;
   if (PHONE) return `<button type="button" class="btn primary" data-act="share">Partager le test</button>${msg}`;
-  const web = (href, label) => `<a class="btn" href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+  const web = (href, label) => `<a class="btn primary" href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
   return `<p class="share-title">Partager le test</p>${msg}<div class="share-links">` +
     web(`https://wa.me/?text=${e(`${text} ${url}`)}`, "WhatsApp") +
     web(`https://www.facebook.com/sharer/sharer.php?u=${e(url)}`, "Facebook") +
     web(`https://twitter.com/intent/tweet?text=${e(text)}&url=${e(url)}`, "X") +
-    `<button type="button" class="btn" data-act="copy">Copier le message</button></div>`;
+    `<button type="button" class="btn primary" data-act="copy">Copier le message</button></div>`;
 }
 
 async function share() {
