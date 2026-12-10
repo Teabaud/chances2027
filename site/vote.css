@@ -6,12 +6,10 @@
 .flow h1 { margin-top: 18px; }
 .flow h1:focus { outline: none; }
 .flow .hint { color: var(--ink-2); margin: 0 0 4px; }
-.slip .note { margin-top: 4px; font-size: 0.72rem; color: var(--paper-ink-2); }
 .slip.wide { grid-column: 1 / -1; aspect-ratio: auto; min-height: 64px; }
 /* unacceptable: the name struck through and an « Inacceptable » label under it, not a mark that reads as « remove » */
 [data-step="refuse"] .slip[aria-pressed="true"]::after { content: "Inacceptable"; position: static; margin-top: 4px; padding: 1px 8px; font-size: 0.75rem; font-weight: 700; background: var(--paper-ink); color: var(--paper); }
 [data-step="refuse"] .slip[aria-pressed="true"] .last { text-decoration: line-through; text-decoration-thickness: 2px; }
-.slip[aria-disabled="true"] .note { font-weight: 700; color: var(--paper-ink); }
 .intro { margin: 20px 0 0; }
 /* Continue / Back stay in reach on a phone while the slips scroll under them */
 .step-actions { position: sticky; bottom: 0; margin: 0; padding: 18px 0 20px; background: linear-gradient(transparent, var(--page) 35%); }
@@ -51,17 +49,14 @@ details.detail > summary { padding: 8px 0; }
   .flow .slips .slip.wide { min-height: 52px; }
 }
 .reveal .instead { margin: -8px auto 14px; color: var(--ink-2); }
-.reveal .assume { margin: 10px auto 6px; max-width: 32em; color: var(--ink-2); }
-.reveal .assume .btn { margin-top: 6px; }
 /* the share preview: exactly what « Partager » sends */
 .share .preview { display: flex; gap: 12px; align-items: flex-start; text-align: left; max-width: 420px; margin: 14px auto 0; }
 .share .preview img { flex: none; width: 96px; height: 96px; border: 1px solid var(--rule); background: var(--page); }
 .share .preview p { margin: 0; color: var(--ink-2); }
 .share input[type="checkbox"] { width: 22px; height: 22px; margin: 0; }
 .share label { min-height: 44px; }
-/* the effects of the advised vote: one short line each, the new figure in bold */
-.reveal .effects { list-style: none; padding: 0; margin: 0 auto 2px; font-size: 1.06rem; }
-.reveal .effects li { margin: 8px 0; }
-.reveal .effects .fig { display: block; }
-.reveal .effects + .small { margin: 0 auto 8px; }
+/* the effects of the advised vote, right under the slip: bigger than in a table, the new figure coloured + ▲/▼ */
+.reveal .numbers { max-width: 26em; margin: 8px auto 2px; text-align: left; }
+.reveal .numbers .fig { font-size: 1.6rem; }
+.reveal .numbers + .small { margin: 0 auto 8px; }
 .share .copied { margin: 8px auto 0; max-width: 32em; }

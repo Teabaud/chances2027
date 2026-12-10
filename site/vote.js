@@ -91,10 +91,9 @@ function slipInner(name) {
   return `<span class="first">${first}</span> <span class="last">${rest.join(" ")}</span>`;
 }
 
-function slipButton(html, pressed, onclick, { disabled = false, note = "" } = {}) {
-  const b = el(`<button type="button" class="slip">${html}${note ? ` <span class="note">${note}</span>` : ""}</button>`);
+function slipButton(html, pressed, onclick) {
+  const b = el(`<button type="button" class="slip">${html}</button>`);
   b.setAttribute("aria-pressed", String(pressed));
-  if (disabled) { b.setAttribute("aria-disabled", "true"); return b; } // stays readable and reachable, does nothing
   b.onclick = () => {
     const i = [...b.parentNode.children].indexOf(b), was = step;
     onclick();
@@ -138,11 +137,10 @@ function pickCurrent() {
 // Q2: several candidates, or none. The planned vote stays visible but cannot be refused.
 function pickRefused() {
   const [slips, act] = question("Pour vous, quels candidats sont inacceptables ?", "Un ou plusieurs noms, ou aucun.");
-  for (const c of alpha()) {
-    const mine = c.id === plannedId();
+  // the planned vote is not on this grid: it cannot be unacceptable, and a slip that does nothing reads as a bug
+  for (const c of alpha().filter((x) => x.id !== plannedId())) {
     slips.append(slipButton(slipInner(c.name), groupOf(c.id) === UNACCEPTABLE,
-      () => { state.groups[c.id] = groupOf(c.id) === UNACCEPTABLE ? ACCEPTABLE : UNACCEPTABLE; delete state.groups[partner(c.id)]; render(); },
-      { disabled: mine, note: mine ? "Votre vote" : "" }));
+      () => { state.groups[c.id] = groupOf(c.id) === UNACCEPTABLE ? ACCEPTABLE : UNACCEPTABLE; delete state.groups[partner(c.id)]; render(); }));
   }
   const btn = el(`<button type="button" class="btn primary">Voir mon résultat</button>`);
   btn.onclick = () => go("result");
@@ -163,7 +161,7 @@ const pct = (p, other) => {
 const avoid = (m) => ({ p: 1 - m.p, diff: -m.diff, se: m.se }); // « éviter » goes up when things improve
 const within = (m) => Math.abs(m.diff) <= 2 * m.se; // inside the simulation noise: « ne change pas »
 
-// The detail: each effect on its own line, today → with this vote, the direction in words (never colour alone).
+// The effects of a vote, under the slip: each on its own line, today → with this vote, the direction in words (never colour alone).
 function numbers(row, base, planned, hasRefused) {
   const line = (label, m, b) => {
     if (row === base) return `<li><span class="what">${label}</span><span class="fig">${pct(b.p, -1)} <small>sur 100</small></span></li>`;
@@ -176,18 +174,6 @@ function numbers(row, base, planned, hasRefused) {
   if (hasRefused) items.push(line(`Chances d'éviter ${refusedNames()}`, avoid(row.unacc), avoid(base.unacc)));
   if (planned !== null) items.push(line(`Chances ${elide("que", nameOfIdx(planned))} gagne`, row.support, base.support));
   return `<ul class="numbers">${items.join("")}</ul>`;
-}
-
-// Under the answer: the effects that are real (outside the noise), one short line each, figures first, then the
-// condition in small (one vote alone changes nothing: the figures are for the voters who think like you).
-function effects(row, base, planned, hasRefused) {
-  const lines = [];
-  const fig = (b, m) => `${pct(b, m)} → <strong>${pct(m, b)}</strong> ${Math.round(100 * m) <= 1 ? "chance" : "chances"} sur 100`;
-  const u = avoid(row.unacc), ub = avoid(base.unacc);
-  if (hasRefused && !within(u)) lines.push([`Éviter ${refusedNames()}`, fig(ub.p, u.p)]);
-  if (planned !== null && !within(row.support)) lines.push([`Victoire ${elide("de", nameOfIdx(planned))}`, fig(base.support.p, row.support.p)]);
-  return lines.length ? `<ul class="effects">${lines.map(([what, f]) => `<li>${what}<span class="fig">${f}</span></li>`).join("")}</ul>` +
-    `<p class="small muted">si les électeurs qui pensent comme vous font de même</p>` : "";
 }
 
 // the table: one decimal everywhere, so a column never mixes « 6 » and « 6,4 »
@@ -396,7 +382,7 @@ async function renderResult() {
   const small = !kept && row(o).score.diff < SMALL_GAP;
   answer = { o, current, kept, small, undecided, hasRefused };
 
-  let head, note = "", lines = "";
+  let head, note = "";
   if (kept && current === ABSTAIN) {
     head = undecided ? "Aucun vote ne change nettement l'issue pour vous" : "Aucun vote ne change nettement le résultat";
     note = undecided ? "D'après les sondages, au premier tour, aucun vote ne sert nettement mieux vos choix qu'un autre : votez selon vos convictions."
@@ -409,21 +395,19 @@ async function renderResult() {
     note = undecided ? "L'écart avec les autres votes est faible : à vous de voir." : "L'écart avec votre choix actuel est faible : à vous de voir.";
   } else {
     head = o === ABSTAIN ? "Le vote qui sert le mieux vos choix : blanc" : "Le vote qui sert le mieux vos choix";
-    lines = effects(row(o), base, planned, hasRefused);
   }
+  // a switch shows its effects right under the slip: label, direction in words and colour, today → with this vote
+  const lines = kept ? "" : numbers(row(o), base, planned, hasRefused) + `<p class="small muted">si les électeurs qui pensent comme vous font de même</p>`;
   const showSlip = !(kept && current === ABSTAIN);
   const slip = showSlip ? `<div class="slip result-slip${o === ABSTAIN ? " blank" : ""}">${o === ABSTAIN ? `<span class="last">Vote blanc</span>` : slipInner(nameOfIdx(o))}</div>` : "";
-  const early = isEarly(summary) ? " Ça bougera d'ici le vote." : "";
+  const early = isEarly(summary) ? " Les sondages évolueront d'ici le vote." : "";
   // a switch says what it replaces, so the slip never reads as a confirmation of the planned vote
   const instead = kept || undecided ? "" : `<p class="instead">plutôt ${current === ABSTAIN ? "que blanc ou abstention" : elide("que", nameOfIdx(current))}</p>`;
   // the advice may land on a candidate the voter only left unrefused: say so, and let them refuse him in one tap
-  const assumed = !kept && o !== ABSTAIN && groups[o] === ACCEPTABLE;
-  const assume = assumed ? `<p class="assume small">Ce conseil suppose ${elide("que", nameOfIdx(o))} vous convient. ` +
-    `<button type="button" class="btn quiet" data-act="refuse-advised">Je ne veux pas ${elide("de", nameOfIdx(o))}</button></p>` : "";
   const canName = !(kept && current === ABSTAIN); // otherwise the message has no name to add
 
   tool.innerHTML = nb(`<div class="reveal"><h1 tabindex="-1">${head}</h1>${slip}${instead}` +
-    (note ? `<p class="note">${note}</p>` : "") + lines + assume + `<p class="small muted">Sondages du ${frDate(summary.asof)}.${early}</p></div>`) +
+    (note ? `<p class="note">${note}</p>` : "") + lines + `<p class="small muted">Sondages du ${frDate(summary.asof)}.${early}</p></div>`) +
     `<div class="share panel"><button type="button" class="btn primary" data-act="result">Partager mon résultat</button>` +
     `<div class="preview"><img id="share-img" alt="Image jointe au message" width="96" height="96"><p id="share-text" class="small"></p></div>` +
     (canName ? `<label class="small"><input type="checkbox" id="with-names"> Nommer les candidats dans le message</label>` : "") +
@@ -432,11 +416,9 @@ async function renderResult() {
   const ch = !kept && decisiveChange(data, current, o, delta);
   const why = ch ? `<p>Pourquoi : avec ce choix, le second tour changerait environ ${Math.max(1, Math.round(100 * ch.share))} fois sur 100. ` +
     `Le plus souvent, ${nameOfIdx(ch.entered)} y accéderait à la place ${elide("de", nameOfIdx(ch.left))}.</p>` : "";
-  document.getElementById("detail-body").innerHTML = nb(`<p class="lede">${kept ? "Aujourd'hui :" : `Avec ${o === ABSTAIN ? "un vote blanc" : `un vote pour ${nameOfIdx(o)}`} :`}</p>` +
-    numbers(row(o), base, planned, hasRefused) + refusedLine() + why + table(res, current, planned, hasRefused));
+  document.getElementById("detail-body").innerHTML = nb(refusedLine() + why + table(res, current, planned, hasRefused));
   detail.hidden = false;
   wire(tool);
-  tool.querySelector("[data-act=refuse-advised]")?.addEventListener("click", () => { state.groups[ids[o]] = UNACCEPTABLE; go("result"); });
   document.getElementById("with-names")?.addEventListener("change", preview);
   preview();
   focusHeading();
