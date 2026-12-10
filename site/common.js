@@ -90,7 +90,9 @@ export function scenarioTabs(el, summary, current, onChange) {
   const [inRef, swapped] = derived ? sc[derived].swap : [];
   const name = (id) => nameOf(summary, id === swapped ? derived : summary.reference, id);
   const rnPart = derived ? `<strong>avec ${name(cur.derived ? swapped : inRef)}</strong>, ` : "";
-  box.innerHTML = `<summary>Scénario : ${rnPart}<strong>${cur.reference ? "liste de référence" : cur.label}</strong>. Modifier</summary>`;
+  box.innerHTML = `<summary>Scénario : ${rnPart}<strong>${cur.reference ? "liste la plus testée par les instituts" : cur.label}</strong>. Modifier</summary>`;
+  const head = box.querySelector("summary");
+  head.setAttribute("aria-label", head.textContent); // some readers drop the <strong> parts of a <summary>
   el.append(box);
   const lineups = Object.keys(sc).filter((k) => !sc[k].derived).sort((a, b) => sc[b].reference - sc[a].reference);
   const row = (title, items) => {
@@ -110,7 +112,7 @@ export function scenarioTabs(el, summary, current, onChange) {
     }
     box.append(wrap);
   };
-  if (derived) row("Candidat du RN", [
+  if (derived) row("Variante", [
     { key: summary.reference, label: name(inRef), active: !cur.derived, disabled: false },
     { key: derived, label: name(swapped), active: cur.derived, disabled: !cur.reference },
   ]);

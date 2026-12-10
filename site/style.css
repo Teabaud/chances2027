@@ -43,7 +43,7 @@
     --ink-3: #8e959f;
     --rule: #3a414b;
     --kraft: #c9a265;
-    --kraft-deep: #e0bd84;
+    --kraft-deep: #8f6c35; /* darker than the button: the pressed edge stays an edge */
     --good: #4cc36e;
     --bad: #ff7a6b;
     --warn-bg: #3a3016;
@@ -100,7 +100,7 @@ header nav a.btn { color: var(--kraft-ink); }
 .btn.primary:active, .btn.big:active { transform: translateY(2px); box-shadow: none; }
 .btn.quiet { background: none; border: 0; box-shadow: none; padding-left: 4px; padding-right: 4px; text-decoration: underline; text-underline-offset: 4px; color: var(--ink-2); font-weight: 400; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-header nav .btn { min-height: 0; padding: 7px 14px; font-size: 0.92rem; }
+header nav .btn { min-height: 44px; padding: 8px 14px; font-size: 0.92rem; }
 @media (max-width: 520px) {
   header nav { gap: 14px; }
   header nav a:not(.brand):not(.btn) { display: none; } /* the brand leads home; Méthode is in the footer */
@@ -119,11 +119,12 @@ header nav .btn { min-height: 0; padding: 7px 14px; font-size: 0.92rem; }
 .slip .last { font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 1rem; line-height: 1.15; overflow-wrap: anywhere; }
 button.slip { cursor: pointer; transition: transform 120ms ease; }
 button.slip:hover { transform: translateY(-2px); }
-.slip[aria-pressed="true"] { outline: 3px solid var(--paper-ink); outline-offset: -3px; }
+/* the chosen frame is a shadow, so the keyboard focus ring (an outline) still shows on a chosen slip */
+.slip[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--paper-ink), 0 1px 0 var(--slip-edge); }
 .slip[aria-pressed="true"]::after {
   content: "✓"; position: absolute; top: 6px; right: 8px; font-weight: 700; font-size: 0.95rem;
 }
-.slip:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+.slip[aria-disabled="true"] { cursor: default; transform: none; }
 .slips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; }
 @media (max-width: 520px) { .slips { grid-template-columns: repeat(2, 1fr); gap: 10px; } }
 
@@ -144,7 +145,7 @@ details.scen { margin: 8px 0 4px; }
 details.scen > summary { font-weight: 400; font-size: 0.92rem; color: var(--ink-2); }
 details.scen > summary strong { color: var(--ink); }
 .tabs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
-.tabs button { min-height: 0; padding: 6px 12px; font-size: 0.88rem; font-weight: 400; }
+.tabs button { min-height: 44px; padding: 6px 12px; font-size: 0.88rem; font-weight: 400; }
 .tabs button[aria-pressed="true"] { background: var(--ink); color: var(--slip); border-color: var(--ink); }
 .tabs button:disabled { opacity: 0.4; cursor: not-allowed; }
 
@@ -188,7 +189,7 @@ select { font: inherit; padding: 10px; border-radius: 3px; border: 1px solid var
 
 /* explanations under charts, compact caveats */
 details.help { margin: 6px 0 14px; font-size: 0.88rem; color: var(--ink-2); }
-details.help > summary { font-weight: 400; text-decoration: underline; text-underline-offset: 3px; }
+details.help > summary { padding: 11px 0; font-weight: 400; text-decoration: underline; text-underline-offset: 3px; }
 details.help > div { margin-top: 6px; }
 details.help p { margin: 4px 0; }
 
