@@ -56,6 +56,7 @@ details.detail > summary { padding: 8px 0; }
   .flow .slips .slip.wide { min-height: 52px; }
 }
 .reveal .instead { margin: -8px auto 14px; color: var(--ink-2); }
+.reveal .explain > div { text-align: left; } /* a paragraph reads badly centred; the fold's label stays centred */
 .share input[type="checkbox"] { width: 22px; height: 22px; margin: 0; }
 .share label { min-height: 44px; }
 /* the effects of the advised vote, right under the slip: bigger than in a table, the new figure coloured + ▲/▼ */

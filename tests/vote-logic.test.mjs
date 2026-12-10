@@ -21,6 +21,7 @@ const SHARE = 0.02; // group of voters « like you », as in site/vote.js
   assert.equal(res.find((r) => r.option === 2).score.diff, 0, "zero move is the identity");
   const ch = decisiveChange(d, 2, 1, 0.02);
   assert.equal(ch.entered, 1); assert.equal(ch.left, 2); assert.ok(Math.abs(ch.share - 0.5) < 1e-9);
+  assert.ok(Math.abs(ch.swapShare - 0.5) < 1e-9); assert.equal(ch.stayed, 0, "A faces B instead of C");
   // indifferent voter: everything acceptable → every vote scores the same, the planned vote stays
   const flat = [1, 1, 1];
   assert.equal(advise(evaluate(d, flat, 2, 0.02, [1, 2, ABSTAIN]), 2, flat), 2);

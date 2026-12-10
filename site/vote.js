@@ -338,24 +338,50 @@ async function renderResult() {
     head = o === ABSTAIN ? "Votre meilleur vote : blanc" : "Votre meilleur vote";
   }
   // a switch shows its effects right under the slip: label, direction in words and colour, today → with this vote
-  const lines = kept ? "" : numbers(row(o), base, planned, hasRefused) + `<p class="small muted">si les électeurs qui pensent comme vous font de même</p>`;
+  const lines = kept ? "" : numbers(row(o), base, planned, hasRefused);
   const showSlip = !(kept && current === ABSTAIN);
   const slip = showSlip ? `<div class="slip result-slip${o === ABSTAIN ? " blank" : ""}">${o === ABSTAIN ? `<span class="last">Vote blanc</span>` : slipInner(nameOfIdx(o))}</div>` : "";
   const early = isEarly(summary) ? " Les sondages évolueront d'ici le vote." : "";
   // a switch says what it replaces, so the slip never reads as a confirmation of the planned vote
   const instead = kept || undecided ? "" : `<p class="instead">plutôt ${current === ABSTAIN ? "que blanc ou abstention" : elide("que", nameOfIdx(current))}</p>`;
 
+  // a switch explains itself right under its figures, folded: who reaches the run-off instead of whom, who wins those
+  // duels, then what the figures assume. A surprising advice (vote for an opponent) otherwise reads as a broken tool.
+  const ch = !kept && decisiveChange(data, current, o, delta);
+  const like = "Ces chiffres valent si les électeurs qui pensent comme vous font de même.";
+  const dated = `Sondages du ${frDate(summary.asof)}.${early}`;
+  const tail = ch ? `<details class="help explain"><summary>Explication</summary><div>${whyText(ch)}<p class="small muted">${like} ${dated}</p></div></details>`
+    : (kept ? "" : `<p class="small muted">${like}</p>`) + `<p class="small muted">${dated}</p>`;
+
   tool.innerHTML = nb(`<div class="reveal"><h1 tabindex="-1">${head}</h1>${slip}${instead}` +
-    (note ? `<p class="note">${note}</p>` : "") + lines + `<p class="small muted">Sondages du ${frDate(summary.asof)}.${early}</p></div>`) +
+    (note ? `<p class="note">${note}</p>` : "") + lines + tail + `</div>`) +
     `<div class="share panel">${reminderPanel()}${sharePanel()}${followPanel}<div class="actions">${again}</div></div>`;
 
-  const ch = !kept && decisiveChange(data, current, o, delta);
-  const why = ch ? `<p>Pourquoi : avec ce choix, le second tour changerait environ ${Math.max(1, Math.round(100 * ch.share))} fois sur 100. ` +
-    `Le plus souvent, ${nameOfIdx(ch.entered)} y accéderait à la place ${elide("de", nameOfIdx(ch.left))}.</p>` : "";
-  document.getElementById("detail-body").innerHTML = nb(refusedLine() + why + table(res, current, planned, hasRefused));
+  document.getElementById("detail-body").innerHTML = nb(refusedLine() + table(res, current, planned, hasRefused));
   detail.hidden = false;
   wire(tool);
   focusHeading();
+}
+
+// Why the advice, in two steps a reader can check on the home page: who reaches the run-off instead of whom, then who
+// wins each of the two duels (the second step only when both duels were polled).
+function whyText(ch) {
+  const E = nameOfIdx(ch.entered), L = nameOfIdx(ch.left);
+  const first = `<p>Avec ce choix, ${E} irait au second tour à la place ${elide("de", L)} ` +
+    `environ ${pct(Math.max(0.01, ch.swapShare), -1)} fois sur 100.`;
+  const ids = sc().candidates.map((c) => c.id);
+  // P(a wins a vs b) as published on the home page; null when that duel was never polled
+  const wins = (a, b) => {
+    const d = sc().duels.find((x) => (x.a === ids[a] && x.b === ids[b]) || (x.a === ids[b] && x.b === ids[a]));
+    return !d || d.unpolled || d.p_a === null ? null : d.a === ids[a] ? d.p_a : 1 - d.p_a;
+  };
+  const S = ch.stayed === null ? null : nameOfIdx(ch.stayed);
+  const pE = S && wins(ch.stayed, ch.entered), pL = S && wins(ch.stayed, ch.left);
+  if (pE === null || pL === null || !S) return first + "</p>";
+  const [a, b] = [pct(pE, -1), pct(pL, -1)];
+  const more = a === b ? "autant de" : pE > pL ? "plus de" : "moins de";
+  return first + ` D'après les sondages, ${S} a ${more} chances de gagner contre ${E} (${a} fois sur 100)` +
+    ` que contre ${L} (${b} fois sur 100).</p>`;
 }
 
 function wire(box) {
