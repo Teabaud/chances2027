@@ -211,7 +211,7 @@ function message() {
   if (current !== ABSTAIN) {
     return said + (kept ? "voter pour mon candidat préféré sert déjà le mieux mes intérêts."
       : small ? "un autre vote servirait à peine mieux mes intérêts que mon candidat préféré."
-        : "voter pour mon candidat préféré ne sert pas le mieux mes intérêts.");
+        : "voter pour mon candidat préféré ne sert pas mes intérêts.");
   }
   return `${said}un vote sert ${small ? "à peine " : ""}mieux mes intérêts que ${undecided ? "les autres" : "voter blanc ou m'abstenir"}.`;
 }
