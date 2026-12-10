@@ -201,19 +201,16 @@ function table(res, current, planned, hasRefused) {
 
 const toolUrl = () => new URL("vote.html", location.href).href; // the bare tool: the answers never leave the device
 
-// What the visitor would post, in their own words. By default it names no one: a vote is private, so the message
-// says only whether the planned vote was already the one that serves the visitor's choices. Naming the candidates
-// is a separate choice, and the visitor sees the exact message and picture before anything is sent.
+// What the visitor would post, in their own words: a paradox that makes the reader want to know why, and no name,
+// since a vote is private. The visitor sees the exact message and picture before anything is sent.
 function message() {
-  const { current, kept, small, undecided } = answer;
-  const said = "J'ai fait le test : d'après les sondages, ";
-  if (kept && current === ABSTAIN) return `${said}aucun vote ne change nettement l'issue pour moi.`;
-  if (current !== ABSTAIN) {
-    return said + (kept ? "voter pour mon candidat préféré sert déjà le mieux mes intérêts."
-      : small ? "un autre vote servirait à peine mieux mes intérêts que mon candidat préféré."
-        : "voter pour mon candidat préféré ne sert pas mes intérêts.");
-  }
-  return `${said}un vote sert ${small ? "à peine " : ""}mieux mes intérêts que ${undecided ? "les autres" : "voter blanc ou m'abstenir"}.`;
+  const { current, kept, small } = answer;
+  const said = "D'après les sondages, ";
+  if (kept && current === ABSTAIN) return `${said}aucun vote ne change nettement le second tour pour moi.`;
+  if (current === ABSTAIN) return `${said}tous les votes ne se valent pas.`;
+  return said + (kept ? "voter pour mon candidat préféré reste le mieux."
+    : small ? "un autre vote ferait à peine mieux que mon candidat préféré."
+      : "il vaut mieux ne pas voter pour mon candidat préféré.");
 }
 
 const ASK = "Fais le test, en moins d'une minute :";
@@ -291,7 +288,7 @@ async function shareResult(e) {
 
 async function shareTool(e) {
   const day = new Date(summary.r1_date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
-  const text = `${nb(`Présidentielle : le ${day}, quel vote sert le mieux tes intérêts ? ${ASK}`)} ${toolUrl()}`;
+  const text = `${nb(`Présidentielle : le ${day}, ton vote peut-il changer le second tour ? ${ASK}`)} ${toolUrl()}`;
   if (navigator.share) {
     try { await navigator.share({ text }); } catch { /* share sheet closed */ }
     return;
@@ -355,12 +352,12 @@ async function renderResult() {
   const base = row(current);
   const kept = o === current;
   const small = !kept && row(o).score.diff < SMALL_GAP;
-  answer = { current, kept, small, undecided };
+  answer = { current, kept, small };
 
   let head, note = "";
   if (kept && current === ABSTAIN) {
     head = undecided ? "Aucun vote ne change nettement l'issue pour vous" : "Aucun vote ne change nettement le résultat";
-    note = undecided ? "D'après les sondages, au premier tour, aucun vote ne sert nettement mieux vos intérêts qu'un autre : votez selon vos convictions."
+    note = undecided ? "D'après les sondages, aucun vote ne change nettement le second tour pour vous : votez selon vos convictions."
       : "D'après les sondages, aucun vote ne fait mieux, de façon mesurable, que voter blanc ou vous abstenir.";
   } else if (kept) {
     head = "Gardez votre vote";
@@ -369,7 +366,7 @@ async function renderResult() {
     head = o === ABSTAIN ? "Voter blanc ferait à peine mieux" : `Voter ${nameOfIdx(o)} ferait à peine mieux`;
     note = undecided ? "L'écart avec les autres votes est faible : à vous de voir." : "L'écart avec votre choix actuel est faible : à vous de voir.";
   } else {
-    head = o === ABSTAIN ? "Le vote qui sert le mieux vos intérêts : blanc" : "Le vote qui sert le mieux vos intérêts";
+    head = o === ABSTAIN ? "Votre meilleur vote : blanc" : "Votre meilleur vote";
   }
   // a switch shows its effects right under the slip: label, direction in words and colour, today → with this vote
   const lines = kept ? "" : numbers(row(o), base, planned, hasRefused) + `<p class="small muted">si les électeurs qui pensent comme vous font de même</p>`;

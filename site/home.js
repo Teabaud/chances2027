@@ -63,7 +63,7 @@ function ask() {
   const box = document.getElementById("ask");
   if (R2 || firstRoundOver(summary) || inBlackout(summary)) { box.hidden = true; return; }
   const day = new Date(summary.r1_date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
-  document.getElementById("ask-h").textContent = `Le ${day}, quel vote sert le mieux vos intérêts ?`;
+  document.getElementById("ask-h").textContent = `Le ${day}, votre vote peut-il changer le second tour ?`;
 }
 
 function winTable(cands) {
