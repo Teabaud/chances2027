@@ -360,7 +360,7 @@ async function renderResult() {
   let head, note = "";
   if (kept && current === ABSTAIN) {
     head = undecided ? "Aucun vote ne change nettement l'issue pour vous" : "Aucun vote ne change nettement le résultat";
-    note = undecided ? "D'après les sondages, au premier tour, aucun vote ne sert nettement mieux vos choix qu'un autre : votez selon vos convictions."
+    note = undecided ? "D'après les sondages, au premier tour, aucun vote ne sert nettement mieux vos intérêts qu'un autre : votez selon vos convictions."
       : "D'après les sondages, aucun vote ne fait mieux, de façon mesurable, que voter blanc ou vous abstenir.";
   } else if (kept) {
     head = "Gardez votre vote";
@@ -369,7 +369,7 @@ async function renderResult() {
     head = o === ABSTAIN ? "Voter blanc ferait à peine mieux" : `Voter ${nameOfIdx(o)} ferait à peine mieux`;
     note = undecided ? "L'écart avec les autres votes est faible : à vous de voir." : "L'écart avec votre choix actuel est faible : à vous de voir.";
   } else {
-    head = o === ABSTAIN ? "Le vote qui sert le mieux vos choix : blanc" : "Le vote qui sert le mieux vos choix";
+    head = o === ABSTAIN ? "Le vote qui sert le mieux vos intérêts : blanc" : "Le vote qui sert le mieux vos intérêts";
   }
   // a switch shows its effects right under the slip: label, direction in words and colour, today → with this vote
   const lines = kept ? "" : numbers(row(o), base, planned, hasRefused) + `<p class="small muted">si les électeurs qui pensent comme vous font de même</p>`;
