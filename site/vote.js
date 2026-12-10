@@ -16,11 +16,12 @@ const dataCache = {};
 const saved = history.state ?? {};
 const state = { groups: { ...saved.groups }, current: saved.current ?? "" };
 let step = saved.step ?? "current";
+let from = saved.from ?? null; // the step this history entry was reached from
 let scen = resolveScenario(summary, getScenario());
 let renderId = 0; // the result is computed asynchronously: only the latest render may write
 let answer = null; // what the result screen shows, for the share buttons
 
-const snapshot = () => ({ groups: { ...state.groups }, current: state.current, step });
+const snapshot = () => ({ groups: { ...state.groups }, current: state.current, step, from });
 const save = () => history.replaceState(snapshot(), "", location.pathname);
 
 // Cached as a promise, so the download started while the questions are on screen is the one the result waits for.
@@ -52,6 +53,11 @@ const listNames = (names, many) => (names.length === 1 ? names[0] : names.length
 // « vous » on screen, « je » in the visitor's own message
 const refusedNames = (mine = false) => listNames(alpha().filter((c) => groupOf(c.id) === UNACCEPTABLE).map((c) => c.name),
   mine ? "les candidats que je refuse" : "les candidats que vous refusez");
+// from three refused on, the text says « les candidats que vous refusez »: the detail lists them, so it can be checked
+const refusedLine = () => {
+  const n = alpha().filter((c) => groupOf(c.id) === UNACCEPTABLE).map((c) => c.name);
+  return n.length < 3 ? "" : `<p class="small muted">Candidats que vous refusez : ${n.slice(0, -1).join(", ")} et ${n.at(-1)}.</p>`;
+};
 
 // ---------- the two questions ----------
 
@@ -63,8 +69,11 @@ const focusHeading = () => {
   if (focusPending && h) { h.focus(); focusPending = false; }
 };
 
+// « Retour » to the step just before is the browser's back, so the two never disagree
+const back = (s) => (from === s ? history.back() : go(s));
+
 function go(s, { push = true } = {}) {
-  if (push && s !== step) history.pushState(snapshot(), "", location.pathname);
+  if (push && s !== step) { history.pushState(snapshot(), "", location.pathname); from = step; }
   step = s;
   focusPending = true;
   render();
@@ -88,9 +97,9 @@ function slipButton(html, pressed, onclick, { disabled = false, note = "" } = {}
   b.setAttribute("aria-pressed", String(pressed));
   if (disabled) { b.setAttribute("aria-disabled", "true"); return b; } // stays readable and reachable, does nothing
   b.onclick = () => {
-    const i = [...b.parentNode.children].indexOf(b);
+    const i = [...b.parentNode.children].indexOf(b), was = step;
     onclick();
-    document.querySelectorAll("#tool .slips > *")[i]?.focus(); // a redraw keeps keyboard focus on the same slip
+    if (step === was) document.querySelectorAll("#tool .slips > *")[i]?.focus(); // a redraw keeps focus on the same slip
   };
   return b;
 }
@@ -140,9 +149,9 @@ function pickRefused() {
   }
   const btn = el(`<button type="button" class="btn primary">Voir mon résultat</button>`);
   btn.onclick = () => go("result");
-  const back = el(`<button type="button" class="btn quiet">Retour</button>`);
-  back.onclick = () => go("current");
-  act.append(btn, back);
+  const ret = el(`<button type="button" class="btn quiet">Retour</button>`);
+  ret.onclick = () => back("current");
+  act.append(btn, ret);
 }
 
 // ---------- the result ----------
@@ -184,8 +193,10 @@ function sentence(row, base, planned, hasRefused) {
   return parts.length ? `Si les électeurs qui pensent comme vous votaient ainsi, ${parts.join(" ")}.` : "";
 }
 
+// the table: one decimal everywhere, so a column never mixes « 6 » and « 6,4 »
+const pct1 = (p) => (p < 0.005 ? "moins de 1" : p > 0.995 ? "plus de 99" : (100 * p).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
 const cell = (m, b) => {
-  const text = `${pct(b.p, m.p)} → ${pct(m.p, b.p)}`;
+  const text = `${pct1(b.p)} → ${pct1(m.p)}`;
   if (within(m)) return text;
   return `<strong class="${m.diff > 0 ? "good" : "bad"}">${text} ${m.diff > 0 ? "▲" : "▼"}</strong>`;
 };
@@ -195,8 +206,8 @@ function table(res, current, planned, hasRefused) {
   const sorted = [...res].sort((a, b) => b.score.p - a.score.p);
   const head = `<tr><th>Vote</th>${hasRefused ? `<th class='num'>Chances d'éviter ${refusedNames()}</th>` : ""}${planned !== null ? `<th class='num'>${nameOfIdx(planned)} gagne</th>` : ""}</tr>`;
   const body = sorted.map((r) => `<tr${r.option === current ? " class='better'" : ""}><td>${r.option === ABSTAIN ? "blanc ou abstention" : nameOfIdx(r.option)}${r.option === current ? " (votre choix actuel)" : ""}</td>` +
-    (hasRefused ? `<td class="num">${r.option === current ? pct(1 - base.unacc.p, -1) : cell(avoid(r.unacc), avoid(base.unacc))}</td>` : "") +
-    (planned !== null ? `<td class="num">${r.option === current ? pct(base.support.p, -1) : cell(r.support, base.support)}</td>` : "") + `</tr>`).join("");
+    (hasRefused ? `<td class="num">${r.option === current ? pct1(1 - base.unacc.p) : cell(avoid(r.unacc), avoid(base.unacc))}</td>` : "") +
+    (planned !== null ? `<td class="num">${r.option === current ? pct1(base.support.p) : cell(r.support, base.support)}</td>` : "") + `</tr>`).join("");
   return `<details class="help"><summary>Comparer tous les votes</summary><p class="small muted">Chances sur 100, aujourd'hui → avec ce choix. ` +
     `Du meilleur au moins bon pour vous.</p><div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody></table></div></details>`;
 }
@@ -440,7 +451,7 @@ async function renderResult() {
   const why = ch ? `<p>Pourquoi : avec ce choix, le second tour changerait environ ${Math.max(1, Math.round(100 * ch.share))} fois sur 100. ` +
     `Le plus souvent, ${nameOfIdx(ch.entered)} y accéderait à la place ${elide("de", nameOfIdx(ch.left))}.</p>` : "";
   document.getElementById("detail-body").innerHTML = nb(`<p class="lede">${kept ? "Aujourd'hui :" : `Avec ${o === ABSTAIN ? "un vote blanc" : `un vote pour ${nameOfIdx(o)}`} :`}</p>` +
-    numbers(row(o), base, planned, hasRefused) + why + table(res, current, planned, hasRefused));
+    numbers(row(o), base, planned, hasRefused) + refusedLine() + why + table(res, current, planned, hasRefused));
   detail.hidden = false;
   wire(tool);
   tool.querySelector("[data-act=refuse-advised]")?.addEventListener("click", () => { state.groups[ids[o]] = UNACCEPTABLE; go("result"); });
@@ -450,7 +461,7 @@ async function renderResult() {
 }
 
 function wire(box) {
-  for (const b of box.querySelectorAll("[data-go]")) b.onclick = () => go(b.dataset.go);
+  for (const b of box.querySelectorAll("[data-go]")) b.onclick = () => back(b.dataset.go);
   box.querySelector("[data-act=result]")?.addEventListener("click", shareResult);
   box.querySelector("[data-act=tool]")?.addEventListener("click", shareTool);
   box.querySelector("[data-act=remind]")?.addEventListener("click", reminder);
@@ -480,6 +491,7 @@ if (firstRoundOver(summary)) {
   // back and forward move between the steps; the answers stay as they are now
   addEventListener("popstate", (e) => {
     step = e.state?.step ?? "current";
+    from = e.state?.from ?? null;
     focusPending = true;
     render();
     window.scrollTo(0, 0);

@@ -117,7 +117,7 @@ export function scenarioTabs(el, summary, current, onChange) {
     { key: derived, label: name(swapped), active: cur.derived, disabled: !cur.reference },
   ]);
   row("Liste des candidats", lineups.map((k) => ({
-    key: k, label: sc[k].label, active: cur.derived ? sc[k].reference : k === current, disabled: cur.derived && !sc[k].reference,
+    key: k, label: sc[k].reference ? "Liste la plus testée par les instituts" : sc[k].label, active: cur.derived ? sc[k].reference : k === current, disabled: cur.derived && !sc[k].reference,
   })));
   const note = document.createElement("p");
   note.className = "small muted";
