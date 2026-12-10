@@ -32,7 +32,7 @@ const toPts = (logit) => (100 * (1 / (1 + Math.exp(-logit)) - 0.5)).toFixed(1).r
 document.getElementById("rnbias").textContent = `${toPts(-b.mean)} points de moins pour le candidat du RN, à ${toPts(b.sd)} point près`;
 
 const rank = (id) => { const i = sc.candidates.findIndex((c) => c.id === id); return i < 0 ? Infinity : i; };
-document.getElementById("r2polled").innerHTML = `<thead><tr><th>Duel sondé</th><th class="num">Moyenne</th><th class="num">Sondages</th><th>Dernier</th></tr></thead><tbody>` +
+document.getElementById("r2polled").innerHTML = `<thead><tr><th>Duel sondé</th><th class="num">Moyenne, en %</th><th class="num">Sondages</th><th>Dernier</th></tr></thead><tbody>` +
   summary.r2_polled.map((r) => {
     // same order as on the home page: the higher first-round poll average first (someone in no scenario last)
     const flip = rank(r.b) < rank(r.a);
