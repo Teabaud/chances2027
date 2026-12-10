@@ -180,7 +180,7 @@ const cell = (m) => {
 function table(res, current, planned, hasRefused) {
   const base = res.find((r) => r.option === current);
   const sorted = [...res].sort((a, b) => b.score.p - a.score.p);
-  const head = `<tr><th>Vote</th>${hasRefused ? `<th class='num'>Chances d'éviter ${refusedNames()}</th>` : ""}${planned !== null ? `<th class='num'>${nameOfIdx(planned)} gagne</th>` : ""}</tr>`;
+  const head = `<tr><th>Vote</th>${hasRefused ? `<th class='num'>Chances d'éviter ${refusedNames()}, sur 100</th>` : ""}${planned !== null ? `<th class='num'>Chances ${elide("que", nameOfIdx(planned))} gagne, sur 100</th>` : ""}</tr>`;
   const body = sorted.map((r) => `<tr${r.option === current ? " class='better'" : ""}><td>${r.option === ABSTAIN ? "blanc ou abstention" : nameOfIdx(r.option)}${r.option === current ? " (votre choix actuel)" : ""}</td>` +
     (hasRefused ? `<td class="num">${r.option === current ? pct1(1 - base.unacc.p) : cell(avoid(r.unacc))}</td>` : "") +
     (planned !== null ? `<td class="num">${r.option === current ? pct1(base.support.p) : cell(r.support)}</td>` : "") + `</tr>`).join("");

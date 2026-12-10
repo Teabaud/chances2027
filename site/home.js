@@ -61,9 +61,10 @@ function ask() {
 function winTable(cands) {
   const rows = [...cands].sort((a, b) => byWinDesc(a, b) || b.p_qualify - a.p_qualify);
   document.getElementById("table-win").innerHTML =
-    `<thead><tr><th>Candidat</th><th class="num">Victoire</th><th class="num">Au second tour</th><th class="num">Score au 1er tour</th></tr></thead><tbody>` +
+    `<thead><tr><th>Candidat</th><th class="num">Victoire, sur 100</th><th class="num">Au second tour, sur 100</th><th class="num">Score au 1er tour</th></tr></thead><tbody>` +
     rows.map((c) => `<tr><td>${c.name}</td><td class="num">${c.p_win === null ? "non sondé" : pctShort(c.p_win)}</td><td class="num">${pctShort(c.p_qualify)}</td>` +
-      `<td class="num">${c.share_q["0.5"].toFixed(0)} %, entre ${c.share_q["0.1"].toFixed(0)} et ${c.share_q["0.9"].toFixed(0)}</td></tr>`).join("") +
+      // the only cell allowed to wrap: on one line it pushed the table past a phone's width
+      `<td class="num" style="white-space:normal">${c.share_q["0.5"].toFixed(0)}&nbsp;%, entre&nbsp;${c.share_q["0.1"].toFixed(0)}&nbsp;% et&nbsp;${c.share_q["0.9"].toFixed(0)}&nbsp;%</td></tr>`).join("") +
     `</tbody>`;
 }
 
@@ -76,7 +77,7 @@ function finalsChart(sc) {
   const last = (id) => lastName(name(id));
   const duel = (f) => sc.duels.find((d) => d.a === f.a && d.b === f.b);
   const el = document.getElementById("finals");
-  el.innerHTML = `<div class="final final-head" aria-hidden="true"><span></span><span>Chance que ce duel ait lieu</span><span>S'il a lieu, qui le gagne</span></div>`;
+  el.innerHTML = `<div class="final final-head" aria-hidden="true"><span></span><span>Chance que ce duel ait lieu</span><span>S'il a lieu, qui le gagne, sur 100</span></div>`;
   for (const f0 of sc.finals.slice(0, FINALS_MAX)) {
     const f = { ...f0, p_a_wins: duel(f0)?.p_a ?? null };
     const row = document.createElement("div");
@@ -85,7 +86,7 @@ function finalsChart(sc) {
       `<span class="v">${pctShort(f.p)} sur 100</span></div>`;
     const win = f.p_a_wins === null
       ? `<div class="final-win muted small">Ce duel n'a pas été sondé</div>`
-      : `<div class="final-win"><span class="cap">S'il a lieu, qui le gagne${f.polled ? "" : " (estimé)"}</span>` +
+      : `<div class="final-win"><span class="cap">S'il a lieu, qui le gagne, sur 100${f.polled ? "" : " (estimé)"}</span>` +
         `<span class="split"><span style="flex:${f.p_a_wins};background:${colorOf(f.a)}"></span><span style="flex:${1 - f.p_a_wins};background:${colorOf(f.b)}"></span></span>` +
         `<span class="ends"><span>${last(f.a)} ${pctShort(f.p_a_wins)}</span>${f.polled ? "" : "<span class='muted'>estimé</span>"}<span>${last(f.b)} ${pctShort(1 - f.p_a_wins)}</span></span></div>`;
     row.innerHTML = `<div class="final-name">${name(f.a)} – ${name(f.b)}</div>${p}${win}`;
@@ -111,7 +112,7 @@ function sharesChart(cands) {
   rows.forEach((c, i) => {
     const y = i * rowH + 8;
     const fr = (v) => v.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-    const text = [`Moyenne des sondages : ${fr(c.poll_avg)} %`, `80 chances sur 100 entre ${fr(c.share_q["0.1"])} et ${fr(c.share_q["0.9"])} %`];
+    const text = [`Moyenne des sondages : ${fr(c.poll_avg)} %`, `80 chances sur 100 entre ${fr(c.share_q["0.1"])} % et ${fr(c.share_q["0.9"])} %`];
     const g = svg("g", { tabindex: 0, role: "img", "aria-label": `${c.name}. ${text.join(". ")}.` });
     root.append(svg("text", { x: 0, y: y + 11, class: "label" }, narrow ? lastName(c.name) : c.name));
     g.append(svg("rect", { x: x(c.share_q["0.1"]), y, width: x(c.share_q["0.9"]) - x(c.share_q["0.1"]), height: 14, rx: 4, fill: "var(--ink-3)", opacity: 0.45 }));
