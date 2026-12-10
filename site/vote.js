@@ -250,6 +250,11 @@ function reminderPanel() {
     (own ?? `<div class="share-links">${link(google, "Google Agenda")}<a class="btn" href="rappel.ics">Apple, Outlook</a></div>`) + `</div>`;
 }
 
+// the way back to the main page, which a shared link skips: a section like the two above, outlined so it never
+// outshouts them
+const followPanel = `<div class="follow"><p class="share-title">Suivre l'élection</p>` +
+  `<div class="share-links"><a class="btn" href="index.html">Voir où en est la course</a></div></div>`;
+
 async function share() {
   try { await navigator.share({ text: shareText(message()), url: toolUrl() }); } catch { /* menu closed */ }
 }
@@ -341,7 +346,7 @@ async function renderResult() {
 
   tool.innerHTML = nb(`<div class="reveal"><h1 tabindex="-1">${head}</h1>${slip}${instead}` +
     (note ? `<p class="note">${note}</p>` : "") + lines + `<p class="small muted">Sondages du ${frDate(summary.asof)}.${early}</p></div>`) +
-    `<div class="share panel">${reminderPanel()}${sharePanel()}<div class="actions">${again}<a href="index.html">Voir où en est la course →</a></div></div>`; // the way back to the main page, which a shared link skips
+    `<div class="share panel">${reminderPanel()}${sharePanel()}${followPanel}<div class="actions">${again}</div></div>`;
 
   const ch = !kept && decisiveChange(data, current, o, delta);
   const why = ch ? `<p>Pourquoi : avec ce choix, le second tour changerait environ ${Math.max(1, Math.round(100 * ch.share))} fois sur 100. ` +
