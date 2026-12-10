@@ -250,10 +250,11 @@ function reminderPanel() {
     (own ?? `<div class="share-links">${link(google, "Google Agenda")}<a class="btn" href="rappel.ics">Apple, Outlook</a></div>`) + `</div>`;
 }
 
-// the way back to the main page, which a shared link skips: a section like the two above, outlined so it never
-// outshouts them
-const followPanel = `<div class="follow"><p class="share-title">Suivre l'élection</p>` +
-  `<div class="share-links"><a class="btn" href="index.html">Voir où en est la course</a></div></div>`;
+// the way back to the main page, which a shared link skips: a section like the two above, its button styled like
+// theirs (a phone's single gold button, a computer's outlined one)
+const followPanel = `<div class="follow"><p class="share-title">Suivre l'élection</p>` + (PHONE
+  ? `<a class="btn primary" href="index.html">Voir où en est la course</a></div>`
+  : `<div class="share-links"><a class="btn" href="index.html">Voir où en est la course</a></div></div>`);
 
 async function share() {
   try { await navigator.share({ text: shareText(message()), url: toolUrl() }); } catch { /* menu closed */ }
