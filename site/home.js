@@ -200,7 +200,7 @@ function duelsTable(sc) {
   });
   document.getElementById("table-duels").innerHTML =
     // three columns, so it fits a phone: whether the duel was polled goes under its name, only when it was not
-    `<thead><tr><th>Duel</th><th class="num">Score prévu</th><th class="num">Chances de gagner, sur 100</th></tr></thead><tbody>` +
+    `<thead><tr><th>Duel</th><th class="num">Score prévu, en %</th><th class="num">Chances de gagner, sur 100</th></tr></thead><tbody>` +
     // a line break only between the two names, never inside one: two lines on a phone instead of three
     duels.map((d) => `<tr><td>${[d.a, d.b].map((id) => `<span style="white-space:nowrap">${nameOf(summary, scen, id)}</span>`).join(" contre ")}` +
       (d.unpolled ? `<br><span class="small muted">non sondé</span></td><td class="num">–</td><td class="num">–</td></tr>` :
