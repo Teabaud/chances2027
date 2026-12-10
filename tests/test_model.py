@@ -229,6 +229,17 @@ def test_publication_gate() -> None:
     assert frozen(t(2027, 5, 3, 7), True), "nothing is published after the second round"
 
 
+
+def test_calendar_reminder_comes_the_evening_before_the_blackout() -> None:
+    """site/rappel.ics repeats the date that vote.js derives from the blackout: Thursday 19:00 Paris, tool still open."""
+    from datetime import UTC, timedelta
+
+    from blackout import WINDOWS
+
+    at = (WINDOWS[0][0] - timedelta(hours=23)).astimezone(UTC)
+    ics = (Path(__file__).resolve().parent.parent / "site" / "rappel.ics").read_text()
+    assert f"DTSTART:{at:%Y%m%dT%H%M%SZ}" in ics, "move the reminder in site/rappel.ics with the election date"
+
 def test_r2_scenario_has_two_finalists_and_sums_to_one() -> None:
     sc = model.build_r2_scenario(POLLS, ["le-pen", "philippe"], [30.0, 20.0], pd.Timestamp("2026-12-09"), NAMES)
     p1, p2, rn = model.load_params()

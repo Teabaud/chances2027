@@ -193,7 +193,8 @@ function table(res, current, planned, hasRefused) {
 const toolUrl = () => new URL("vote.html", location.href).href; // the bare tool: the answers never leave the device
 
 // What the visitor would post, in their own words: a paradox that makes the reader want to know why, and no name,
-// since a vote is private. The visitor sees the exact message and picture before anything is sent.
+// since a vote is private. Nothing is previewed here: WhatsApp, X and the phone's menu show the message, editable,
+// before anything is sent, and a copied message is read where it is pasted.
 function message() {
   const { current, kept, small } = answer;
   const said = "D'après les sondages, ";
@@ -207,35 +208,58 @@ function message() {
 const ASK = "Fais le test, en moins d'une minute :";
 const shareText = (m) => nb(`${m} ${ASK}`);
 
-// A phone shares through its own menu: people know it, and it shows their apps and recent conversations. A computer
-// gets named destinations, one click each: its share menu, where there is one, reaches neither WhatsApp Web nor X.
+// A phone shares through its own menu: people know it, and it shows their apps and recent conversations (texts and
+// Messenger included, which no link reaches). A computer shows every destination at once, one click each: few people
+// share at all, and hiding the choices behind a button loses some of those few. Its share menu, where there is one,
+// reaches neither WhatsApp Web nor X.
 // ponytail: « phone » = a share menu and a touch screen; a touch laptop counts as a phone, which is fine.
 const PHONE = !!navigator.share && matchMedia("(pointer: coarse)").matches;
+const link = (href, label) => `<a class="btn" href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
 
 // Plain links, so no network's script loads and nothing is sent before the visitor clicks. The picture is the link's
 // own preview (og.png), which the apps show under the message.
 function sharePanel() {
   const text = shareText(message()), url = toolUrl(), e = encodeURIComponent;
-  const msg = `<p class="small preview">${text} ${url}</p>`;
-  if (PHONE) return `<button type="button" class="btn primary" data-act="share">Partager le test</button>${msg}`;
-  const web = (href, label) => `<a class="btn primary" href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
-  return `<p class="share-title">Partager le test</p>${msg}<div class="share-links">` +
-    web(`https://wa.me/?text=${e(`${text} ${url}`)}`, "WhatsApp") +
-    web(`https://www.facebook.com/sharer/sharer.php?u=${e(url)}`, "Facebook") +
-    web(`https://twitter.com/intent/tweet?text=${e(text)}&url=${e(url)}`, "X") +
-    `<button type="button" class="btn primary" data-act="copy">Copier le message</button></div>`;
+  if (PHONE) return `<button type="button" class="btn primary" data-act="share">Partager le test</button>`;
+  // most used in France first; Facebook takes only the link (it ignores any text); « Copier » reaches Messenger, texts, mail
+  return `<p class="share-title">Partager le test</p><div class="share-links">` +
+    link(`https://wa.me/?text=${e(`${text} ${url}`)}`, "WhatsApp") +
+    link(`https://www.facebook.com/sharer/sharer.php?u=${e(url)}`, "Facebook") +
+    `<button type="button" class="btn" data-act="copy">Copier le message</button>` +
+    link(`https://twitter.com/intent/tweet?text=${e(text)}&url=${e(url)}`, "X") + `</div>`;
+}
+
+// A reminder to take the test again with the last polls, in the visitor's own calendar: the calendar sends it, so no
+// server and no address. Thursday 19:00, the evening before the blackout closes the tool (Friday 18:00).
+// The Google link is built from the blackout dates; site/rappel.ics repeats the date (tests/test_model.py checks it).
+// The file opens in every calendar but Google's (Apple, Outlook, Samsung…). A phone gets its own calendar directly:
+// Google on Android, the file on an iPhone or iPad (which says « Macintosh »); anything else gets both.
+// No « download » attribute on the file: on an iPhone it would file the event away instead of offering to add it.
+function reminderPanel() {
+  const at = Date.parse(summary.constants.blackout[0][0]) - 23 * 3600e3;
+  if (Date.now() >= at) return "";
+  const utc = (t) => new Date(t).toISOString().replace(/[-:]|\.\d{3}/g, "");
+  const google = "https://calendar.google.com/calendar/render?action=TEMPLATE" +
+    `&text=${encodeURIComponent("Refaire le test : votre vote peut-il changer l'élection ?")}` +
+    `&dates=${utc(at)}/${utc(at + 15 * 6e4)}&details=${encodeURIComponent(`Les sondages bougent jusqu'au bout. ${toolUrl()}`)}`;
+  const ua = navigator.userAgent, label = "Ajouter à mon agenda";
+  const own = !PHONE ? null : /Android/.test(ua) ? `<a class="btn primary" href="${google}" target="_blank" rel="noopener noreferrer">${label}</a>`
+    : /iPhone|iPad|Macintosh/.test(ua) ? `<a class="btn primary" href="rappel.ics">${label}</a>` : null;
+  return `<div class="remind"><p class="share-title">Refaire le test avant le vote</p>` +
+    (own ?? `<div class="share-links">${link(google, "Google Agenda")}<a class="btn" href="rappel.ics">Apple, Outlook</a></div>`) + `</div>`;
 }
 
 async function share() {
   try { await navigator.share({ text: shareText(message()), url: toolUrl() }); } catch { /* menu closed */ }
 }
 
-// The clipboard can refuse (permissions, old browsers): the button says so for a moment, and the message stays on
-// screen to copy by hand. Either way the label comes back, so the button always says what it does.
+// The clipboard can refuse (permissions, old browsers): the browser's own prompt then shows the message, selected,
+// to copy by hand. The label comes back, so the button always says what it does.
 async function copyMessage(e) {
-  const b = e.currentTarget;
-  const done = await navigator.clipboard?.writeText(`${shareText(message())} ${toolUrl()}`).then(() => true, () => false);
-  b.textContent = done ? "Copié" : "Copiez le message ci-dessus";
+  const b = e.currentTarget, all = `${shareText(message())} ${toolUrl()}`;
+  const done = await navigator.clipboard?.writeText(all).then(() => true, () => false);
+  if (!done) return prompt("Copiez ce message :", all);
+  b.textContent = "Copié";
   setTimeout(() => { b.textContent = "Copier le message"; }, 2000);
 }
 
@@ -316,7 +340,7 @@ async function renderResult() {
 
   tool.innerHTML = nb(`<div class="reveal"><h1 tabindex="-1">${head}</h1>${slip}${instead}` +
     (note ? `<p class="note">${note}</p>` : "") + lines + `<p class="small muted">Sondages du ${frDate(summary.asof)}.${early}</p></div>`) +
-    `<div class="share panel">${sharePanel()}<div class="actions">${again}</div></div>`;
+    `<div class="share panel">${reminderPanel()}${sharePanel()}<div class="actions">${again}</div></div>`;
 
   const ch = !kept && decisiveChange(data, current, o, delta);
   const why = ch ? `<p>Pourquoi : avec ce choix, le second tour changerait environ ${Math.max(1, Math.round(100 * ch.share))} fois sur 100. ` +

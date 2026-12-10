@@ -22,9 +22,15 @@
 .result-slip .last { font-size: 1.5rem; }
 .reveal .note { margin: 0 auto 6px; max-width: 32em; font-size: 1.06rem; }
 .share { text-align: center; margin-top: 20px; }
-.share > .btn.primary { width: 100%; max-width: 360px; }
+.share > .btn.primary, .remind > .btn.primary { width: 100%; max-width: 360px; } /* a phone's single buttons */
 .share .actions { justify-content: center; margin: 12px 0 0; }
 .share-title { margin: 0; font-weight: 700; }
+/* reminder first, then sharing. On a computer all six choices look alike, outlined in gold so they read as buttons on
+   the dark panel without one part outshouting the other; a phone's two single buttons stay gold */
+.remind { margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--rule); }
+.remind > .share-links { margin-top: 12px; }
+.remind > .btn.primary { margin-top: 12px; }
+.share-links .btn { border-color: var(--kraft); }
 .share-links { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 14px 0 0; }
 .actions.center { justify-content: center; }
 
@@ -49,8 +55,6 @@ details.detail > summary { padding: 8px 0; }
   .flow .slips .slip.wide { min-height: 52px; }
 }
 .reveal .instead { margin: -8px auto 14px; color: var(--ink-2); }
-/* the share preview: exactly what « Partager » sends */
-.share .preview { max-width: 420px; margin: 14px auto 0; color: var(--ink-2); }
 .share input[type="checkbox"] { width: 22px; height: 22px; margin: 0; }
 .share label { min-height: 44px; }
 /* the effects of the advised vote, right under the slip: bigger than in a table, the new figure coloured + ▲/▼ */

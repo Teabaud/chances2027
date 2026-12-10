@@ -13,7 +13,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 PARIS = ZoneInfo("Europe/Paris")
-R1_DATE, R2_DATE = date(2027, 4, 18), date(2027, 5, 2)  # check against the convening decree (Feb 2027); also in site/index.html
+R1_DATE, R2_DATE = date(2027, 4, 18), date(2027, 5, 2)  # check against the convening decree (Feb 2027); also in site/index.html and site/rappel.ics
 RESULTS = Path(__file__).resolve().parent.parent / "data" / "results.toml"
 
 

@@ -1,0 +1,23 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//chances2027//rappel//FR
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:rappel-premier-tour-2027@teabaud.github.io
+DTSTAMP:20261210T120000Z
+DTSTART:20270415T170000Z
+DTEND:20270415T171500Z
+SUMMARY:Refaire le test : votre vote peut-il changer l'élection ?
+DESCRIPTION:Les sondages bougent jusqu'au bout. Refaites le test avec les d
+ erniers chiffres\, avant qu'il ne ferme vendredi à 18 h (la loi interdit 
+ de publier des sondages la veille et le jour du vote) : https://teabaud.gi
+ thub.io/chances2027/vote.html
+URL:https://teabaud.github.io/chances2027/vote.html
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Refaire le test avant le vote
+TRIGGER:-PT0M
+END:VALARM
+END:VEVENT
+END:VCALENDAR
