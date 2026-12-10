@@ -42,3 +42,6 @@ details.detail > summary { padding: 8px 0; }
   .flow .slips .slip .note { font-size: 0.66rem; }
   .flow h1 { font-size: 1.7rem; }
 }
+.reveal .instead { margin: -8px auto 14px; color: var(--ink-2); }
+.reveal .assume { margin: 10px auto 6px; max-width: 32em; color: var(--ink-2); }
+.reveal .assume .btn { margin-top: 6px; }

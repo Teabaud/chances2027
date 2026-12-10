@@ -1,5 +1,8 @@
 // Shared helpers: data loading, wording of probabilities, scenario choice, tiny SVG helpers.
 
+// « de » / « que » before a name: « d'Édouard Philippe », « qu'Éric Zemmour »
+export const elide = (word, name) => (/^[aeiouyàâéèêîôû]/i.test(name) ? `${word.slice(0, -1)}'${name}` : `${word} ${name}`);
+
 // "scen", not "scenario": values saved under the old key were ids, so a saved reference choice froze on the field
 // of the day; dropping them sends everyone back to the reference once.
 export const SCENARIO_KEY = "scen";
@@ -185,7 +188,7 @@ function swapSentence(summary) {
   const k = derivedKey(summary);
   if (!k) return "";
   const [inRef, swapped] = summary.scenarios[k].swap;
-  return ` Pour ${nameOf(summary, k, swapped)} à la place de ${nameOf(summary, summary.reference, inRef)}, ` +
+  return ` Pour ${nameOf(summary, k, swapped)} à la place ${elide("de", nameOf(summary, summary.reference, inRef))}, ` +
     `choisissez le scénario « ${nameOf(summary, k, swapped)} » dans le menu « Scénario ».`;
 }
 

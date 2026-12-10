@@ -1,4 +1,4 @@
-import { caveat, firstRoundOver, frDate, getScenario, inBlackout, isEarly, loadSummary, renderStatus, resolveScenario, scenarioTabs, scenarioToken } from "./common.js";
+import { caveat, elide, firstRoundOver, frDate, getScenario, inBlackout, isEarly, loadSummary, renderStatus, resolveScenario, scenarioTabs, scenarioToken } from "./common.js";
 import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, decisiveChange, evaluate, makeData } from "./vote-logic.js";
 
 // « Trouver mon vote »: two questions (the planned vote, the refused candidates), then one answer.
@@ -117,7 +117,7 @@ function pickCurrent() {
 // Q2: several candidates, or none. The planned vote stays visible but cannot be refused.
 function pickRefused() {
   const [slips, act] = question("Qui ne voulez-vous surtout pas voir élu ?",
-    "Un ou plusieurs candidats, ou aucun. Tous les autres comptent comme acceptables.");
+    "Un ou plusieurs candidats, ou aucun. Les autres comptent comme acceptables : le conseil pourra être l'un d'eux.");
   for (const c of alpha()) {
     const mine = c.id === plannedId();
     slips.append(slipButton(slipInner(c.name), groupOf(c.id) === UNACCEPTABLE,
@@ -153,7 +153,7 @@ function numbers(row, base, planned, hasRefused) {
   };
   const items = [];
   if (hasRefused) items.push(line(`Chances d'éviter ${refusedNames()}`, avoid(row.unacc), avoid(base.unacc)));
-  if (planned !== null) items.push(line(`Chances que ${nameOfIdx(planned)} gagne`, row.support, base.support));
+  if (planned !== null) items.push(line(`Chances ${elide("que", nameOfIdx(planned))} gagne`, row.support, base.support));
   return `<ul class="numbers">${items.join("")}</ul>`;
 }
 
@@ -164,9 +164,9 @@ function sentence(row, base, planned, hasRefused) {
   if (hasRefused && !within(u)) parts.push(`vos chances d'éviter ${refusedNames()} passeraient de ${pct(ub.p, u.p)} à ${pct(u.p, ub.p)} sur 100`);
   if (planned !== null && !within(row.support)) {
     const fig = `de ${pct(base.support.p, row.support.p)} à ${pct(row.support.p, base.support.p)}`;
-    parts.push(parts.length ? `celles de ${nameOfIdx(planned)} ${fig}` : `les chances de ${nameOfIdx(planned)} passeraient ${fig} sur 100`);
+    parts.push(parts.length ? `et celles de voir ${nameOfIdx(planned)} gagner, ${fig}` : `les chances de voir ${nameOfIdx(planned)} gagner passeraient ${fig} sur 100`);
   }
-  return parts.length ? `Si les électeurs qui pensent comme vous votaient ainsi, ${parts.join(", ")}.` : "";
+  return parts.length ? `Si les électeurs qui pensent comme vous votaient ainsi, ${parts.join(" ")}.` : "";
 }
 
 const cell = (m, b) => {
@@ -336,17 +336,23 @@ async function renderResult() {
   const showSlip = !(kept && current === ABSTAIN);
   const slip = showSlip ? `<div class="slip result-slip${o === ABSTAIN ? " blank" : ""}">${o === ABSTAIN ? `<span class="last">Vote blanc</span>` : slipInner(nameOfIdx(o))}</div>` : "";
   const early = isEarly(summary) ? " Ils bougeront encore d'ici le vote." : "";
+  // a switch says what it replaces, so the slip never reads as a confirmation of the planned vote
+  const instead = kept ? "" : `<p class="instead">plutôt ${current === ABSTAIN ? "que blanc ou abstention" : elide("que", nameOfIdx(current))}</p>`;
+  // the advice may land on a candidate the voter only left unrefused: say so, and let them refuse him in one tap
+  const assumed = !kept && o !== ABSTAIN && groups[o] === ACCEPTABLE;
+  const assume = assumed ? `<p class="assume small">Ce conseil suppose ${elide("que", nameOfIdx(o))} vous convient. ` +
+    `<button type="button" class="btn quiet" data-act="refuse-advised">Je ne veux pas ${elide("de", nameOfIdx(o))}</button></p>` : "";
 
   tool.dataset.step = "result";
-  tool.innerHTML = `<div class="reveal"><h1 tabindex="-1">${head}</h1>${slip}` +
-    (note ? `<p class="note">${note}</p>` : "") + `<p class="small muted">D'après les sondages du ${frDate(summary.asof)}.${early}</p></div>` +
+  tool.innerHTML = `<div class="reveal"><h1 tabindex="-1">${head}</h1>${slip}${instead}` +
+    (note ? `<p class="note">${note}</p>` : "") + assume + `<p class="small muted">D'après les sondages du ${frDate(summary.asof)}.${early}</p></div>` +
     `<div class="share panel"><button type="button" class="btn primary" data-act="result">Partager mon résultat</button>` +
     (hasRefused ? `<label class="small"><input type="checkbox" id="say-refused"> Dire aussi qui je refuse</label>` : "") +
     `<div class="actions">${toolShare}${again}</div></div>`;
 
   const ch = !kept && decisiveChange(data, current, o, delta);
   const why = ch ? `<p>Pourquoi : si les électeurs qui pensent comme vous faisaient ce choix, le second tour changerait dans ` +
-    `${fmt(ch.share)} simulations sur 100. Le plus souvent, ${nameOfIdx(ch.entered)} y accéderait à la place de ${nameOfIdx(ch.left)}.</p>` : "";
+    `${fmt(ch.share)} simulations sur 100. Le plus souvent, ${nameOfIdx(ch.entered)} y accéderait à la place ${elide("de", nameOfIdx(ch.left))}.</p>` : "";
   const remindable = Date.now() < +remindDate();
   document.getElementById("detail-body").innerHTML =
     `<p class="lede">${kept ? "Aujourd'hui :" : `Si les électeurs qui pensent comme vous votaient ${o === ABSTAIN ? "blanc" : nameOfIdx(o)} :`}</p>` +
@@ -354,6 +360,7 @@ async function renderResult() {
     (remindable ? `<p><button type="button" class="btn" data-act="remind">Me rappeler de refaire le test avant le vote</button></p>` : "");
   detail.hidden = false;
   wire(tool);
+  tool.querySelector("[data-act=refuse-advised]")?.addEventListener("click", () => { state.groups[ids[o]] = UNACCEPTABLE; render(); });
   wire(document.getElementById("detail-body"));
 }
 
