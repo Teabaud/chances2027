@@ -348,9 +348,22 @@ async function renderResult() {
   // a switch explains itself right under its figures, folded: who reaches the run-off instead of whom, who wins those
   // duels, then what the figures assume. A surprising advice (vote for an opponent) otherwise reads as a broken tool.
   const ch = !kept && decisiveChange(data, current, o, delta);
-  const like = "Ces chiffres valent si les électeurs qui pensent comme vous font de même.";
+  // the group that really moves: about a million, fewer when the planned candidate has fewer voters (a move never
+  // takes more votes than a candidate has, see finalists() in vote-logic.js): its average over the simulations
+  let moved = delta;
+  if (current !== ABSTAIN) { moved = 0; for (let s = 0; s < data.S; s++) moved += Math.min(delta, data.r1[s * data.K + current]); moved /= data.S; }
+  const people = moved * summary.electorate.expressed_r1 * summary.electorate.registered;
+  const capped = people < 0.95 * BLOC_SHARE * summary.electorate.registered;
+  const group = capped ? `environ ${(Math.round(people / 1e4) * 1e4).toLocaleString("fr-FR")} électeurs` : "environ un million d'électeurs";
+  const like = `Ces chiffres valent si ${group} qui pensent comme vous font de même.`;
   const dated = `Sondages du ${frDate(summary.asof)}.${early}`;
-  const tail = ch ? `<details class="help explain"><summary>Explication</summary><div>${whyText(ch)}<p class="small muted">${like} ${dated}</p></div></details>`
+  // ponytail: the first paragraph of « Voir le détail »'s fold again, here where the question arises; edit both
+  const million = `<details class="help"><summary>${capped ? "Pourquoi ce nombre d'électeurs ?" : "Pourquoi un million d'électeurs ?"}</summary>` +
+    `<div><p>Une seule voix ne décide presque jamais d'une présidentielle, moins d'une fois sur dix millions. L'outil raisonne ` +
+    `donc pour un groupe d'électeurs qui pensent comme vous et feraient le même choix, environ un million de personnes.` +
+    (capped ? ` D'après les sondages, ${nameOfIdx(current)} en a moins : le groupe, ce sont alors tous ses électeurs.` : "") + `</p></div></details>`;
+  const tail = ch ? `<details class="help explain"><summary>Explication</summary><div>${whyText(ch)}<p class="small muted">${dated}</p>` +
+      `<p class="small muted">${like}</p>${million}</div></details>`
     : (kept ? "" : `<p class="small muted">${like}</p>`) + `<p class="small muted">${dated}</p>`;
 
   tool.innerHTML = nb(`<div class="reveal"><h1 tabindex="-1">${head}</h1>${slip}${instead}` +
