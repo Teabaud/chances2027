@@ -29,6 +29,7 @@
    the dark panel without one part outshouting the other; a phone's two single buttons stay gold */
 .remind { margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--rule); }
 .remind > .share-links { margin-top: 12px; }
+.follow { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--rule); }
 .remind > .btn.primary { margin-top: 12px; }
 .share-links .btn { border-color: var(--kraft); }
 .share-links { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 14px 0 0; }
