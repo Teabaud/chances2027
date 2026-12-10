@@ -1,6 +1,6 @@
-/* « Trouver mon vote »: flow-only layout. Colours, type and components (.slip, .btn, .numbers, .envelope…) live in style.css. */
+/* « Trouver mon vote »: flow-only layout. Colours, type and components (.slip, .btn, .numbers…) live in style.css. */
 
-/* the questions */
+/* the two questions */
 .step-count { margin: 24px 0 0; font-size: 0.85rem; color: var(--ink-2); }
 .flow .progress { margin-top: 8px; }
 .flow h1 { margin-top: 18px; }
@@ -9,27 +9,36 @@
 .slip .note { margin-top: 4px; font-size: 0.72rem; color: var(--paper-ink-2); }
 .slip.wide { grid-column: 1 / -1; aspect-ratio: auto; min-height: 64px; }
 [data-step="refuse"] .slip[aria-pressed="true"]::after { content: "✕"; }
-
 /* Continue / Back stay in reach on a phone while the slips scroll under them */
 .step-actions { position: sticky; bottom: 0; margin: 0; padding: 18px 0 20px; background: linear-gradient(transparent, var(--page) 35%); }
-.step-hint { flex-basis: 100%; margin: 0; font-size: 0.88rem; color: var(--ink-2); }
 
-/* Q4: two equal choices, same size, same order every time */
-.choices { display: grid; gap: 12px; margin: 16px 0; }
-.choice { display: block; width: 100%; margin: 0; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
-.choice strong { display: block; font-size: 1.08rem; }
-.choice span { color: var(--ink-2); font-size: 0.9rem; }
-.choice:hover, .choice[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: -2px; }
-
-/* the result */
+/* the result: the answer, the slip, one sentence, then sharing */
 .reveal { text-align: center; }
-.reveal h1 { margin: 8px auto 6px; max-width: 22ch; }
-.reveal .note { margin: 0 auto 4px; max-width: 34em; }
-.lede { margin: 24px 0 0; font-weight: 700; }
+.reveal h1 { margin: 28px auto 18px; max-width: 20ch; }
+.reveal h1:focus { outline: none; }
+.result-slip { width: min(300px, 80%); margin: 0 auto 18px; }
+.result-slip .first { font-size: 1rem; }
+.result-slip .last { font-size: 1.5rem; }
+.reveal .note { margin: 0 auto 6px; max-width: 32em; font-size: 1.06rem; }
+.share { text-align: center; margin-top: 20px; }
+.share > .btn.primary { width: 100%; max-width: 360px; }
+.share label { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 10px 0 0; color: var(--ink-2); cursor: pointer; }
+.share .actions { justify-content: center; margin: 12px 0 0; }
+.actions.center { justify-content: center; }
+
+/* the detail, folded */
+details.detail { margin-top: 28px; border-top: 1px solid var(--rule); padding-top: 8px; }
+details.detail > summary { padding: 8px 0; }
+.lede { margin: 16px 0 0; font-weight: 700; }
 .numbers .dir { display: block; font-size: 0.85rem; font-weight: 700; }
 .numbers .same { color: var(--ink-2); }
 .numbers .fig small { font-size: 0.75rem; font-weight: 400; color: var(--ink-2); }
-.numbers.compact .fig { font-size: 1.05rem; }
-.other { margin: 20px 0; padding-top: 12px; border-top: 1px solid var(--rule); color: var(--ink-2); }
-.other p { margin: 0 0 4px; }
-.other .btn.quiet { padding-left: 0; }
+/* on a phone, the whole ballot fits on one screen: three small slips per row */
+@media (max-width: 520px) {
+  .flow .slips { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .flow .slips .slip { padding: 4px; }
+  .flow .slips .slip .first { font-size: 0.72rem; }
+  .flow .slips .slip .last { font-size: 0.74rem; letter-spacing: 0.02em; overflow-wrap: normal; }
+  .flow .slips .slip .note { font-size: 0.66rem; }
+  .flow h1 { font-size: 1.7rem; }
+}

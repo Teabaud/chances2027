@@ -3,7 +3,6 @@ import { attachTip, caveat, chances, firstRoundOver, frDate, getScenario, help, 
 const MIN_QUALIFY_ROW = 0.01; // duels table: both candidates must qualify at least this often
 const HISTORY_MAX = 5; // lines in the history chart: today's top candidates by chance of winning
 const FINALS_MAX = 6; // runoffs drawn on the home page
-const RACE_MAX = 6; // names listed in « Où en est la course ? »; the rest are summed up in one line
 const byWinDesc = (a, b) => (b.p_win ?? -1) - (a.p_win ?? -1);
 const SERIES = ["var(--series-1)", "var(--series-2)", "var(--series-3)", "var(--series-4)", "var(--series-5)"];
 const topIds = (cands) => cands.filter((c) => c.p_win !== null).sort(byWinDesc).slice(0, HISTORY_MAX).map((c) => c.id);
@@ -44,8 +43,7 @@ function render() {
     `D'après les sondages publiés jusqu'au ${frDate(summary.asof)}. Premier tour le ${frDate(summary.r1_date)}, second tour le ${frDate(summary.r2_date)}.`;
   document.getElementById("caveat").innerHTML = caveat(summary);
   renderStatus(summary);
-  ask(sc);
-  race(cands);
+  ask();
   historyChart(cands);
   if (R2) return;
   winTable(cands);
@@ -54,34 +52,12 @@ function render() {
   duelsTable(sc);
 }
 
-// The race at a glance: chance of winning, the same ink for everyone. Falls back to the chance of reaching the run-off
-// when no run-off poll is recent enough to give a chance of winning.
-function race(cands) {
-  const byWin = cands.some((c) => c.p_win !== null);
-  const p = (c) => (byWin ? c.p_win : c.p_qualify) ?? -1;
-  const sorted = [...cands].sort((a, b) => p(b) - p(a));
-  const shown = sorted.filter((c, i) => i < RACE_MAX && p(c) >= 0.01);
-  const rest = sorted.slice(shown.length);
-  const what = byWin ? (R2 ? "de remporter le second tour" : "de remporter l'élection") : "d'être au second tour";
-  document.getElementById("race-title").textContent = `Chances ${what}, sur 100.` +
-    (byWin ? "" : " Faute de sondage récent sur le second tour, les chances de victoire ne sont pas calculées.");
-  const unpolled = rest.some((c) => c.p_win === null);
-  document.getElementById("race").innerHTML = shown.map((c) =>
-    `<li><span>${c.name}</span><span class="bar" aria-hidden="true"><span style="width:${100 * p(c)}%"></span></span>` +
-    `<span class="n" aria-label="${chances(p(c))}">${pctShort(p(c))}</span></li>`).join("") +
-    (rest.length ? `<li class="rest">${rest.length === 1 ? `${rest[0].name} : moins de 1 chance sur 100` :
-      `Les ${rest.length} autres candidats : moins de 1 chance sur 100 chacun`}${byWin && unpolled ? ", ou pas encore testés au second tour" : ""}.</li>` : "");
-}
-
-// The hero: the date of the vote, and every candidate as the same ballot slip, in alphabetical order.
-function ask(sc) {
+// The hero asks the question with the date of the vote; it has no use once the first round is over.
+function ask() {
   const box = document.getElementById("ask");
   if (R2 || firstRoundOver(summary)) { box.hidden = true; return; }
   const day = new Date(summary.r1_date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
-  document.getElementById("ask-h").textContent = `Le ${day}, quel bulletin sert le mieux vos choix ?`;
-  document.getElementById("slips").innerHTML = [...sc.candidates].sort((a, b) => a.id.localeCompare(b.id, "fr"))
-    .map((c) => { const i = c.name.indexOf(" "); return `<div class="slip"><span class="first">${c.name.slice(0, i)}</span><span class="last">${c.name.slice(i + 1)}</span></div>`; })
-    .join("");
+  document.getElementById("ask-h").textContent = `Le ${day}, quel vote sert le mieux vos choix ?`;
 }
 
 function winTable(cands) {

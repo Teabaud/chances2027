@@ -1,5 +1,5 @@
 /* « Le bulletin ». Every candidate is the same white slip in the same ink, like the real ballot papers:
-   neutrality you can see. The only colour of our own is the kraft of the envelope, kept for the one action
+   neutrality you can see. The only colour of our own is kraft (the envelope's paper), kept for the one action
    that matters on each screen. Chart series colours (one per candidate, see home.js) are data, not decoration.
    Never borrow state branding: no Marianne, no tricolore. */
 
@@ -65,7 +65,7 @@ body {
   margin: 0; background: var(--page); color: var(--ink);
   font: 400 17px/1.55 "Atkinson Next", system-ui, sans-serif;
 }
-table, .race .n, .numbers .fig, .final-p, .final .ends { font-variant-numeric: tabular-nums; }
+table, .numbers .fig, .final-p, .final .ends { font-variant-numeric: tabular-nums; }
 main, header nav, footer { max-width: 42rem; margin: 0 auto; padding: 0 20px; }
 h1 { font-size: 2.15rem; line-height: 1.15; letter-spacing: -0.01em; margin: 32px 0 12px; }
 h2 { font-size: 1.35rem; line-height: 1.25; margin: 48px 0 10px; }
@@ -135,48 +135,10 @@ button.slip:hover { transform: translateY(-2px); }
 .panel, .box { background: var(--slip); border: 1px solid var(--slip-edge); border-radius: 3px; padding: 16px 18px; margin: 16px 0; }
 .box.warn, .warn { background: var(--warn-bg); border-color: transparent; }
 
-/* the envelope: on the result, the chosen slip goes in and stays half out, name readable */
-.envelope-scene { position: relative; height: 230px; max-width: 320px; margin: 24px auto 8px; }
-.envelope-scene .slip { position: absolute; left: 12%; width: 76%; top: 0; z-index: 1; }
-.envelope { position: absolute; left: 0; right: 0; bottom: 0; height: 128px; z-index: 2; background: var(--kraft); border-radius: 3px; box-shadow: 0 2px 0 var(--kraft-deep); }
-.envelope::before { /* the open flap, behind the slip */
-  content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 60px; z-index: -2;
-  background: var(--kraft-deep); clip-path: polygon(0 100%, 50% 0, 100% 100%);
-}
-.envelope::after { /* the pocket's folds */
-  content: ""; position: absolute; inset: 0; background: linear-gradient(to top right, transparent 49.6%, rgba(0, 0, 0, 0.08) 50%, transparent 50.4%),
-    linear-gradient(to top left, transparent 49.6%, rgba(0, 0, 0, 0.08) 50%, transparent 50.4%);
-}
-.slip.dropping { animation: drop 900ms cubic-bezier(0.5, 0, 0.3, 1) 200ms both; }
-@keyframes drop {
-  from { transform: translateY(-36px) rotate(-4deg); opacity: 0; }
-  30% { opacity: 1; }
-  to { transform: translateY(78px) rotate(0); }
-}
-.slip.dropped { transform: translateY(78px); }
-@media (prefers-reduced-motion: reduce) {
-  .slip.dropping { animation: none; transform: translateY(78px); }
-  button.slip, .progress > span { transition: none; }
-}
-
 /* home hero: the question, then the fan of identical slips */
 .hero { margin: 8px 0 8px; }
 .hero h1 { font-size: 2.9rem; line-height: 1.05; letter-spacing: -0.02em; margin: 36px 0 14px; max-width: 14ch; }
 @media (max-width: 520px) { .hero h1 { font-size: 2.2rem; } }
-.fan { position: relative; height: 210px; margin: 28px 0 8px; }
-.fan .slip { position: absolute; left: 50%; bottom: 0; width: 150px; transform-origin: 50% 160%;
-  transform: translateX(-50%) rotate(calc((var(--i) - var(--mid)) * var(--step))); }
-@media (max-width: 520px) { .fan { height: 170px; } .fan .slip { width: 118px; } .fan .slip .last { font-size: 0.86rem; } .fan .slip .first { font-size: 0.72rem; } }
-
-/* « Où en est la course ? »: same ink for every name */
-.race { list-style: none; padding: 0; margin: 12px 0; }
-.race li { display: grid; grid-template-columns: minmax(8rem, 12rem) 1fr 2.5rem; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--rule); }
-.race .bar { height: 10px; background: var(--rule); border-radius: 1px; overflow: hidden; }
-.race .bar > span { display: block; height: 100%; background: var(--ink); }
-.race .n { text-align: right; font-weight: 700; }
-.race li.rest { display: block; color: var(--ink-2); font-size: 0.88rem; border-bottom: 0; }
-@media (max-width: 520px) { .race li { grid-template-columns: minmax(0, 1fr) 32% 2rem; gap: 10px; } }
-
 /* scenario picker */
 details.scen { margin: 8px 0 4px; }
 details.scen > summary { font-weight: 400; font-size: 0.92rem; color: var(--ink-2); }
@@ -192,7 +154,6 @@ details.scen > summary strong { color: var(--ink); }
 .chart .label { fill: var(--ink); font-size: 14px; }
 .chart .grid { stroke: var(--rule); stroke-width: 1; }
 .tooltip { position: fixed; pointer-events: none; z-index: 10; background: var(--ink); color: var(--slip); font-size: 0.85rem; padding: 6px 9px; border-radius: 3px; max-width: 260px; display: none; }
-.hero .chart { min-height: 240px; }
 
 /* runoffs: one row per duel, two bars */
 .final { display: grid; grid-template-columns: 1.3fr 1fr 1.2fr; gap: 4px 20px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 0.92rem; }
@@ -231,24 +192,12 @@ details.help > summary { font-weight: 400; text-decoration: underline; text-unde
 details.help > div { margin-top: 6px; }
 details.help p { margin: 4px 0; }
 
+.better { font-weight: 700; } /* the planned vote's row in « Comparer tous les votes » */
+@media (prefers-reduced-motion: reduce) { button.slip, .progress > span { transition: none; } button.slip:hover { transform: none; } }
+
 /* good / bad for the user: always with ▲ / ▼ and a word, never colour alone */
 .good { color: var(--good); }
 .bad { color: var(--bad); }
-
-/* « Mon vote » (until the flow has its own vote.css) */
-.cand-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--rule); }
-.seg { display: inline-flex; border: 1px solid var(--slip-edge); border-radius: 3px; overflow: hidden; background: var(--slip); }
-.seg button { font: inherit; font-size: 0.85rem; padding: 8px 10px; border: 0; background: var(--slip); color: var(--ink); cursor: pointer; }
-.seg button + button { border-left: 1px solid var(--rule); }
-.seg button[aria-pressed="true"] { background: var(--ink); color: var(--slip); }
-@media (max-width: 520px) { .cand-row { grid-template-columns: 1fr; } .seg button { padding: 8px 8px; } }
-.verdict { font-size: 1.1rem; }
-.better { font-weight: 700; }
-.advice { font-size: 1.4rem; line-height: 1.3; margin: 10px 0 6px; }
-.advice-block { background: var(--slip); border: 1px solid var(--slip-edge); border-left: 4px solid var(--kraft); padding: 10px 16px; margin: 14px 0; }
-.advice-block ul { margin: 6px 0; padding-left: 20px; }
-.notes { margin-top: 40px; padding-top: 8px; border-top: 1px solid var(--rule); }
-.notes h2 { font-size: 1rem; color: var(--ink-2); margin-top: 12px; }
 
 footer { border-top: 1px solid var(--rule); margin-top: 56px; padding-top: 16px; padding-bottom: 36px; color: var(--ink-2); font-size: 0.88rem; }
 
@@ -260,11 +209,4 @@ footer { border-top: 1px solid var(--rule); margin-top: 56px; padding-top: 16px;
 .numbers .fig { font-size: 1.35rem; font-weight: 700; white-space: nowrap; }
 /* blank or abstain: the slip with no name */
 .slip.blank .last { color: var(--paper-ink-2); font-weight: 400; text-transform: none; letter-spacing: 0; }
-/* the hero's ballots: twelve small identical slips, a way in to the questions */
-.slips-link { display: block; text-decoration: none; color: inherit; }
-.slips.mini { grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 28px 0 8px; }
-.slips.mini .slip { padding: 4px; }
-.slips.mini .slip .first { font-size: 0.72rem; }
-.slips.mini .slip .last { font-size: 0.8rem; }
-@media (max-width: 520px) { .slips.mini { grid-template-columns: repeat(3, 1fr); gap: 8px; } .slips.mini .slip .last { font-size: 0.74rem; letter-spacing: 0.02em; overflow-wrap: normal; } }
 .history .chart { min-height: 240px; }

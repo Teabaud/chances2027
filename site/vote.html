@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Présidentielle 2027, quel bulletin sert le mieux vos choix ?</title>
-<meta name="description" content="Dites qui vous aimeriez voir gagner et qui vous refusez : d'après les sondages, l'outil indique le bulletin du premier tour qui sert le mieux vos choix. Tout est calculé sur votre appareil.">
+<title>Présidentielle 2027, trouver mon vote</title>
+<meta name="description" content="Deux questions : pour qui vous comptez voter, et qui vous refusez. D'après les sondages, l'outil indique le vote du premier tour qui sert le mieux vos choix. Tout est calculé sur votre appareil.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
-<meta property="og:title" content="Présidentielle 2027 : quel bulletin sert le mieux vos choix ?">
-<meta property="og:description" content="Dites qui vous aimeriez voir gagner et qui vous refusez : l'outil compare l'effet de chaque vote au premier tour, d'après les sondages. Rien n'est envoyé.">
+<meta property="og:title" content="Présidentielle 2027 : quel vote sert le mieux vos choix ?">
+<meta property="og:description" content="Deux questions, une minute : d'après les sondages, le vote du premier tour qui sert le mieux vos choix. Rien n'est envoyé.">
 <meta property="og:url" content="https://teabaud.github.io/chances2027/vote.html">
 <meta property="og:image" content="https://teabaud.github.io/chances2027/og.png">
 <meta property="og:image:width" content="1200">
@@ -29,31 +29,32 @@
   <div id="status"></div>
   <div id="tool" class="flow"></div>
 
-  <section class="notes" id="notes" hidden>
-  <h2>À savoir</h2>
-  <div id="caveat"></div>
+  <details class="detail" id="detail" hidden>
+  <summary>Voir le détail</summary>
+  <div id="detail-body"></div>
   <div id="scenarios"></div>
-  <details>
+  <div id="caveat"></div>
+  <details class="help">
     <summary>Pourquoi « les électeurs qui pensent comme vous » ?</summary>
-    <p>Une seule voix ne décide presque jamais d'une présidentielle, moins d'une fois sur dix millions.
-      L'outil raisonne donc pour un groupe d'électeurs qui pensent comme vous et feraient le même choix.
-      Plus le groupe est grand, plus l'effet est grand : les chiffres affichés sont pour environ un million d'électeurs.</p>
-    <p>L'outil conseille le bulletin qui donne le meilleur résultat pour ce groupe, pour l'objectif que vous avez mis en premier.
-      Quand plusieurs bulletins font aussi bien, à la précision du calcul près, il retient celui que vous préférez :
-      un candidat que vous soutenez, puis votre choix actuel. Quand l'écart avec votre choix actuel est faible, moins d'un point sur 100, il le dit.</p>
+    <div><p>Une seule voix ne décide presque jamais d'une présidentielle, moins d'une fois sur dix millions.
+      L'outil raisonne donc pour un groupe d'électeurs qui pensent comme vous et feraient le même choix,
+      environ un million de personnes.</p>
+    <p>Chaque issue reçoit une valeur : 2 si le candidat pour qui vous comptiez voter gagne, 1 si c'est un candidat acceptable,
+      0 si c'est un candidat que vous refusez. L'outil conseille le vote dont la valeur moyenne est la plus haute. Quand deux votes
+      font aussi bien, à la précision du calcul près, il garde votre choix actuel. <a href="methode.html">La méthode en détail</a>.</p></div>
   </details>
-  <details>
+  <details class="help">
     <summary>Ce que l'outil ne prend pas en compte</summary>
-    <ul>
+    <div><ul>
       <li>Le seuil de 5 % qui donne droit au remboursement des frais de campagne d'un candidat.</li>
       <li>La valeur que vous accordez à un vote d'adhésion, au message envoyé par le score du 1er tour, ou au poids d'un candidat pour la suite.</li>
       <li>Les réactions des autres électeurs. Si beaucoup suivent ces conseils, les sondages bougeront, et les conseils aussi.</li>
       <li>Les candidats pas encore déclarés ou déjà retirés. La liste officielle ne sera connue qu'en mars 2027.</li>
     </ul>
-    <p>L'outil indique ce qui est le plus efficace <em>selon vos réponses</em>. Il ne dit pas qui devrait gagner.</p>
+    <p>L'outil indique ce qui est le plus efficace <em>selon vos réponses</em>. Il ne dit pas qui devrait gagner.</p></div>
   </details>
   <p class="small muted">Vos réponses restent sur votre appareil, rien n'est envoyé. Elles sont dans l'adresse de cette page : gardez-la pour les retrouver.</p>
-  </section>
+  </details>
 </main>
 <footer>
   Projet personnel, indépendant de tout parti. <a href="methode.html">Méthode, données, code, mentions légales</a>.
