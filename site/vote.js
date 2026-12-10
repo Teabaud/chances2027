@@ -206,7 +206,7 @@ function message() {
       : "il vaut mieux ne pas voter pour mon candidat préféré.");
 }
 
-const ASK = "Le test dure moins d'1 minute !";
+const ASK = "Fais le test en moins d'1 minute !";
 const shareText = (m) => nb(`${m} ${ASK}`);
 
 // A phone shares through its own menu: people know it, and it shows their apps and recent conversations (texts and
