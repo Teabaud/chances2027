@@ -366,7 +366,7 @@ async function renderResult() {
 // wins each of the two duels (the second step only when both duels were polled).
 function whyText(ch) {
   const E = nameOfIdx(ch.entered), L = nameOfIdx(ch.left);
-  const first = `<p>Avec ce choix, ${E} irait au second tour à la place ${elide("de", L)}, ` +
+  const first = `<p>Avec ce choix, ${E} irait au second tour à la place ${elide("de", L)} ` +
     `environ ${pct(Math.max(0.01, ch.swapShare), -1)} fois sur 100.`;
   const ids = sc().candidates.map((c) => c.id);
   // P(a wins a vs b) as published on the home page; null when that duel was never polled
@@ -377,8 +377,10 @@ function whyText(ch) {
   const S = ch.stayed === null ? null : nameOfIdx(ch.stayed);
   const pE = S && wins(ch.stayed, ch.entered), pL = S && wins(ch.stayed, ch.left);
   if (pE === null || pL === null || !S) return first + "</p>";
-  return first + ` Le second tour opposerait alors ${S} à ${E} plutôt qu'à ${L}. ` +
-    `D'après les sondages, ${S} gagnerait ${pct(pE, -1)} fois sur 100 contre ${E}, et ${pct(pL, -1)} fois sur 100 contre ${L}.</p>`;
+  const [a, b] = [pct(pE, -1), pct(pL, -1)];
+  const more = a === b ? "autant de" : pE > pL ? "plus de" : "moins de";
+  return first + ` D'après les sondages, ${S} a ${more} chances de gagner contre ${E} que contre ${L}` +
+    ` (${a} fois sur 100 au lieu de ${b}).</p>`;
 }
 
 function wire(box) {
