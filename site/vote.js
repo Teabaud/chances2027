@@ -277,20 +277,6 @@ async function shareResult(e) {
   e.target.textContent = (await copy(`${text} ${url}`)) ? "Message copié" : "Copiez le message ci-dessous";
 }
 
-async function shareTool(e) {
-  const day = new Date(summary.r1_date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
-  const text = `${nb(`Présidentielle : le ${day}, ton vote peut-il changer l'élection ? ${ASK}`)} ${toolUrl()}`;
-  if (navigator.share) {
-    try { await navigator.share({ text }); } catch { /* share sheet closed */ }
-    return;
-  }
-  const done = await copy(text);
-  e.target.textContent = done ? "Message copié" : "Message à copier";
-  const actions = e.target.closest(".actions");
-  const shown = actions.nextElementSibling?.matches(".copied") ? actions.nextElementSibling : actions.insertAdjacentElement("afterend", el(`<p class="small muted copied"></p>`));
-  shown.textContent = done ? `Copié : ${text}` : text;
-}
-
 // ---------- the result ----------
 
 const BLACKOUT = `<p class="box warn">L'outil est suspendu la veille et le jour du vote, comme le prévoit la loi n° 77-808. ` +
@@ -317,7 +303,6 @@ async function renderResult() {
   const planned = current !== ABSTAIN && groups[current] === SUPPORT ? current : null;
   const hasRefused = groups.includes(UNACCEPTABLE);
   const again = `<button type="button" class="btn quiet" data-go="current">Modifier mes réponses</button>`;
-  const toolShare = `<button type="button" class="btn" data-act="tool">Partager le test</button>`;
   tool.dataset.step = "result";
 
   const allRefused = groups.every((g) => g === UNACCEPTABLE);
@@ -371,7 +356,7 @@ async function renderResult() {
     (note ? `<p class="note">${note}</p>` : "") + lines + `<p class="small muted">Sondages du ${frDate(summary.asof)}.${early}</p></div>`) +
     `<div class="share panel"><button type="button" class="btn primary" data-act="result">Partager mon résultat</button>` +
     `<div class="preview"><img id="share-img" alt="Image jointe au message" width="96" height="96"><p id="share-text" class="small"></p></div>` +
-    `<div class="actions">${toolShare}${again}</div></div>`;
+    `<div class="actions">${again}</div></div>`;
 
   const ch = !kept && decisiveChange(data, current, o, delta);
   const why = ch ? `<p>Pourquoi : avec ce choix, le second tour changerait environ ${Math.max(1, Math.round(100 * ch.share))} fois sur 100. ` +
@@ -386,7 +371,6 @@ async function renderResult() {
 function wire(box) {
   for (const b of box.querySelectorAll("[data-go]")) b.onclick = () => back(b.dataset.go);
   box.querySelector("[data-act=result]")?.addEventListener("click", shareResult);
-  box.querySelector("[data-act=tool]")?.addEventListener("click", shareTool);
 }
 
 // Another list of candidates is another test: the answers are wiped and it starts again at question 1, in place of
