@@ -1,7 +1,7 @@
 // Shared helpers: data loading, wording of probabilities, scenario choice, tiny SVG helpers.
 
 // « de » / « que » before a name: « d'Édouard Philippe », « qu'Éric Zemmour »
-export const elide = (word, name) => (/^[aeiouyàâéèêîôû]/i.test(name) ? `${word.slice(0, -1)}'${name}` : `${word} ${name}`);
+export const elide = (word, name) => (/^[aeiouàâéèêîôû]/i.test(name) ? `${word.slice(0, -1)}'${name}` : `${word} ${name}`);
 
 // "scen", not "scenario": values saved under the old key were ids, so a saved reference choice froze on the field
 // of the day; dropping them sends everyone back to the reference once.
