@@ -207,74 +207,36 @@ function message() {
 const ASK = "Fais le test, en moins d'une minute :";
 const shareText = (m) => nb(`${m} ${ASK}`);
 
-// The picture for messaging apps, drawn on the device, in the light palette whatever the screen's theme (it is a
-// picture of paper). ponytail: canvas text wrapped word by word; three lines above the slip at most in practice.
-async function resultImage(m) {
-  await document.fonts.load('700 40px "Atkinson Next"');
-  const c = document.createElement("canvas");
-  c.width = c.height = 1080;
-  const g = c.getContext("2d");
-  g.fillStyle = "#e4e8ec"; g.fillRect(0, 0, 1080, 1080);
-  g.textBaseline = "top";
-  const write = (text, y, size, { weight = 400, color = "#1c1f24", center = false, max = 900 } = {}) => {
-    g.font = `${weight} ${size}px "Atkinson Next"`; g.fillStyle = color; g.textAlign = center ? "center" : "left";
-    const x = center ? 540 : 90;
-    let line = "";
-    for (const w of text.split(" ")) {
-      const t = line ? `${line} ${w}` : w;
-      if (line && g.measureText(t).width > max) { g.fillText(line, x, y); y += size * 1.3; line = w; } else line = t;
-    }
-    g.fillText(line, x, y);
-    return y + size * 1.3;
-  };
-  let y = write("Présidentielle 2027, premier tour", 80, 46, { weight: 700 });
-  y += 8;
-  y = write(nb(m), y, 36, { color: "#3a4049" });
-  // the slip, 148 × 105
-  const w = 560, h = 397, x = 260;
-  y += 24;
-  g.fillStyle = "rgba(20,30,40,.18)"; g.fillRect(x, y + 6, w, h);
-  g.fillStyle = "#ffffff"; g.fillRect(x, y, w, h);
-  const mid = y + h / 2;
-  write("?", mid - 140 * 0.62, 140, { weight: 700, color: "#8a919b", center: true });
-  y += h + 30;
-  write(nb(`Sondages du ${frDate(summary.asof)}. Ils évolueront d'ici le vote.`), y, 28, { color: "#4a515b" });
-  write(nb(`Et toi ? ${ASK}`), 920, 36);
-  write(toolUrl().replace(/^https?:\/\//, ""), 972, 36, { weight: 700 });
-  return new Promise((ok) => c.toBlob(ok, "image/png"));
+// A phone shares through its own menu: people know it, and it shows their apps and recent conversations. A computer
+// gets named destinations, one click each: its share menu, where there is one, reaches neither WhatsApp Web nor X.
+// ponytail: « phone » = a share menu and a touch screen; a touch laptop counts as a phone, which is fine.
+const PHONE = !!navigator.share && matchMedia("(pointer: coarse)").matches;
+
+// Plain links, so no network's script loads and nothing is sent before the visitor clicks. The picture is the link's
+// own preview (og.png), which the apps show under the message.
+function sharePanel() {
+  const text = shareText(message()), url = toolUrl(), e = encodeURIComponent;
+  const msg = `<p class="small preview">${text} ${url}</p>`;
+  if (PHONE) return `<button type="button" class="btn primary" data-act="share">Partager le test</button>${msg}`;
+  const web = (href, label) => `<a class="btn" href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+  return `<p class="share-title">Partager le test</p>${msg}<div class="share-links">` +
+    web(`https://wa.me/?text=${e(`${text} ${url}`)}`, "WhatsApp") +
+    web(`https://www.facebook.com/sharer/sharer.php?u=${e(url)}`, "Facebook") +
+    web(`https://twitter.com/intent/tweet?text=${e(text)}&url=${e(url)}`, "X") +
+    `<button type="button" class="btn" data-act="copy">Copier le message</button></div>`;
 }
 
-let previewUrl = null, previewSeq = 0;
-
-// The preview: exactly the message and the picture that « Partager » sends.
-async function preview() {
-  const seq = ++previewSeq; // a slower, older picture must not replace a newer one
-  const m = message();
-  document.getElementById("share-text").textContent = `${shareText(m)} ${toolUrl()}`;
-  const blob = await resultImage(m).catch(() => null);
-  const img = document.getElementById("share-img");
-  if (!img || !blob || seq !== previewSeq) return;
-  if (previewUrl) URL.revokeObjectURL(previewUrl);
-  img.src = previewUrl = URL.createObjectURL(blob);
+async function share() {
+  try { await navigator.share({ text: shareText(message()), url: toolUrl() }); } catch { /* menu closed */ }
 }
 
-// Without a share sheet (most computers), the message goes to the clipboard. The clipboard can refuse (permissions,
-// old browsers): the button then says so, and the message stays on screen to copy by hand. Never a silent click.
-const copy = (text) => navigator.clipboard?.writeText(text).then(() => true, () => false) ?? Promise.resolve(false);
-
-async function shareResult(e) {
-  const m = message();
-  const text = shareText(m);
-  const url = toolUrl();
-  if (navigator.share) {
-    const blob = await resultImage(m).catch(() => null);
-    const file = blob && new File([blob], "presidentielle-2027.png", { type: "image/png" });
-    const withFile = file && navigator.canShare?.({ files: [file] });
-    try { await navigator.share(withFile ? { text: `${text} ${url}`, files: [file] } : { text, url }); } catch { /* share sheet closed */ }
-    return;
-  }
-  // the preview under the button already shows the message
-  e.target.textContent = (await copy(`${text} ${url}`)) ? "Message copié" : "Copiez le message ci-dessous";
+// The clipboard can refuse (permissions, old browsers): the button says so for a moment, and the message stays on
+// screen to copy by hand. Either way the label comes back, so the button always says what it does.
+async function copyMessage(e) {
+  const b = e.currentTarget;
+  const done = await navigator.clipboard?.writeText(`${shareText(message())} ${toolUrl()}`).then(() => true, () => false);
+  b.textContent = done ? "Copié" : "Copiez le message ci-dessus";
+  setTimeout(() => { b.textContent = "Copier le message"; }, 2000);
 }
 
 // ---------- the result ----------
@@ -354,9 +316,7 @@ async function renderResult() {
 
   tool.innerHTML = nb(`<div class="reveal"><h1 tabindex="-1">${head}</h1>${slip}${instead}` +
     (note ? `<p class="note">${note}</p>` : "") + lines + `<p class="small muted">Sondages du ${frDate(summary.asof)}.${early}</p></div>`) +
-    `<div class="share panel"><button type="button" class="btn primary" data-act="result">Partager le test</button>` +
-    `<div class="preview"><img id="share-img" alt="Image jointe au message" width="96" height="96"><p id="share-text" class="small"></p></div>` +
-    `<div class="actions">${again}</div></div>`;
+    `<div class="share panel">${sharePanel()}<div class="actions">${again}</div></div>`;
 
   const ch = !kept && decisiveChange(data, current, o, delta);
   const why = ch ? `<p>Pourquoi : avec ce choix, le second tour changerait environ ${Math.max(1, Math.round(100 * ch.share))} fois sur 100. ` +
@@ -364,13 +324,13 @@ async function renderResult() {
   document.getElementById("detail-body").innerHTML = nb(refusedLine() + why + table(res, current, planned, hasRefused));
   detail.hidden = false;
   wire(tool);
-  preview();
   focusHeading();
 }
 
 function wire(box) {
   for (const b of box.querySelectorAll("[data-go]")) b.onclick = () => back(b.dataset.go);
-  box.querySelector("[data-act=result]")?.addEventListener("click", shareResult);
+  box.querySelector("[data-act=share]")?.addEventListener("click", share);
+  box.querySelector("[data-act=copy]")?.addEventListener("click", copyMessage);
 }
 
 // Another list of candidates is another test: the answers are wiped and it starts again at question 1, in place of
