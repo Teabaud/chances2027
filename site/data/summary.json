@@ -10,10 +10,10 @@
   "expressed_r2": 0.63
  },
  "freshness": {
-  "last_poll_end": "2026-12-03",
+  "last_poll_end": "2026-12-09",
   "by_source": {
    "mieuxvoter": "2026-11-30",
-   "sondax": "2026-12-03"
+   "sondax": "2026-12-09"
   }
  },
  "params": {
@@ -96,185 +96,185 @@
    "n_pollsters": 7,
    "delta_polls": null,
    "base": null,
-   "d_eff": 141.34706660098368,
+   "d_eff": 136.75968404648214,
    "candidates": [
     {
      "id": "le-pen",
      "name": "Marine Le Pen",
-     "poll_avg": 32.80822296906527,
+     "poll_avg": 32.517102129891256,
      "share_q": {
-      "0.05": 18.72197034345215,
-      "0.1": 21.841415167179235,
-      "0.5": 30.402220693238803,
-      "0.9": 38.9931072616575,
-      "0.95": 41.71764200984331
+      "0.05": 18.72021649241139,
+      "0.1": 21.77945572147447,
+      "0.5": 30.212172211985134,
+      "0.9": 38.74077502149317,
+      "0.95": 41.44919103295524
      },
-     "p_qualify": 0.9642,
-     "p_win": 0.7883,
-     "p_win_if_qualified": 0.8175689690935491
+     "p_qualify": 0.9607,
+     "p_win": 0.7483,
+     "p_win_if_qualified": 0.778911210575622
     },
     {
      "id": "melenchon",
      "name": "Jean-Luc Mélenchon",
-     "poll_avg": 18.528926957959175,
+     "poll_avg": 18.804098205080066,
      "share_q": {
-      "0.05": 9.190687390323337,
-      "0.1": 10.979212006092595,
-      "0.5": 17.27444932491486,
-      "0.9": 24.71934529726144,
-      "0.95": 27.486646275220473
+      "0.05": 9.482754070481873,
+      "0.1": 11.280466435441658,
+      "0.5": 17.58516720201076,
+      "0.9": 25.01111328877319,
+      "0.95": 27.75523643195662
      },
-     "p_qualify": 0.6295,
-     "p_win": 0.0279,
-     "p_win_if_qualified": 0.044320889594916604
+     "p_qualify": 0.5976,
+     "p_win": 0.0281,
+     "p_win_if_qualified": 0.04702141900937082
     },
     {
      "id": "lisnard",
      "name": "David Lisnard",
-     "poll_avg": 13.697726771291489,
+     "poll_avg": 15.054935999453521,
      "share_q": {
-      "0.05": 6.135471780835847,
-      "0.1": 7.463128973673936,
-      "0.5": 12.598822574563046,
-      "0.9": 19.562879919039517,
-      "0.95": 22.284040143482837
+      "0.05": 7.060628059830291,
+      "0.1": 8.489499330749716,
+      "0.5": 13.899672941857977,
+      "0.9": 21.003748099554617,
+      "0.95": 23.807391661609095
      },
-     "p_qualify": 0.2115,
-     "p_win": 0.1309,
-     "p_win_if_qualified": 0.6189125295508274
+     "p_qualify": 0.2583,
+     "p_win": 0.1694,
+     "p_win_if_qualified": 0.6558265582655827
     },
     {
      "id": "glucksmann",
      "name": "Raphaël Glucksmann",
-     "poll_avg": 10.032030338898373,
+     "poll_avg": 10.945610627438297,
      "share_q": {
-      "0.05": 4.010618463395552,
-      "0.1": 5.062130114684448,
-      "0.5": 9.263067061068094,
-      "0.9": 15.551507790692796,
-      "0.95": 18.167673525347944
+      "0.05": 4.591618226568556,
+      "0.1": 5.717661426781939,
+      "0.5": 10.143384412436642,
+      "0.9": 16.537086149312255,
+      "0.95": 19.22512926413053
      },
-     "p_qualify": 0.0814,
-     "p_win": 0.0241,
-     "p_win_if_qualified": 0.29606879606879605
+     "p_qualify": 0.0919,
+     "p_win": 0.0303,
+     "p_win_if_qualified": 0.32970620239390647
     },
     {
      "id": "philippe",
      "name": "Édouard Philippe",
-     "poll_avg": 7.850845324788111,
+     "poll_avg": 7.442005704823685,
      "share_q": {
-      "0.05": 2.8605213088894104,
-      "0.1": 3.7209228257545526,
-      "0.5": 7.269008715382652,
-      "0.9": 12.983178482177168,
-      "0.95": 15.609607962659194
+      "0.05": 2.6960602961343083,
+      "0.1": 3.509264356884982,
+      "0.5": 6.920311959888401,
+      "0.9": 12.46240916844103,
+      "0.95": 15.090376378528369
      },
-     "p_qualify": 0.0457,
-     "p_win": 0.0162,
-     "p_win_if_qualified": 0.3544857768052516
-    },
-    {
-     "id": "retailleau",
-     "name": "Bruno Retailleau",
-     "poll_avg": 3.969958080032886,
-     "share_q": {
-      "0.05": 1.065954663089888,
-      "0.1": 1.4908802576747477,
-      "0.5": 3.6571538913304718,
-      "0.9": 8.274454719158918,
-      "0.95": 10.805858206926615
-     },
-     "p_qualify": 0.0177,
-     "p_win": 0.0038,
-     "p_win_if_qualified": 0.21468926553672316
-    },
-    {
-     "id": "attal",
-     "name": "Gabriel Attal",
-     "poll_avg": 3.8477479994547292,
-     "share_q": {
-      "0.05": 0.9905107935657835,
-      "0.1": 1.3994038325821425,
-      "0.5": 3.6014221378880786,
-      "0.9": 8.258932171558229,
-      "0.95": 10.858994162280215
-     },
-     "p_qualify": 0.0177,
-     "p_win": 0.0057,
-     "p_win_if_qualified": 0.3220338983050848
+     "p_qualify": 0.0368,
+     "p_win": 0.0126,
+     "p_win_if_qualified": 0.3423913043478261
     },
     {
      "id": "zemmour",
      "name": "Éric Zemmour",
-     "poll_avg": 3.2362779549498195,
+     "poll_avg": 3.3693080522740115,
      "share_q": {
-      "0.05": 0.814158657395694,
-      "0.1": 1.142729796573542,
-      "0.5": 3.00961371826355,
-      "0.9": 7.351444269634157,
-      "0.95": 9.836182869402679
+      "0.05": 0.8393830791481474,
+      "0.1": 1.198800495727844,
+      "0.5": 3.1018246041333573,
+      "0.9": 7.492839865158461,
+      "0.95": 9.954409664147434
      },
-     "p_qualify": 0.0158,
+     "p_qualify": 0.0139,
      "p_win": null,
      "p_win_if_qualified": null
     },
     {
+     "id": "retailleau",
+     "name": "Bruno Retailleau",
+     "poll_avg": 3.3101221227409705,
+     "share_q": {
+      "0.05": 0.7944663295976411,
+      "0.1": 1.147238765091385,
+      "0.5": 3.1074248544424186,
+      "0.9": 7.555890147017398,
+      "0.95": 10.12333063988346
+     },
+     "p_qualify": 0.0153,
+     "p_win": 0.0037,
+     "p_win_if_qualified": 0.24183006535947715
+    },
+    {
+     "id": "attal",
+     "name": "Gabriel Attal",
+     "poll_avg": 3.239461235105883,
+     "share_q": {
+      "0.05": 0.8292327602367403,
+      "0.1": 1.1574608329624556,
+      "0.5": 3.02142813802471,
+      "0.9": 7.324187486452143,
+      "0.95": 9.789879377793067
+     },
+     "p_qualify": 0.0147,
+     "p_win": 0.0046,
+     "p_win_if_qualified": 0.3129251700680272
+    },
+    {
      "id": "tondelier",
      "name": "Marine Tondelier",
-     "poll_avg": 1.848947639059998,
+     "poll_avg": 1.6600869003861438,
      "share_q": {
-      "0.05": 0.42070607562583195,
-      "0.1": 0.6163539000570541,
-      "0.5": 1.7216997999779764,
-      "0.9": 4.474715651903339,
-      "0.95": 6.110469144035704
+      "0.05": 0.3827514219073776,
+      "0.1": 0.5596924347386085,
+      "0.5": 1.5496212130546516,
+      "0.9": 4.010406793836479,
+      "0.95": 5.468505361153881
      },
-     "p_qualify": 0.0049,
+     "p_qualify": 0.004,
      "p_win": null,
      "p_win_if_qualified": null
     },
     {
      "id": "roussel",
      "name": "Fabien Roussel",
-     "poll_avg": 1.7471314603691264,
+     "poll_avg": 1.5806974562491012,
      "share_q": {
-      "0.05": 0.4008204428435062,
-      "0.1": 0.5736159646515528,
-      "0.5": 1.6064357296828022,
-      "0.9": 4.1112475425796955,
-      "0.95": 5.729676808679137
+      "0.05": 0.36904171856142604,
+      "0.1": 0.5257549457549886,
+      "0.5": 1.4600116850758527,
+      "0.9": 3.7052022363685433,
+      "0.95": 5.1743247993343395
      },
-     "p_qualify": 0.005,
+     "p_qualify": 0.0035,
      "p_win": null,
      "p_win_if_qualified": null
     },
     {
      "id": "dupont-aignan",
      "name": "Nicolas Dupont-Aignan",
-     "poll_avg": 1.7393907228272343,
+     "poll_avg": 1.38281450327754,
      "share_q": {
-      "0.05": 0.39134797796738297,
-      "0.1": 0.5632776637034608,
-      "0.5": 1.5938693289925274,
-      "0.9": 4.1925396955614005,
-      "0.95": 5.815248465393717
+      "0.05": 0.31628350065477046,
+      "0.1": 0.45290504261625114,
+      "0.5": 1.2694664246114615,
+      "0.9": 3.340427182525109,
+      "0.95": 4.624873891221271
      },
-     "p_qualify": 0.0057,
+     "p_qualify": 0.0025,
      "p_win": null,
      "p_win_if_qualified": null
     },
     {
      "id": "arthaud",
      "name": "Nathalie Arthaud",
-     "poll_avg": 0.692793781303798,
+     "poll_avg": 0.6937570632795408,
      "share_q": {
-      "0.05": 0.1568068849806009,
-      "0.1": 0.22719305923495628,
-      "0.5": 0.6405748898719937,
-      "0.9": 1.6598586404364832,
-      "0.95": 2.3045022923287464
+      "0.05": 0.15999666187765962,
+      "0.1": 0.23083522702876744,
+      "0.5": 0.6441482809075383,
+      "0.9": 1.6532933089579678,
+      "0.95": 2.2992941944811007
      },
-     "p_qualify": 0.0009,
+     "p_qualify": 0.0008,
      "p_win": null,
      "p_win_if_qualified": null
     }
@@ -283,71 +283,71 @@
     {
      "a": "le-pen",
      "b": "melenchon",
-     "p": 0.6064,
-     "p_a_wins": 0.9607519788918206,
+     "p": 0.5712,
+     "p_a_wins": 0.9572829131652661,
      "polled": true
     },
     {
      "a": "le-pen",
      "b": "lisnard",
-     "p": 0.1966,
-     "p_a_wins": 0.40386571719226855,
+     "p": 0.24,
+     "p_a_wins": 0.3641666666666667,
      "polled": true
     },
     {
      "a": "le-pen",
      "b": "glucksmann",
-     "p": 0.0726,
-     "p_a_wins": 0.7548209366391184,
+     "p": 0.0815,
+     "p_a_wins": 0.7141104294478527,
      "polled": true
     },
     {
      "a": "le-pen",
      "b": "philippe",
-     "p": 0.0389,
-     "p_a_wins": 0.6966580976863753,
+     "p": 0.0305,
+     "p_a_wins": 0.7213114754098361,
      "polled": true
+    },
+    {
+     "a": "melenchon",
+     "b": "lisnard",
+     "p": 0.0121,
+     "p_a_wins": 0.049586776859504134,
+     "polled": false
     },
     {
      "a": "le-pen",
      "b": "retailleau",
-     "p": 0.0144,
-     "p_a_wins": 0.8819444444444444,
-     "polled": true
-    },
-    {
-     "a": "le-pen",
-     "b": "attal",
-     "p": 0.0137,
-     "p_a_wins": 0.8029197080291971,
+     "p": 0.0111,
+     "p_a_wins": 0.9009009009009009,
      "polled": true
     },
     {
      "a": "le-pen",
      "b": "zemmour",
-     "p": 0.0117,
+     "p": 0.0104,
      "p_a_wins": null,
-     "polled": false
-    },
-    {
-     "a": "melenchon",
-     "b": "lisnard",
-     "p": 0.0095,
-     "p_a_wins": 0.042105263157894736,
-     "polled": false
-    },
-    {
-     "a": "melenchon",
-     "b": "glucksmann",
-     "p": 0.0048,
-     "p_a_wins": 0.08333333333333333,
      "polled": false
     },
     {
      "a": "le-pen",
-     "b": "dupont-aignan",
-     "p": 0.0036,
-     "p_a_wins": null,
+     "b": "attal",
+     "p": 0.0103,
+     "p_a_wins": 0.8252427184466019,
+     "polled": true
+    },
+    {
+     "a": "melenchon",
+     "b": "glucksmann",
+     "p": 0.0054,
+     "p_a_wins": 0.09259259259259259,
+     "polled": false
+    },
+    {
+     "a": "lisnard",
+     "b": "glucksmann",
+     "p": 0.0027,
+     "p_a_wins": 0.8518518518518519,
      "polled": false
     }
    ],
@@ -355,48 +355,32 @@
     {
      "a": "le-pen",
      "b": "melenchon",
-     "p_a": 0.961,
-     "share_a": 0.6476047960001323,
+     "p_a": 0.9598,
+     "share_a": 0.6454292072216679,
      "polled": true,
      "unpolled": false
     },
     {
      "a": "le-pen",
      "b": "lisnard",
-     "p_a": 0.4079,
-     "share_a": 0.4836067722180637,
+     "p_a": 0.3659,
+     "share_a": 0.4761683897318204,
      "polled": true,
      "unpolled": false
     },
     {
      "a": "le-pen",
      "b": "glucksmann",
-     "p_a": 0.7287,
-     "share_a": 0.5437150840801409,
+     "p_a": 0.6889,
+     "share_a": 0.5351609304769531,
      "polled": true,
      "unpolled": false
     },
     {
      "a": "le-pen",
      "b": "philippe",
-     "p_a": 0.6941,
-     "share_a": 0.5352406966868899,
-     "polled": true,
-     "unpolled": false
-    },
-    {
-     "a": "le-pen",
-     "b": "retailleau",
-     "p_a": 0.8633,
-     "share_a": 0.5848027749223896,
-     "polled": true,
-     "unpolled": false
-    },
-    {
-     "a": "le-pen",
-     "b": "attal",
-     "p_a": 0.8063,
-     "share_a": 0.5626167687078456,
+     "p_a": 0.7027,
+     "share_a": 0.5368740196545996,
      "polled": true,
      "unpolled": false
     },
@@ -407,6 +391,22 @@
      "share_a": null,
      "polled": false,
      "unpolled": true
+    },
+    {
+     "a": "le-pen",
+     "b": "retailleau",
+     "p_a": 0.8715,
+     "share_a": 0.5861257151839372,
+     "polled": true,
+     "unpolled": false
+    },
+    {
+     "a": "le-pen",
+     "b": "attal",
+     "p_a": 0.7962,
+     "share_a": 0.5602138832617529,
+     "polled": true,
+     "unpolled": false
     },
     {
      "a": "le-pen",
@@ -443,16 +443,16 @@
     {
      "a": "melenchon",
      "b": "lisnard",
-     "p_a": 0.0314,
-     "share_a": 0.33753808640120997,
+     "p_a": 0.028,
+     "share_a": 0.33184264292077603,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "melenchon",
      "b": "glucksmann",
-     "p_a": 0.1064,
-     "share_a": 0.3942629772438778,
+     "p_a": 0.0931,
+     "share_a": 0.3870982445788207,
      "polled": false,
      "unpolled": false
     },
@@ -460,24 +460,8 @@
      "a": "melenchon",
      "b": "philippe",
      "p_a": 0.0692,
-     "share_a": 0.3915791020996307,
+     "share_a": 0.39178199905453726,
      "polled": true,
-     "unpolled": false
-    },
-    {
-     "a": "melenchon",
-     "b": "retailleau",
-     "p_a": 0.2038,
-     "share_a": 0.4370650252436282,
-     "polled": false,
-     "unpolled": false
-    },
-    {
-     "a": "melenchon",
-     "b": "attal",
-     "p_a": 0.1421,
-     "share_a": 0.4127376180515521,
-     "polled": false,
      "unpolled": false
     },
     {
@@ -487,6 +471,22 @@
      "share_a": null,
      "polled": false,
      "unpolled": true
+    },
+    {
+     "a": "melenchon",
+     "b": "retailleau",
+     "p_a": 0.216,
+     "share_a": 0.43723446382039843,
+     "polled": false,
+     "unpolled": false
+    },
+    {
+     "a": "melenchon",
+     "b": "attal",
+     "p_a": 0.1399,
+     "share_a": 0.4133366852025758,
+     "polled": false,
+     "unpolled": false
     },
     {
      "a": "melenchon",
@@ -523,32 +523,16 @@
     {
      "a": "lisnard",
      "b": "glucksmann",
-     "p_a": 0.7768,
-     "share_a": 0.5617495635633295,
+     "p_a": 0.7725,
+     "share_a": 0.5606028553355401,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "lisnard",
      "b": "philippe",
-     "p_a": 0.758,
-     "share_a": 0.5551352916219392,
-     "polled": false,
-     "unpolled": false
-    },
-    {
-     "a": "lisnard",
-     "b": "retailleau",
-     "p_a": 0.8944,
-     "share_a": 0.6031745042974084,
-     "polled": false,
-     "unpolled": false
-    },
-    {
-     "a": "lisnard",
-     "b": "attal",
-     "p_a": 0.8378,
-     "share_a": 0.5784709391955855,
+     "p_a": 0.7858,
+     "share_a": 0.5627812573756199,
      "polled": false,
      "unpolled": false
     },
@@ -559,6 +543,22 @@
      "share_a": null,
      "polled": false,
      "unpolled": true
+    },
+    {
+     "a": "lisnard",
+     "b": "retailleau",
+     "p_a": 0.9071,
+     "share_a": 0.6088161330658668,
+     "polled": false,
+     "unpolled": false
+    },
+    {
+     "a": "lisnard",
+     "b": "attal",
+     "p_a": 0.8619,
+     "share_a": 0.5873311916778864,
+     "polled": false,
+     "unpolled": false
     },
     {
      "a": "lisnard",
@@ -595,34 +595,34 @@
     {
      "a": "glucksmann",
      "b": "philippe",
-     "p_a": 0.4728,
-     "share_a": 0.49442000655736906,
+     "p_a": 0.5175,
+     "share_a": 0.5033258214258871,
      "polled": false,
      "unpolled": false
+    },
+    {
+     "a": "glucksmann",
+     "b": "zemmour",
+     "p_a": null,
+     "share_a": null,
+     "polled": false,
+     "unpolled": true
     },
     {
      "a": "glucksmann",
      "b": "retailleau",
-     "p_a": 0.7012,
-     "share_a": 0.5407507666393101,
+     "p_a": 0.737,
+     "share_a": 0.549452121004417,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "glucksmann",
      "b": "attal",
-     "p_a": 0.5841,
-     "share_a": 0.5170152741658431,
+     "p_a": 0.6348,
+     "share_a": 0.5256844455033087,
      "polled": false,
      "unpolled": false
-    },
-    {
-     "a": "glucksmann",
-     "b": "zemmour",
-     "p_a": null,
-     "share_a": null,
-     "polled": false,
-     "unpolled": true
     },
     {
      "a": "glucksmann",
@@ -651,6 +651,14 @@
     {
      "a": "glucksmann",
      "b": "arthaud",
+     "p_a": null,
+     "share_a": null,
+     "polled": false,
+     "unpolled": true
+    },
+    {
+     "a": "philippe",
+     "b": "zemmour",
      "p_a": null,
      "share_a": null,
      "polled": false,
@@ -659,26 +667,18 @@
     {
      "a": "philippe",
      "b": "retailleau",
-     "p_a": 0.7252,
-     "share_a": 0.5467343939845775,
+     "p_a": 0.7182,
+     "share_a": 0.5472676153338623,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "philippe",
      "b": "attal",
-     "p_a": 0.6098,
-     "share_a": 0.5236524861533212,
+     "p_a": 0.6215,
+     "share_a": 0.523599257203514,
      "polled": false,
      "unpolled": false
-    },
-    {
-     "a": "philippe",
-     "b": "zemmour",
-     "p_a": null,
-     "share_a": null,
-     "polled": false,
-     "unpolled": true
     },
     {
      "a": "philippe",
@@ -706,6 +706,54 @@
     },
     {
      "a": "philippe",
+     "b": "arthaud",
+     "p_a": null,
+     "share_a": null,
+     "polled": false,
+     "unpolled": true
+    },
+    {
+     "a": "zemmour",
+     "b": "retailleau",
+     "p_a": null,
+     "share_a": null,
+     "polled": false,
+     "unpolled": true
+    },
+    {
+     "a": "zemmour",
+     "b": "attal",
+     "p_a": null,
+     "share_a": null,
+     "polled": false,
+     "unpolled": true
+    },
+    {
+     "a": "zemmour",
+     "b": "tondelier",
+     "p_a": null,
+     "share_a": null,
+     "polled": false,
+     "unpolled": true
+    },
+    {
+     "a": "zemmour",
+     "b": "roussel",
+     "p_a": null,
+     "share_a": null,
+     "polled": false,
+     "unpolled": true
+    },
+    {
+     "a": "zemmour",
+     "b": "dupont-aignan",
+     "p_a": null,
+     "share_a": null,
+     "polled": false,
+     "unpolled": true
+    },
+    {
+     "a": "zemmour",
      "b": "arthaud",
      "p_a": null,
      "share_a": null,
@@ -715,21 +763,13 @@
     {
      "a": "retailleau",
      "b": "attal",
-     "p_a": 0.3847,
-     "share_a": 0.4760279345141559,
+     "p_a": 0.3759,
+     "share_a": 0.47601267308983636,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "retailleau",
-     "b": "zemmour",
-     "p_a": null,
-     "share_a": null,
-     "polled": false,
-     "unpolled": true
-    },
-    {
-     "a": "retailleau",
      "b": "tondelier",
      "p_a": null,
      "share_a": null,
@@ -762,14 +802,6 @@
     },
     {
      "a": "attal",
-     "b": "zemmour",
-     "p_a": null,
-     "share_a": null,
-     "polled": false,
-     "unpolled": true
-    },
-    {
-     "a": "attal",
      "b": "tondelier",
      "p_a": null,
      "share_a": null,
@@ -794,38 +826,6 @@
     },
     {
      "a": "attal",
-     "b": "arthaud",
-     "p_a": null,
-     "share_a": null,
-     "polled": false,
-     "unpolled": true
-    },
-    {
-     "a": "zemmour",
-     "b": "tondelier",
-     "p_a": null,
-     "share_a": null,
-     "polled": false,
-     "unpolled": true
-    },
-    {
-     "a": "zemmour",
-     "b": "roussel",
-     "p_a": null,
-     "share_a": null,
-     "polled": false,
-     "unpolled": true
-    },
-    {
-     "a": "zemmour",
-     "b": "dupont-aignan",
-     "p_a": null,
-     "share_a": null,
-     "polled": false,
-     "unpolled": true
-    },
-    {
-     "a": "zemmour",
      "b": "arthaud",
      "p_a": null,
      "share_a": null,
@@ -1169,170 +1169,170 @@
    "n_pollsters": 6,
    "delta_polls": null,
    "base": null,
-   "d_eff": 146.60420557842968,
+   "d_eff": 140.39810040918192,
    "candidates": [
     {
      "id": "le-pen",
      "name": "Marine Le Pen",
-     "poll_avg": 33.56359972781878,
+     "poll_avg": 33.96604188953217,
      "share_q": {
-      "0.05": 19.440012529459754,
-      "0.1": 22.677932333313734,
-      "0.5": 31.513604555662024,
-      "0.9": 40.26691133559274,
-      "0.95": 43.20212327027733
+      "0.05": 20.030420726326494,
+      "0.1": 23.2271061779857,
+      "0.5": 32.01013779481169,
+      "0.9": 40.70825581848776,
+      "0.95": 43.645954961882005
      },
-     "p_qualify": 0.9679,
-     "p_win": 0.7938,
-     "p_win_if_qualified": 0.8201260460791404
+     "p_qualify": 0.9696,
+     "p_win": 0.7516,
+     "p_win_if_qualified": 0.7751650165016502
     },
     {
      "id": "melenchon",
      "name": "Jean-Luc Mélenchon",
-     "poll_avg": 18.913571642838605,
+     "poll_avg": 18.58649303642744,
      "share_q": {
-      "0.05": 9.419061913324525,
-      "0.1": 11.440547218056787,
-      "0.5": 17.68485989073648,
-      "0.9": 25.370402146745096,
-      "0.95": 27.985552637376347
+      "0.05": 9.346524877146853,
+      "0.1": 11.329665013740025,
+      "0.5": 17.431987534205813,
+      "0.9": 25.005347476412986,
+      "0.95": 27.5742323120791
      },
-     "p_qualify": 0.6185,
-     "p_win": 0.0231,
-     "p_win_if_qualified": 0.037348423605497165
+     "p_qualify": 0.5775,
+     "p_win": 0.0223,
+     "p_win_if_qualified": 0.038614718614718616
     },
     {
      "id": "lisnard",
      "name": "David Lisnard",
-     "poll_avg": 13.505807757682852,
+     "poll_avg": 14.575097918667613,
      "share_q": {
-      "0.05": 6.114267249574454,
-      "0.1": 7.4362088770288075,
-      "0.5": 12.651316463489096,
-      "0.9": 19.631593935477166,
-      "0.95": 22.545048636855434
+      "0.05": 6.8510544392430965,
+      "0.1": 8.274147332579188,
+      "0.5": 13.698250454911099,
+      "0.9": 20.78870132072989,
+      "0.95": 23.645704077462902
      },
-     "p_qualify": 0.1926,
-     "p_win": 0.1182,
-     "p_win_if_qualified": 0.6137071651090343
+     "p_qualify": 0.2462,
+     "p_win": 0.1621,
+     "p_win_if_qualified": 0.6584077985377741
     },
     {
      "id": "glucksmann",
      "name": "Raphaël Glucksmann",
-     "poll_avg": 10.899960841103823,
+     "poll_avg": 11.285466275888167,
      "share_q": {
-      "0.05": 4.534591941318203,
-      "0.1": 5.658425553308726,
-      "0.5": 10.182305305042076,
-      "0.9": 16.59190554914063,
-      "0.95": 19.395379325809508
+      "0.05": 4.8273176070980455,
+      "0.1": 5.9982669347769,
+      "0.5": 10.584022314123468,
+      "0.9": 16.969928920720424,
+      "0.95": 19.7451061680504
      },
-     "p_qualify": 0.0955,
-     "p_win": 0.0309,
-     "p_win_if_qualified": 0.32356020942408376
+     "p_qualify": 0.1006,
+     "p_win": 0.0364,
+     "p_win_if_qualified": 0.36182902584493043
     },
     {
      "id": "philippe",
      "name": "Édouard Philippe",
-     "poll_avg": 10.096399588130772,
+     "poll_avg": 9.705009683758375,
      "share_q": {
-      "0.05": 4.158396391512976,
-      "0.1": 5.1880236921093035,
-      "0.5": 9.450041194410405,
-      "0.9": 15.801102302186019,
-      "0.95": 18.40374422013283
+      "0.05": 3.9998511095768454,
+      "0.1": 4.999625911644079,
+      "0.5": 9.117227542015574,
+      "0.9": 15.339024182212244,
+      "0.95": 17.906870436719217
      },
-     "p_qualify": 0.0791,
-     "p_win": 0.027,
-     "p_win_if_qualified": 0.3413400758533502
+     "p_qualify": 0.0673,
+     "p_win": 0.0222,
+     "p_win_if_qualified": 0.3298662704309064
     },
     {
      "id": "retailleau",
      "name": "Bruno Retailleau",
-     "poll_avg": 3.896123038461258,
+     "poll_avg": 3.5976111370535633,
      "share_q": {
-      "0.05": 1.056735569078153,
-      "0.1": 1.4717946836732598,
-      "0.5": 3.661139125475482,
-      "0.9": 8.424936997039666,
-      "0.95": 11.14562656251312
+      "0.05": 0.9516900248224405,
+      "0.1": 1.338954940650914,
+      "0.5": 3.393439209668081,
+      "0.9": 7.988819416278243,
+      "0.95": 10.675466755275732
      },
-     "p_qualify": 0.0167,
-     "p_win": 0.0036,
-     "p_win_if_qualified": 0.2155688622754491
+     "p_qualify": 0.0142,
+     "p_win": 0.003,
+     "p_win_if_qualified": 0.2112676056338028
     },
     {
      "id": "zemmour",
      "name": "Éric Zemmour",
-     "poll_avg": 3.598613768638223,
+     "poll_avg": 3.4521636389496293,
      "share_q": {
-      "0.05": 0.9324801051367491,
-      "0.1": 1.3038331430899184,
-      "0.5": 3.391716867135303,
-      "0.9": 8.0405869022157,
-      "0.95": 10.729617224850486
+      "0.05": 0.8900825865686799,
+      "0.1": 1.2491022238788936,
+      "0.5": 3.265091064592668,
+      "0.9": 7.808008810553349,
+      "0.95": 10.408889888383953
      },
-     "p_qualify": 0.0164,
+     "p_qualify": 0.015,
      "p_win": null,
      "p_win_if_qualified": null
     },
     {
      "id": "roussel",
      "name": "Fabien Roussel",
-     "poll_avg": 1.6455821693601964,
+     "poll_avg": 1.3914645221789228,
      "share_q": {
-      "0.05": 0.3788542606929469,
-      "0.1": 0.5537710019285753,
-      "0.5": 1.5291326116661654,
-      "0.9": 4.050042704543479,
-      "0.95": 5.637843449403386
+      "0.05": 0.3264327076230424,
+      "0.1": 0.4748423642749847,
+      "0.5": 1.2967231376247104,
+      "0.9": 3.412044833768794,
+      "0.95": 4.733587112042628
      },
-     "p_qualify": 0.0037,
-     "p_win": null,
-     "p_win_if_qualified": null
-    },
-    {
-     "id": "tondelier",
-     "name": "Marine Tondelier",
-     "poll_avg": 1.6204583949384832,
-     "share_q": {
-      "0.05": 0.3587459394245117,
-      "0.1": 0.5292422672075441,
-      "0.5": 1.518838364370024,
-      "0.9": 3.9929021522923684,
-      "0.95": 5.3676885345509415
-     },
-     "p_qualify": 0.0041,
+     "p_qualify": 0.0022,
      "p_win": null,
      "p_win_if_qualified": null
     },
     {
      "id": "dupont-aignan",
      "name": "Nicolas Dupont-Aignan",
-     "poll_avg": 1.5486591416432511,
+     "poll_avg": 1.331503797436598,
      "share_q": {
-      "0.05": 0.3523153603748398,
-      "0.1": 0.5252500877974124,
-      "0.5": 1.456677422064827,
-      "0.9": 3.8742808722868456,
-      "0.95": 5.508526064787059
+      "0.05": 0.3005891892115219,
+      "0.1": 0.44139537937773615,
+      "0.5": 1.2525957972752524,
+      "0.9": 3.2684981087554,
+      "0.95": 4.398104093744216
      },
-     "p_qualify": 0.0039,
+     "p_qualify": 0.0029,
+     "p_win": null,
+     "p_win_if_qualified": null
+    },
+    {
+     "id": "tondelier",
+     "name": "Marine Tondelier",
+     "poll_avg": 1.3216461621607847,
+     "share_q": {
+      "0.05": 0.30618769681992425,
+      "0.1": 0.4548626019386912,
+      "0.5": 1.2473099308553952,
+      "0.9": 3.288179155087488,
+      "0.95": 4.673582890895784
+     },
+     "p_qualify": 0.0026,
      "p_win": null,
      "p_win_if_qualified": null
     },
     {
      "id": "arthaud",
      "name": "Nathalie Arthaud",
-     "poll_avg": 0.7112239293837518,
+     "poll_avg": 0.787501937946737,
      "share_q": {
-      "0.05": 0.1568738779756229,
-      "0.1": 0.227829660346572,
-      "0.5": 0.6696548725868091,
-      "0.9": 1.758297278147227,
-      "0.95": 2.4575803733073704
+      "0.05": 0.1780973488109737,
+      "0.1": 0.25718674062494606,
+      "0.5": 0.7445094730363482,
+      "0.9": 1.9252157378699248,
+      "0.95": 2.6829900058263365
      },
-     "p_qualify": 0.0016,
+     "p_qualify": 0.0019,
      "p_win": null,
      "p_win_if_qualified": null
     }
@@ -1341,71 +1341,71 @@
     {
      "a": "le-pen",
      "b": "melenchon",
-     "p": 0.5981,
-     "p_a_wins": 0.9655575990637018,
+     "p": 0.5585,
+     "p_a_wins": 0.9638316920322292,
      "polled": true
     },
     {
      "a": "le-pen",
      "b": "lisnard",
-     "p": 0.1782,
-     "p_a_wins": 0.4079685746352413,
+     "p": 0.2306,
+     "p_a_wins": 0.3564614050303556,
      "polled": true
     },
     {
      "a": "le-pen",
      "b": "glucksmann",
-     "p": 0.086,
-     "p_a_wins": 0.7209302325581395,
+     "p": 0.0914,
+     "p_a_wins": 0.675054704595186,
      "polled": true
     },
     {
      "a": "le-pen",
      "b": "philippe",
-     "p": 0.0707,
-     "p_a_wins": 0.7015558698727016,
-     "polled": true
-    },
-    {
-     "a": "le-pen",
-     "b": "retailleau",
-     "p": 0.0134,
-     "p_a_wins": 0.8582089552238806,
+     "p": 0.0602,
+     "p_a_wins": 0.7109634551495017,
      "polled": true
     },
     {
      "a": "le-pen",
      "b": "zemmour",
-     "p": 0.0127,
+     "p": 0.0115,
      "p_a_wins": null,
      "polled": false
     },
     {
+     "a": "le-pen",
+     "b": "retailleau",
+     "p": 0.0112,
+     "p_a_wins": 0.8571428571428571,
+     "polled": true
+    },
+    {
      "a": "melenchon",
      "b": "lisnard",
-     "p": 0.0083,
-     "p_a_wins": 0.03614457831325301,
+     "p": 0.0088,
+     "p_a_wins": 0.03409090909090909,
      "polled": false
     },
     {
      "a": "melenchon",
      "b": "glucksmann",
-     "p": 0.0052,
-     "p_a_wins": 0.1346153846153846,
+     "p": 0.0049,
+     "p_a_wins": 0.14285714285714285,
      "polled": false
     },
     {
      "a": "melenchon",
      "b": "philippe",
-     "p": 0.0037,
-     "p_a_wins": 0.16216216216216217,
+     "p": 0.0027,
+     "p_a_wins": 0.07407407407407407,
      "polled": true
     },
     {
-     "a": "le-pen",
-     "b": "tondelier",
-     "p": 0.003,
-     "p_a_wins": null,
+     "a": "lisnard",
+     "b": "glucksmann",
+     "p": 0.0021,
+     "p_a_wins": 0.5714285714285714,
      "polled": false
     }
    ],
@@ -1413,40 +1413,40 @@
     {
      "a": "le-pen",
      "b": "melenchon",
-     "p_a": 0.9662,
-     "share_a": 0.650458695428189,
+     "p_a": 0.9651,
+     "share_a": 0.6482934498284914,
      "polled": true,
      "unpolled": false
     },
     {
      "a": "le-pen",
      "b": "lisnard",
-     "p_a": 0.3983,
-     "share_a": 0.4826326502996054,
+     "p_a": 0.3583,
+     "share_a": 0.4752158841733376,
      "polled": true,
      "unpolled": false
     },
     {
      "a": "le-pen",
      "b": "glucksmann",
-     "p_a": 0.7338,
-     "share_a": 0.5457591469917324,
+     "p_a": 0.6956,
+     "share_a": 0.537219074195161,
      "polled": true,
      "unpolled": false
     },
     {
      "a": "le-pen",
      "b": "philippe",
-     "p_a": 0.6816,
-     "share_a": 0.5344921216817773,
+     "p_a": 0.6895,
+     "share_a": 0.5361165705875244,
      "polled": true,
      "unpolled": false
     },
     {
      "a": "le-pen",
      "b": "retailleau",
-     "p_a": 0.8776,
-     "share_a": 0.5862031596663775,
+     "p_a": 0.8778,
+     "share_a": 0.5861904093731023,
      "polled": true,
      "unpolled": false
     },
@@ -1468,7 +1468,7 @@
     },
     {
      "a": "le-pen",
-     "b": "tondelier",
+     "b": "dupont-aignan",
      "p_a": null,
      "share_a": null,
      "polled": false,
@@ -1476,7 +1476,7 @@
     },
     {
      "a": "le-pen",
-     "b": "dupont-aignan",
+     "b": "tondelier",
      "p_a": null,
      "share_a": null,
      "polled": false,
@@ -1493,16 +1493,16 @@
     {
      "a": "melenchon",
      "b": "lisnard",
-     "p_a": 0.0301,
-     "share_a": 0.3364128096954332,
+     "p_a": 0.0264,
+     "share_a": 0.3307501275460748,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "melenchon",
      "b": "glucksmann",
-     "p_a": 0.1046,
-     "share_a": 0.39502509468348335,
+     "p_a": 0.0895,
+     "share_a": 0.38782917543871337,
      "polled": false,
      "unpolled": false
     },
@@ -1510,15 +1510,15 @@
      "a": "melenchon",
      "b": "philippe",
      "p_a": 0.0645,
-     "share_a": 0.388236302682694,
+     "share_a": 0.3884447064717516,
      "polled": true,
      "unpolled": false
     },
     {
      "a": "melenchon",
      "b": "retailleau",
-     "p_a": 0.2076,
-     "share_a": 0.4363584091010112,
+     "p_a": 0.2099,
+     "share_a": 0.4374148262754534,
      "polled": false,
      "unpolled": false
     },
@@ -1540,7 +1540,7 @@
     },
     {
      "a": "melenchon",
-     "b": "tondelier",
+     "b": "dupont-aignan",
      "p_a": null,
      "share_a": null,
      "polled": false,
@@ -1548,7 +1548,7 @@
     },
     {
      "a": "melenchon",
-     "b": "dupont-aignan",
+     "b": "tondelier",
      "p_a": null,
      "share_a": null,
      "polled": false,
@@ -1565,24 +1565,24 @@
     {
      "a": "lisnard",
      "b": "glucksmann",
-     "p_a": 0.7824,
-     "share_a": 0.5622811870310943,
+     "p_a": 0.7788,
+     "share_a": 0.5611375709408182,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "lisnard",
      "b": "philippe",
-     "p_a": 0.7534,
-     "share_a": 0.5543444970085722,
+     "p_a": 0.7836,
+     "share_a": 0.5619824055101137,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "lisnard",
      "b": "retailleau",
-     "p_a": 0.8947,
-     "share_a": 0.6042728226758334,
+     "p_a": 0.9092,
+     "share_a": 0.6114064002130619,
      "polled": false,
      "unpolled": false
     },
@@ -1604,7 +1604,7 @@
     },
     {
      "a": "lisnard",
-     "b": "tondelier",
+     "b": "dupont-aignan",
      "p_a": null,
      "share_a": null,
      "polled": false,
@@ -1612,7 +1612,7 @@
     },
     {
      "a": "lisnard",
-     "b": "dupont-aignan",
+     "b": "tondelier",
      "p_a": null,
      "share_a": null,
      "polled": false,
@@ -1629,16 +1629,16 @@
     {
      "a": "glucksmann",
      "b": "philippe",
-     "p_a": 0.4596,
-     "share_a": 0.49152984154972873,
+     "p_a": 0.5029,
+     "share_a": 0.5004460295488191,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "glucksmann",
      "b": "retailleau",
-     "p_a": 0.7121,
-     "share_a": 0.5431253445760452,
+     "p_a": 0.7469,
+     "share_a": 0.5516143901236583,
      "polled": false,
      "unpolled": false
     },
@@ -1660,7 +1660,7 @@
     },
     {
      "a": "glucksmann",
-     "b": "tondelier",
+     "b": "dupont-aignan",
      "p_a": null,
      "share_a": null,
      "polled": false,
@@ -1668,7 +1668,7 @@
     },
     {
      "a": "glucksmann",
-     "b": "dupont-aignan",
+     "b": "tondelier",
      "p_a": null,
      "share_a": null,
      "polled": false,
@@ -1685,8 +1685,8 @@
     {
      "a": "philippe",
      "b": "retailleau",
-     "p_a": 0.7396,
-     "share_a": 0.5503326224297335,
+     "p_a": 0.7388,
+     "share_a": 0.5500325761583911,
      "polled": false,
      "unpolled": false
     },
@@ -1708,7 +1708,7 @@
     },
     {
      "a": "philippe",
-     "b": "tondelier",
+     "b": "dupont-aignan",
      "p_a": null,
      "share_a": null,
      "polled": false,
@@ -1716,7 +1716,7 @@
     },
     {
      "a": "philippe",
-     "b": "dupont-aignan",
+     "b": "tondelier",
      "p_a": null,
      "share_a": null,
      "polled": false,
@@ -1748,7 +1748,7 @@
     },
     {
      "a": "retailleau",
-     "b": "tondelier",
+     "b": "dupont-aignan",
      "p_a": null,
      "share_a": null,
      "polled": false,
@@ -1756,7 +1756,7 @@
     },
     {
      "a": "retailleau",
-     "b": "dupont-aignan",
+     "b": "tondelier",
      "p_a": null,
      "share_a": null,
      "polled": false,
@@ -1780,7 +1780,7 @@
     },
     {
      "a": "zemmour",
-     "b": "tondelier",
+     "b": "dupont-aignan",
      "p_a": null,
      "share_a": null,
      "polled": false,
@@ -1788,7 +1788,7 @@
     },
     {
      "a": "zemmour",
-     "b": "dupont-aignan",
+     "b": "tondelier",
      "p_a": null,
      "share_a": null,
      "polled": false,
@@ -1804,6 +1804,14 @@
     },
     {
      "a": "roussel",
+     "b": "dupont-aignan",
+     "p_a": null,
+     "share_a": null,
+     "polled": false,
+     "unpolled": true
+    },
+    {
+     "a": "roussel",
      "b": "tondelier",
      "p_a": null,
      "share_a": null,
@@ -1812,30 +1820,6 @@
     },
     {
      "a": "roussel",
-     "b": "dupont-aignan",
-     "p_a": null,
-     "share_a": null,
-     "polled": false,
-     "unpolled": true
-    },
-    {
-     "a": "roussel",
-     "b": "arthaud",
-     "p_a": null,
-     "share_a": null,
-     "polled": false,
-     "unpolled": true
-    },
-    {
-     "a": "tondelier",
-     "b": "dupont-aignan",
-     "p_a": null,
-     "share_a": null,
-     "polled": false,
-     "unpolled": true
-    },
-    {
-     "a": "tondelier",
      "b": "arthaud",
      "p_a": null,
      "share_a": null,
@@ -1844,6 +1828,22 @@
     },
     {
      "a": "dupont-aignan",
+     "b": "tondelier",
+     "p_a": null,
+     "share_a": null,
+     "polled": false,
+     "unpolled": true
+    },
+    {
+     "a": "dupont-aignan",
+     "b": "arthaud",
+     "p_a": null,
+     "share_a": null,
+     "polled": false,
+     "unpolled": true
+    },
+    {
+     "a": "tondelier",
      "b": "arthaud",
      "p_a": null,
      "share_a": null,
@@ -2109,8 +2109,8 @@
       "0.95": 43.84573511230155
      },
      "p_qualify": 0.9683,
-     "p_win": 0.7912,
-     "p_win_if_qualified": 0.8171021377672208
+     "p_win": 0.7789,
+     "p_win_if_qualified": 0.8043994629763503
     },
     {
      "id": "melenchon",
@@ -2124,8 +2124,8 @@
       "0.95": 27.283551548556023
      },
      "p_qualify": 0.6007,
-     "p_win": 0.0231,
-     "p_win_if_qualified": 0.03845513567504578
+     "p_win": 0.0237,
+     "p_win_if_qualified": 0.03945397036790411
     },
     {
      "id": "lisnard",
@@ -2139,8 +2139,8 @@
       "0.95": 22.00509534322155
      },
      "p_qualify": 0.1982,
-     "p_win": 0.1246,
-     "p_win_if_qualified": 0.6286579212916247
+     "p_win": 0.1322,
+     "p_win_if_qualified": 0.667003027245207
     },
     {
      "id": "glucksmann",
@@ -2154,8 +2154,8 @@
       "0.95": 20.407239891838117
      },
      "p_qualify": 0.1324,
-     "p_win": 0.0398,
-     "p_win_if_qualified": 0.3006042296072508
+     "p_win": 0.0442,
+     "p_win_if_qualified": 0.33383685800604235
     },
     {
      "id": "attal",
@@ -2169,8 +2169,8 @@
       "0.95": 15.517512017998868
      },
      "p_qualify": 0.0412,
-     "p_win": 0.012,
-     "p_win_if_qualified": 0.2912621359223301
+     "p_win": 0.0119,
+     "p_win_if_qualified": 0.2888349514563107
     },
     {
      "id": "retailleau",
@@ -2184,8 +2184,8 @@
       "0.95": 13.536825891796154
      },
      "p_qualify": 0.0276,
-     "p_win": 0.0057,
-     "p_win_if_qualified": 0.20652173913043478
+     "p_win": 0.0055,
+     "p_win_if_qualified": 0.19927536231884058
     },
     {
      "id": "zemmour",
@@ -2268,21 +2268,21 @@
      "a": "le-pen",
      "b": "melenchon",
      "p": 0.5804,
-     "p_a_wins": 0.9669193659545141,
+     "p_a_wins": 0.9658855961405927,
      "polled": true
     },
     {
      "a": "le-pen",
      "b": "lisnard",
      "p": 0.1858,
-     "p_a_wins": 0.38805166846071043,
+     "p_a_wins": 0.34768568353067814,
      "polled": true
     },
     {
      "a": "le-pen",
      "b": "glucksmann",
      "p": 0.1212,
-     "p_a_wins": 0.7351485148514851,
+     "p_a_wins": 0.7004950495049505,
      "polled": true
     },
     {
@@ -2310,7 +2310,7 @@
      "a": "melenchon",
      "b": "lisnard",
      "p": 0.0066,
-     "p_a_wins": 0.030303030303030304,
+     "p_a_wins": 0.015151515151515152,
      "polled": false
     },
     {
@@ -2339,40 +2339,40 @@
     {
      "a": "le-pen",
      "b": "melenchon",
-     "p_a": 0.9642,
-     "share_a": 0.6508642886537912,
+     "p_a": 0.9631,
+     "share_a": 0.64867713969021,
      "polled": true,
      "unpolled": false
     },
     {
      "a": "le-pen",
      "b": "lisnard",
-     "p_a": 0.3979,
-     "share_a": 0.48247971027282555,
+     "p_a": 0.3569,
+     "share_a": 0.47504457166360076,
      "polled": true,
      "unpolled": false
     },
     {
      "a": "le-pen",
      "b": "glucksmann",
-     "p_a": 0.7373,
-     "share_a": 0.5468996955386708,
+     "p_a": 0.6991,
+     "share_a": 0.5383436473212816,
      "polled": true,
      "unpolled": false
     },
     {
      "a": "le-pen",
      "b": "attal",
-     "p_a": 0.798,
-     "share_a": 0.5632098034929807,
+     "p_a": 0.7985,
+     "share_a": 0.5632265909393932,
      "polled": true,
      "unpolled": false
     },
     {
      "a": "le-pen",
      "b": "retailleau",
-     "p_a": 0.8724,
-     "share_a": 0.5870785321485956,
+     "p_a": 0.8729,
+     "share_a": 0.5870759752193635,
      "polled": true,
      "unpolled": false
     },
@@ -2419,32 +2419,32 @@
     {
      "a": "melenchon",
      "b": "lisnard",
-     "p_a": 0.0312,
-     "share_a": 0.3366993832296513,
+     "p_a": 0.0284,
+     "share_a": 0.33106565790250314,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "melenchon",
      "b": "glucksmann",
-     "p_a": 0.1042,
-     "share_a": 0.39369690822733716,
+     "p_a": 0.0903,
+     "share_a": 0.3865430641312091,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "melenchon",
      "b": "attal",
-     "p_a": 0.1373,
-     "share_a": 0.4104419009432827,
+     "p_a": 0.1395,
+     "share_a": 0.41148608330850234,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "melenchon",
      "b": "retailleau",
-     "p_a": 0.2089,
-     "share_a": 0.4352760915320057,
+     "p_a": 0.212,
+     "share_a": 0.43633975521899754,
      "polled": false,
      "unpolled": false
     },
@@ -2491,24 +2491,24 @@
     {
      "a": "lisnard",
      "b": "glucksmann",
-     "p_a": 0.7733,
-     "share_a": 0.5612689185068233,
+     "p_a": 0.769,
+     "share_a": 0.5601385693559265,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "lisnard",
      "b": "attal",
-     "p_a": 0.8306,
-     "share_a": 0.5787603307710704,
+     "p_a": 0.8513,
+     "share_a": 0.5859951153048019,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "lisnard",
      "b": "retailleau",
-     "p_a": 0.8926,
-     "share_a": 0.602750777756087,
+     "p_a": 0.9064,
+     "share_a": 0.6098638116056394,
      "polled": false,
      "unpolled": false
     },
@@ -2555,16 +2555,16 @@
     {
      "a": "glucksmann",
      "b": "attal",
-     "p_a": 0.5851,
-     "share_a": 0.5166163525253816,
+     "p_a": 0.6255,
+     "share_a": 0.5252105706730736,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "glucksmann",
      "b": "retailleau",
-     "p_a": 0.7059,
-     "share_a": 0.5424068253238121,
+     "p_a": 0.7419,
+     "share_a": 0.5509323783715867,
      "polled": false,
      "unpolled": false
     },
@@ -2611,8 +2611,8 @@
     {
      "a": "attal",
      "b": "retailleau",
-     "p_a": 0.6231,
-     "share_a": 0.5244138782785048,
+     "p_a": 0.6232,
+     "share_a": 0.5243992745541357,
      "polled": false,
      "unpolled": false
     },
@@ -3025,183 +3025,183 @@
    "n_pollsters": null,
    "delta_polls": 24,
    "base": "lu-f9b8d98c",
-   "d_eff": 141.34706660098368,
+   "d_eff": 136.75968404648214,
    "candidates": [
     {
      "id": "bardella",
      "name": "Jordan Bardella",
-     "poll_avg": 33.74121148076038,
+     "poll_avg": 33.430116321698286,
      "share_q": {
-      "0.05": 19.241611053355307,
-      "0.1": 22.265056653304143,
-      "0.5": 31.33545014851371,
-      "0.9": 39.85274943937064,
-      "0.95": 42.54746486528605
+      "0.05": 19.24127157111775,
+      "0.1": 22.22267162139569,
+      "0.5": 31.128498423748308,
+      "0.9": 39.61486598568481,
+      "0.95": 42.30821423715569
      },
-     "p_qualify": 0.968,
-     "p_win": 0.8286,
-     "p_win_if_qualified": 0.8559917355371901
+     "p_qualify": 0.9657,
+     "p_win": 0.7926,
+     "p_win_if_qualified": 0.8207517862690276
     },
     {
      "id": "melenchon",
      "name": "Jean-Luc Mélenchon",
-     "poll_avg": 18.536167229582915,
+     "poll_avg": 18.804867116593257,
      "share_q": {
-      "0.05": 9.149945233132115,
-      "0.1": 11.01641445647601,
-      "0.5": 17.1449555722693,
-      "0.9": 24.846935007113153,
-      "0.95": 27.491821430849818
+      "0.05": 9.426291114248913,
+      "0.1": 11.317599781441787,
+      "0.5": 17.458313405554428,
+      "0.9": 25.136072894185936,
+      "0.95": 27.783245060101237
      },
-     "p_qualify": 0.6294,
-     "p_win": 0.0173,
-     "p_win_if_qualified": 0.027486495074674294
+     "p_qualify": 0.5955,
+     "p_win": 0.0169,
+     "p_win_if_qualified": 0.028379513014273716
     },
     {
      "id": "lisnard",
      "name": "David Lisnard",
-     "poll_avg": 13.633402622554675,
+     "poll_avg": 14.97899802947876,
      "share_q": {
-      "0.05": 6.060568875884095,
-      "0.1": 7.4659949139969655,
-      "0.5": 12.604838405392849,
-      "0.9": 19.375228353411405,
-      "0.95": 22.123830623274188
+      "0.05": 6.932763784787759,
+      "0.1": 8.488359271189266,
+      "0.5": 13.900578171477216,
+      "0.9": 20.8056424055829,
+      "0.95": 23.60322268747891
      },
-     "p_qualify": 0.2142,
-     "p_win": 0.1107,
-     "p_win_if_qualified": 0.5168067226890757
+     "p_qualify": 0.2583,
+     "p_win": 0.1441,
+     "p_win_if_qualified": 0.5578784359272165
     },
     {
      "id": "glucksmann",
      "name": "Raphaël Glucksmann",
-     "poll_avg": 9.894240955876002,
+     "poll_avg": 10.791497862955856,
      "share_q": {
-      "0.05": 3.9752128423957145,
-      "0.1": 5.016316447817241,
-      "0.5": 9.16417574180007,
-      "0.9": 15.355514307932024,
-      "0.95": 18.022656785372586
+      "0.05": 4.526676680375536,
+      "0.1": 5.643163807851219,
+      "0.5": 10.027130348793559,
+      "0.9": 16.374379407355587,
+      "0.95": 19.032834046568027
      },
-     "p_qualify": 0.0788,
-     "p_win": 0.0204,
-     "p_win_if_qualified": 0.2588832487309645
+     "p_qualify": 0.0911,
+     "p_win": 0.0279,
+     "p_win_if_qualified": 0.30625686059275525
     },
     {
      "id": "philippe",
      "name": "Édouard Philippe",
-     "poll_avg": 7.6050296190331945,
+     "poll_avg": 7.206469882197176,
      "share_q": {
-      "0.05": 2.8130058726055363,
-      "0.1": 3.6209111580160256,
-      "0.5": 7.113209555964827,
-      "0.9": 12.911352868996213,
-      "0.95": 15.471696111688304
+      "0.05": 2.6474318096876286,
+      "0.1": 3.416312935811093,
+      "0.5": 6.762330486926883,
+      "0.9": 12.448193843125448,
+      "0.95": 14.935796776945212
      },
-     "p_qualify": 0.0461,
-     "p_win": 0.014,
-     "p_win_if_qualified": 0.3036876355748373
+     "p_qualify": 0.0359,
+     "p_win": 0.0104,
+     "p_win_if_qualified": 0.2896935933147632
     },
     {
      "id": "attal",
      "name": "Gabriel Attal",
-     "poll_avg": 3.839771038866216,
+     "poll_avg": 3.2316147637592008,
      "share_q": {
-      "0.05": 1.0038455499547199,
-      "0.1": 1.423697677192658,
-      "0.5": 3.557382933605531,
-      "0.9": 8.159017189510207,
-      "0.95": 10.794563049973489
+      "0.05": 0.7855061656532886,
+      "0.1": 1.1324580009390264,
+      "0.5": 3.007544991379048,
+      "0.9": 7.351484952913119,
+      "0.95": 9.954369764437844
      },
-     "p_qualify": 0.0166,
-     "p_win": 0.0038,
-     "p_win_if_qualified": 0.2289156626506024
-    },
-    {
-     "id": "retailleau",
-     "name": "Bruno Retailleau",
-     "poll_avg": 3.7763620787643064,
-     "share_q": {
-      "0.05": 0.9779896582809131,
-      "0.1": 1.39490481998313,
-      "0.5": 3.502266470178715,
-      "0.9": 8.044966511381443,
-      "0.95": 10.476653704567793
-     },
-     "p_qualify": 0.017,
-     "p_win": 0.0026,
-     "p_win_if_qualified": 0.15294117647058822
+     "p_qualify": 0.0142,
+     "p_win": 0.0034,
+     "p_win_if_qualified": 0.23943661971830985
     },
     {
      "id": "zemmour",
      "name": "Éric Zemmour",
-     "poll_avg": 3.059885621908224,
+     "poll_avg": 3.1845508393227155,
      "share_q": {
-      "0.05": 0.6973406750932181,
-      "0.1": 1.0288034619895208,
-      "0.5": 2.848851512213692,
-      "0.9": 7.104978633520717,
-      "0.95": 9.448824318102961
+      "0.05": 0.7623942299194355,
+      "0.1": 1.1104544932901512,
+      "0.5": 2.9639349735684677,
+      "0.9": 7.24217265154705,
+      "0.95": 9.622615188309537
      },
-     "p_qualify": 0.0136,
+     "p_qualify": 0.0144,
      "p_win": null,
      "p_win_if_qualified": null
+    },
+    {
+     "id": "retailleau",
+     "name": "Bruno Retailleau",
+     "poll_avg": 3.147601998510856,
+     "share_q": {
+      "0.05": 0.7406543845030767,
+      "0.1": 1.0880013626041785,
+      "0.5": 2.9418890351484537,
+      "0.9": 7.178281960009617,
+      "0.95": 9.508666864127301
+     },
+     "p_qualify": 0.0128,
+     "p_win": 0.0027,
+     "p_win_if_qualified": 0.2109375
     },
     {
      "id": "tondelier",
      "name": "Marine Tondelier",
-     "poll_avg": 1.87497288014158,
+     "poll_avg": 1.68286504296417,
      "share_q": {
-      "0.05": 0.41435742215898397,
-      "0.1": 0.6262028760021309,
-      "0.5": 1.7485061054919828,
-      "0.9": 4.52478373122048,
-      "0.95": 6.157986376502022
-     },
-     "p_qualify": 0.0064,
-     "p_win": null,
-     "p_win_if_qualified": null
-    },
-    {
-     "id": "roussel",
-     "name": "Fabien Roussel",
-     "poll_avg": 1.7625924860467606,
-     "share_q": {
-      "0.05": 0.3945060550609122,
-      "0.1": 0.5781424017966911,
-      "0.5": 1.6376257615585144,
-      "0.9": 4.225744174174758,
-      "0.95": 5.707886455110076
-     },
-     "p_qualify": 0.0043,
-     "p_win": null,
-     "p_win_if_qualified": null
-    },
-    {
-     "id": "dupont-aignan",
-     "name": "Nicolas Dupont-Aignan",
-     "poll_avg": 1.6064534235765127,
-     "share_q": {
-      "0.05": 0.36208621180330597,
-      "0.1": 0.5269931336818983,
-      "0.5": 1.481179435347342,
-      "0.9": 3.9659710850024803,
-      "0.95": 5.321565366522287
+      "0.05": 0.3786659738520104,
+      "0.1": 0.5689043380683818,
+      "0.5": 1.5732339235446333,
+      "0.9": 4.049682002445839,
+      "0.95": 5.528740157566172
      },
      "p_qualify": 0.0048,
      "p_win": null,
      "p_win_if_qualified": null
     },
     {
+     "id": "roussel",
+     "name": "Fabien Roussel",
+     "poll_avg": 1.5941279387898104,
+     "share_q": {
+      "0.05": 0.3626168160397185,
+      "0.1": 0.5296548335719171,
+      "0.5": 1.4839198686494033,
+      "0.9": 3.8138119924333975,
+      "0.95": 5.1370679545760485
+     },
+     "p_qualify": 0.0033,
+     "p_win": null,
+     "p_win_if_qualified": null
+    },
+    {
+     "id": "dupont-aignan",
+     "name": "Nicolas Dupont-Aignan",
+     "poll_avg": 1.2766827884740695,
+     "share_q": {
+      "0.05": 0.29164188338033903,
+      "0.1": 0.42258406901111295,
+      "0.5": 1.1806253650192242,
+      "0.9": 3.1483786928151445,
+      "0.95": 4.23229355691745
+     },
+     "p_qualify": 0.0032,
+     "p_win": null,
+     "p_win_if_qualified": null
+    },
+    {
      "id": "arthaud",
      "name": "Nathalie Arthaud",
-     "poll_avg": 0.6699105628892602,
+     "poll_avg": 0.6706074152558414,
      "share_q": {
-      "0.05": 0.14747238270156532,
-      "0.1": 0.2186619157765956,
-      "0.5": 0.6078199258750404,
-      "0.9": 1.5950784582291266,
-      "0.95": 2.2036912416730696
+      "0.05": 0.1500960053242796,
+      "0.1": 0.22160100736491745,
+      "0.5": 0.6112263031386422,
+      "0.9": 1.5894980242692782,
+      "0.95": 2.1923188404351985
      },
      "p_qualify": 0.0008,
      "p_win": null,
@@ -3212,71 +3212,71 @@
     {
      "a": "bardella",
      "b": "melenchon",
-     "p": 0.6099,
-     "p_a_wins": 0.9760616494507296,
+     "p": 0.574,
+     "p_a_wins": 0.9749128919860627,
      "polled": false
     },
     {
      "a": "bardella",
      "b": "lisnard",
-     "p": 0.2013,
-     "p_a_wins": 0.5076999503229012,
+     "p": 0.2427,
+     "p_a_wins": 0.46559538524927896,
      "polled": false
     },
     {
      "a": "bardella",
      "b": "glucksmann",
-     "p": 0.0696,
-     "p_a_wins": 0.7945402298850575,
+     "p": 0.0802,
+     "p_a_wins": 0.7468827930174564,
      "polled": false
     },
     {
      "a": "bardella",
      "b": "philippe",
-     "p": 0.0395,
-     "p_a_wins": 0.7721518987341772,
-     "polled": false
-    },
-    {
-     "a": "bardella",
-     "b": "retailleau",
-     "p": 0.0131,
-     "p_a_wins": 0.9694656488549618,
-     "polled": false
-    },
-    {
-     "a": "bardella",
-     "b": "attal",
-     "p": 0.0124,
-     "p_a_wins": 0.8951612903225806,
+     "p": 0.0299,
+     "p_a_wins": 0.7892976588628763,
      "polled": false
     },
     {
      "a": "bardella",
      "b": "zemmour",
-     "p": 0.0105,
+     "p": 0.0107,
      "p_a_wins": null,
+     "polled": false
+    },
+    {
+     "a": "bardella",
+     "b": "attal",
+     "p": 0.0102,
+     "p_a_wins": 0.8921568627450981,
+     "polled": false
+    },
+    {
+     "a": "bardella",
+     "b": "retailleau",
+     "p": 0.0098,
+     "p_a_wins": 0.8979591836734694,
      "polled": false
     },
     {
      "a": "melenchon",
      "b": "lisnard",
-     "p": 0.0073,
-     "p_a_wins": 0.0410958904109589,
-     "polled": false
-    },
-    {
-     "a": "bardella",
-     "b": "tondelier",
-     "p": 0.0049,
-     "p_a_wins": null,
+     "p": 0.0089,
+     "p_a_wins": 0.02247191011235955,
      "polled": false
     },
     {
      "a": "melenchon",
      "b": "glucksmann",
-     "p": 0.0039,
-     "p_a_wins": 0.10256410256410256,
+     "p": 0.0051,
+     "p_a_wins": 0.0784313725490196,
+     "polled": false
+    },
+    {
+     "a": "bardella",
+     "b": "tondelier",
+     "p": 0.0036,
+     "p_a_wins": null,
      "polled": false
     }
    ],
@@ -3284,48 +3284,40 @@
     {
      "a": "bardella",
      "b": "melenchon",
-     "p_a": 0.9748,
-     "share_a": 0.6640096576646685,
+     "p_a": 0.9739,
+     "share_a": 0.6618702087485835,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "bardella",
      "b": "lisnard",
-     "p_a": 0.5057,
-     "share_a": 0.5009446117131906,
+     "p_a": 0.4596,
+     "share_a": 0.4934968398009875,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "bardella",
      "b": "glucksmann",
-     "p_a": 0.8023,
-     "share_a": 0.5614859501759895,
+     "p_a": 0.7699,
+     "share_a": 0.5529911699470207,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "bardella",
      "b": "philippe",
-     "p_a": 0.7614,
-     "share_a": 0.5536956034667379,
+     "p_a": 0.7675,
+     "share_a": 0.5552789168196735,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "bardella",
      "b": "attal",
-     "p_a": 0.8576,
-     "share_a": 0.5801802452325864,
-     "polled": false,
-     "unpolled": false
-    },
-    {
-     "a": "bardella",
-     "b": "retailleau",
-     "p_a": 0.9085,
-     "share_a": 0.6037085891822739,
+     "p_a": 0.8579,
+     "share_a": 0.5801813949969119,
      "polled": false,
      "unpolled": false
     },
@@ -3336,6 +3328,14 @@
      "share_a": null,
      "polled": false,
      "unpolled": true
+    },
+    {
+     "a": "bardella",
+     "b": "retailleau",
+     "p_a": 0.9061,
+     "share_a": 0.6020431264011773,
+     "polled": false,
+     "unpolled": false
     },
     {
      "a": "bardella",
@@ -3372,16 +3372,16 @@
     {
      "a": "melenchon",
      "b": "lisnard",
-     "p_a": 0.032,
-     "share_a": 0.3363769675767565,
+     "p_a": 0.0288,
+     "share_a": 0.3306722620620539,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "melenchon",
      "b": "glucksmann",
-     "p_a": 0.1057,
-     "share_a": 0.39623679698950687,
+     "p_a": 0.0887,
+     "share_a": 0.3890832314332602,
      "polled": false,
      "unpolled": false
     },
@@ -3389,23 +3389,15 @@
      "a": "melenchon",
      "b": "philippe",
      "p_a": 0.0677,
-     "share_a": 0.39002486011416054,
+     "share_a": 0.39023032223679127,
      "polled": true,
      "unpolled": false
     },
     {
      "a": "melenchon",
      "b": "attal",
-     "p_a": 0.1346,
-     "share_a": 0.4120766039125059,
-     "polled": false,
-     "unpolled": false
-    },
-    {
-     "a": "melenchon",
-     "b": "retailleau",
-     "p_a": 0.2054,
-     "share_a": 0.4349068987618202,
+     "p_a": 0.1371,
+     "share_a": 0.41306567784390213,
      "polled": false,
      "unpolled": false
     },
@@ -3416,6 +3408,14 @@
      "share_a": null,
      "polled": false,
      "unpolled": true
+    },
+    {
+     "a": "melenchon",
+     "b": "retailleau",
+     "p_a": 0.2076,
+     "share_a": 0.43502525133206676,
+     "polled": false,
+     "unpolled": false
     },
     {
      "a": "melenchon",
@@ -3452,32 +3452,24 @@
     {
      "a": "lisnard",
      "b": "glucksmann",
-     "p_a": 0.7804,
-     "share_a": 0.5629764350273949,
+     "p_a": 0.7772,
+     "share_a": 0.5618176125788545,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "lisnard",
      "b": "philippe",
-     "p_a": 0.7558,
-     "share_a": 0.5529077917522254,
+     "p_a": 0.789,
+     "share_a": 0.5605053520761624,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "lisnard",
      "b": "attal",
-     "p_a": 0.8411,
-     "share_a": 0.5786452638772736,
-     "polled": false,
-     "unpolled": false
-    },
-    {
-     "a": "lisnard",
-     "b": "retailleau",
-     "p_a": 0.8924,
-     "share_a": 0.6020374608025401,
+     "p_a": 0.8628,
+     "share_a": 0.5858920850093268,
      "polled": false,
      "unpolled": false
     },
@@ -3488,6 +3480,14 @@
      "share_a": null,
      "polled": false,
      "unpolled": true
+    },
+    {
+     "a": "lisnard",
+     "b": "retailleau",
+     "p_a": 0.9028,
+     "share_a": 0.6090164486589522,
+     "polled": false,
+     "unpolled": false
     },
     {
      "a": "lisnard",
@@ -3524,24 +3524,16 @@
     {
      "a": "glucksmann",
      "b": "philippe",
-     "p_a": 0.4649,
-     "share_a": 0.4929760182281183,
+     "p_a": 0.5077,
+     "share_a": 0.5018237971940309,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "glucksmann",
      "b": "attal",
-     "p_a": 0.58,
-     "share_a": 0.5159828598588472,
-     "polled": false,
-     "unpolled": false
-    },
-    {
-     "a": "glucksmann",
-     "b": "retailleau",
-     "p_a": 0.7028,
-     "share_a": 0.5414836452785287,
+     "p_a": 0.621,
+     "share_a": 0.5245525592938927,
      "polled": false,
      "unpolled": false
     },
@@ -3552,6 +3544,14 @@
      "share_a": null,
      "polled": false,
      "unpolled": true
+    },
+    {
+     "a": "glucksmann",
+     "b": "retailleau",
+     "p_a": 0.7398,
+     "share_a": 0.548958802804884,
+     "polled": false,
+     "unpolled": false
     },
     {
      "a": "glucksmann",
@@ -3588,26 +3588,26 @@
     {
      "a": "philippe",
      "b": "attal",
-     "p_a": 0.6209,
-     "share_a": 0.524735277933169,
+     "p_a": 0.6197,
+     "share_a": 0.5244370789965416,
      "polled": false,
      "unpolled": false
+    },
+    {
+     "a": "philippe",
+     "b": "zemmour",
+     "p_a": null,
+     "share_a": null,
+     "polled": false,
+     "unpolled": true
     },
     {
      "a": "philippe",
      "b": "retailleau",
-     "p_a": 0.7296,
-     "share_a": 0.5490323022688756,
+     "p_a": 0.7245,
+     "share_a": 0.5492997978383669,
      "polled": false,
      "unpolled": false
-    },
-    {
-     "a": "philippe",
-     "b": "zemmour",
-     "p_a": null,
-     "share_a": null,
-     "polled": false,
-     "unpolled": true
     },
     {
      "a": "philippe",
@@ -3636,6 +3636,14 @@
     {
      "a": "philippe",
      "b": "arthaud",
+     "p_a": null,
+     "share_a": null,
+     "polled": false,
+     "unpolled": true
+    },
+    {
+     "a": "attal",
+     "b": "zemmour",
      "p_a": null,
      "share_a": null,
      "polled": false,
@@ -3644,21 +3652,13 @@
     {
      "a": "attal",
      "b": "retailleau",
-     "p_a": 0.6205,
-     "share_a": 0.5235958424073801,
+     "p_a": 0.6193,
+     "share_a": 0.5239713337657621,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "attal",
-     "b": "zemmour",
-     "p_a": null,
-     "share_a": null,
-     "polled": false,
-     "unpolled": true
-    },
-    {
-     "a": "attal",
      "b": "tondelier",
      "p_a": null,
      "share_a": null,
@@ -3690,15 +3690,15 @@
      "unpolled": true
     },
     {
-     "a": "retailleau",
-     "b": "zemmour",
+     "a": "zemmour",
+     "b": "retailleau",
      "p_a": null,
      "share_a": null,
      "polled": false,
      "unpolled": true
     },
     {
-     "a": "retailleau",
+     "a": "zemmour",
      "b": "tondelier",
      "p_a": null,
      "share_a": null,
@@ -3706,7 +3706,7 @@
      "unpolled": true
     },
     {
-     "a": "retailleau",
+     "a": "zemmour",
      "b": "roussel",
      "p_a": null,
      "share_a": null,
@@ -3714,7 +3714,7 @@
      "unpolled": true
     },
     {
-     "a": "retailleau",
+     "a": "zemmour",
      "b": "dupont-aignan",
      "p_a": null,
      "share_a": null,
@@ -3722,7 +3722,7 @@
      "unpolled": true
     },
     {
-     "a": "retailleau",
+     "a": "zemmour",
      "b": "arthaud",
      "p_a": null,
      "share_a": null,
@@ -3730,7 +3730,7 @@
      "unpolled": true
     },
     {
-     "a": "zemmour",
+     "a": "retailleau",
      "b": "tondelier",
      "p_a": null,
      "share_a": null,
@@ -3738,7 +3738,7 @@
      "unpolled": true
     },
     {
-     "a": "zemmour",
+     "a": "retailleau",
      "b": "roussel",
      "p_a": null,
      "share_a": null,
@@ -3746,7 +3746,7 @@
      "unpolled": true
     },
     {
-     "a": "zemmour",
+     "a": "retailleau",
      "b": "dupont-aignan",
      "p_a": null,
      "share_a": null,
@@ -3754,7 +3754,7 @@
      "unpolled": true
     },
     {
-     "a": "zemmour",
+     "a": "retailleau",
      "b": "arthaud",
      "p_a": null,
      "share_a": null,
@@ -4101,170 +4101,170 @@
    "n_pollsters": null,
    "delta_polls": 24,
    "base": "lu-7911efea",
-   "d_eff": 146.60420557842968,
+   "d_eff": 140.39810040918192,
    "candidates": [
     {
      "id": "bardella",
      "name": "Jordan Bardella",
-     "poll_avg": 34.53810703888403,
+     "poll_avg": 34.93705662608492,
      "share_q": {
-      "0.05": 20.379224181342938,
-      "0.1": 23.542971218401608,
-      "0.5": 32.38988019959707,
-      "0.9": 40.99991040731227,
-      "0.95": 43.82004921073922
+      "0.05": 20.931960568506554,
+      "0.1": 24.166302641317593,
+      "0.5": 32.8836841652602,
+      "0.9": 41.46104853796244,
+      "0.95": 44.22061767540185
      },
-     "p_qualify": 0.9707,
-     "p_win": 0.8312,
-     "p_win_if_qualified": 0.8562892757803647
+     "p_qualify": 0.9737,
+     "p_win": 0.7982,
+     "p_win_if_qualified": 0.8197596795727637
     },
     {
      "id": "melenchon",
      "name": "Jean-Luc Mélenchon",
-     "poll_avg": 18.931945794302887,
+     "poll_avg": 18.596470766827004,
      "share_q": {
-      "0.05": 9.587876960521394,
-      "0.1": 11.401295645894672,
-      "0.5": 17.74551384345328,
-      "0.9": 25.476968320944497,
-      "0.95": 28.17881958587361
+      "0.05": 9.51478366983737,
+      "0.1": 11.299305842928854,
+      "0.5": 17.48199450632834,
+      "0.9": 25.0973123602989,
+      "0.95": 27.804895749718494
      },
-     "p_qualify": 0.629,
-     "p_win": 0.0199,
-     "p_win_if_qualified": 0.03163751987281399
+     "p_qualify": 0.5883,
+     "p_win": 0.0191,
+     "p_win_if_qualified": 0.03246642869284378
     },
     {
      "id": "lisnard",
      "name": "David Lisnard",
-     "poll_avg": 13.45018813094471,
+     "poll_avg": 14.508771846035346,
      "share_q": {
-      "0.05": 6.265527011293154,
-      "0.1": 7.611877920808724,
-      "0.5": 12.599135285681587,
-      "0.9": 19.56818607070885,
-      "0.95": 22.31492017055076
+      "0.05": 7.0393985756289785,
+      "0.1": 8.453004314003545,
+      "0.5": 13.638496021420158,
+      "0.9": 20.7209487373442,
+      "0.95": 23.495376924598748
      },
-     "p_qualify": 0.1942,
-     "p_win": 0.1003,
-     "p_win_if_qualified": 0.5164778578784758
+     "p_qualify": 0.2416,
+     "p_win": 0.1343,
+     "p_win_if_qualified": 0.5558774834437086
     },
     {
      "id": "glucksmann",
      "name": "Raphaël Glucksmann",
-     "poll_avg": 10.75649097788613,
+     "poll_avg": 11.132086232091895,
      "share_q": {
-      "0.05": 4.518324283613031,
-      "0.1": 5.665455399753585,
-      "0.5": 10.109171283009912,
-      "0.9": 16.37087331543436,
-      "0.95": 19.22101182264564
+      "0.05": 4.791085526000588,
+      "0.1": 5.991553881989693,
+      "0.5": 10.489723122807986,
+      "0.9": 16.74427781390298,
+      "0.95": 19.608728198832146
      },
-     "p_qualify": 0.0918,
-     "p_win": 0.025,
-     "p_win_if_qualified": 0.27233115468409586
+     "p_qualify": 0.0972,
+     "p_win": 0.028,
+     "p_win_if_qualified": 0.2880658436213992
     },
     {
      "id": "philippe",
      "name": "Édouard Philippe",
-     "poll_avg": 9.78595136503213,
+     "poll_avg": 9.402511442509287,
      "share_q": {
-      "0.05": 3.8893093477453484,
-      "0.1": 4.93174090424424,
-      "0.5": 9.071638694211737,
-      "0.9": 15.297828666328334,
-      "0.95": 17.977780941096373
+      "0.05": 3.7378476497386015,
+      "0.1": 4.748866947224119,
+      "0.5": 8.73812110776554,
+      "0.9": 14.826558123787512,
+      "0.95": 17.484296151347152
      },
-     "p_qualify": 0.0703,
-     "p_win": 0.0182,
-     "p_win_if_qualified": 0.25889046941678523
+     "p_qualify": 0.0607,
+     "p_win": 0.0155,
+     "p_win_if_qualified": 0.2553542009884679
     },
     {
      "id": "retailleau",
      "name": "Bruno Retailleau",
-     "poll_avg": 3.708279020646115,
+     "poll_avg": 3.4226724158795867,
      "share_q": {
-      "0.05": 0.980040035160356,
-      "0.1": 1.37586623760563,
-      "0.5": 3.4153389153140923,
-      "0.9": 8.00537763610666,
-      "0.95": 10.699947236370035
+      "0.05": 0.881491816479059,
+      "0.1": 1.2508128877714304,
+      "0.5": 3.1653620637338764,
+      "0.9": 7.591490238267686,
+      "0.95": 10.202408640422199
      },
-     "p_qualify": 0.0159,
-     "p_win": 0.003,
-     "p_win_if_qualified": 0.18867924528301885
+     "p_qualify": 0.0137,
+     "p_win": 0.0027,
+     "p_win_if_qualified": 0.19708029197080293
     },
     {
      "id": "zemmour",
      "name": "Éric Zemmour",
-     "poll_avg": 3.4044475616355108,
+     "poll_avg": 3.264481116346576,
      "share_q": {
-      "0.05": 0.8540196967430254,
-      "0.1": 1.2327202463093414,
-      "0.5": 3.180627172451169,
-      "0.9": 7.638219773646554,
-      "0.95": 10.40566965347179
+      "0.05": 0.8157019133337172,
+      "0.1": 1.180231270838087,
+      "0.5": 3.0623141215953438,
+      "0.9": 7.4082654461265705,
+      "0.95": 10.13629859220207
      },
-     "p_qualify": 0.0158,
+     "p_qualify": 0.0153,
      "p_win": null,
      "p_win_if_qualified": null
     },
     {
      "id": "roussel",
      "name": "Fabien Roussel",
-     "poll_avg": 1.661108257385365,
+     "poll_avg": 1.4039830893451748,
      "share_q": {
-      "0.05": 0.37921138075374544,
-      "0.1": 0.5598446675233522,
-      "0.5": 1.5490307183602763,
-      "0.9": 4.081974470273587,
-      "0.95": 5.57491120901282
+      "0.05": 0.3278389379294084,
+      "0.1": 0.48010363688733404,
+      "0.5": 1.3138793268581004,
+      "0.9": 3.4328431260627528,
+      "0.95": 4.677671011684905
      },
-     "p_qualify": 0.0038,
+     "p_qualify": 0.0026,
      "p_win": null,
      "p_win_if_qualified": null
     },
     {
      "id": "tondelier",
      "name": "Marine Tondelier",
-     "poll_avg": 1.6442214021326076,
+     "poll_avg": 1.3404449596353702,
      "share_q": {
-      "0.05": 0.38025924550088047,
-      "0.1": 0.557021298083722,
-      "0.5": 1.544262999546395,
-      "0.9": 3.959714695975563,
-      "0.95": 5.450691193902041
+      "0.05": 0.31611364420968896,
+      "0.1": 0.46044413705143594,
+      "0.5": 1.261775949041572,
+      "0.9": 3.213486816020016,
+      "0.95": 4.410404140829501
      },
-     "p_qualify": 0.0042,
+     "p_qualify": 0.0032,
      "p_win": null,
      "p_win_if_qualified": null
     },
     {
      "id": "dupont-aignan",
      "name": "Nicolas Dupont-Aignan",
-     "poll_avg": 1.431129267426108,
+     "poll_avg": 1.229919839990009,
      "share_q": {
-      "0.05": 0.33118454387043966,
-      "0.1": 0.47111830164564533,
-      "0.5": 1.374569249240842,
-      "0.9": 3.6573497234718553,
-      "0.95": 4.995119802843295
+      "0.05": 0.2903144929916446,
+      "0.1": 0.41127586276117095,
+      "0.5": 1.1838572063982062,
+      "0.9": 3.1276685221655165,
+      "0.95": 4.264341720980452
      },
-     "p_qualify": 0.0035,
+     "p_qualify": 0.0028,
      "p_win": null,
      "p_win_if_qualified": null
     },
     {
      "id": "arthaud",
      "name": "Nathalie Arthaud",
-     "poll_avg": 0.6881311837244231,
+     "poll_avg": 0.7616016652548201,
      "share_q": {
-      "0.05": 0.1626859717986951,
-      "0.1": 0.2336886485935454,
-      "0.5": 0.6464365699180592,
-      "0.9": 1.7064393725457736,
-      "0.95": 2.367040467951526
+      "0.05": 0.18456201508703596,
+      "0.1": 0.26396160849567407,
+      "0.5": 0.7188011288860112,
+      "0.9": 1.8742603744935113,
+      "0.95": 2.5800728286601635
      },
-     "p_qualify": 0.0008,
+     "p_qualify": 0.0009,
      "p_win": null,
      "p_win_if_qualified": null
     }
@@ -4273,70 +4273,70 @@
     {
      "a": "bardella",
      "b": "melenchon",
-     "p": 0.6095,
-     "p_a_wins": 0.9709598031173092,
+     "p": 0.5713,
+     "p_a_wins": 0.9695431472081218,
      "polled": false
     },
     {
      "a": "bardella",
      "b": "lisnard",
-     "p": 0.1817,
-     "p_a_wins": 0.5118326912493121,
+     "p": 0.2294,
+     "p_a_wins": 0.46425457715780294,
      "polled": false
     },
     {
      "a": "bardella",
      "b": "glucksmann",
-     "p": 0.0823,
-     "p_a_wins": 0.7776427703523694,
+     "p": 0.0882,
+     "p_a_wins": 0.753968253968254,
      "polled": false
     },
     {
      "a": "bardella",
      "b": "philippe",
-     "p": 0.063,
-     "p_a_wins": 0.8,
-     "polled": false
-    },
-    {
-     "a": "bardella",
-     "b": "retailleau",
-     "p": 0.0133,
-     "p_a_wins": 0.8872180451127819,
+     "p": 0.055,
+     "p_a_wins": 0.7927272727272727,
      "polled": false
     },
     {
      "a": "bardella",
      "b": "zemmour",
-     "p": 0.0124,
+     "p": 0.0119,
      "p_a_wins": null,
+     "polled": false
+    },
+    {
+     "a": "bardella",
+     "b": "retailleau",
+     "p": 0.0113,
+     "p_a_wins": 0.8761061946902655,
      "polled": false
     },
     {
      "a": "melenchon",
      "b": "lisnard",
      "p": 0.007,
-     "p_a_wins": 0.014285714285714285,
+     "p_a_wins": 0.0,
      "polled": false
     },
     {
      "a": "melenchon",
      "b": "glucksmann",
-     "p": 0.0049,
-     "p_a_wins": 0.10204081632653061,
+     "p": 0.0044,
+     "p_a_wins": 0.11363636363636363,
      "polled": false
     },
     {
      "a": "melenchon",
      "b": "philippe",
-     "p": 0.0041,
-     "p_a_wins": 0.04878048780487805,
+     "p": 0.0029,
+     "p_a_wins": 0.034482758620689655,
      "polled": true
     },
     {
      "a": "bardella",
      "b": "tondelier",
-     "p": 0.003,
+     "p": 0.0024,
      "p_a_wins": null,
      "polled": false
     }
@@ -4345,40 +4345,40 @@
     {
      "a": "bardella",
      "b": "melenchon",
-     "p_a": 0.9725,
-     "share_a": 0.6641513674298326,
+     "p_a": 0.9712,
+     "share_a": 0.662042838600809,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "bardella",
      "b": "lisnard",
-     "p_a": 0.4866,
-     "share_a": 0.4975560603747211,
+     "p_a": 0.4448,
+     "share_a": 0.49010657552331355,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "bardella",
      "b": "glucksmann",
-     "p_a": 0.8011,
-     "share_a": 0.5615022037295916,
+     "p_a": 0.7692,
+     "share_a": 0.5530073295942409,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "bardella",
      "b": "philippe",
-     "p_a": 0.7545,
-     "share_a": 0.550729121528795,
+     "p_a": 0.7604,
+     "share_a": 0.5523111110825257,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "bardella",
      "b": "retailleau",
-     "p_a": 0.9013,
-     "share_a": 0.6028132127637162,
+     "p_a": 0.9015,
+     "share_a": 0.602819320941774,
      "polled": false,
      "unpolled": false
     },
@@ -4425,16 +4425,16 @@
     {
      "a": "melenchon",
      "b": "lisnard",
-     "p_a": 0.0334,
-     "share_a": 0.3352026590762177,
+     "p_a": 0.0292,
+     "share_a": 0.3295646810862015,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "melenchon",
      "b": "glucksmann",
-     "p_a": 0.1022,
-     "share_a": 0.39491398676319456,
+     "p_a": 0.0886,
+     "share_a": 0.38774096815861764,
      "polled": false,
      "unpolled": false
     },
@@ -4442,15 +4442,15 @@
      "a": "melenchon",
      "b": "philippe",
      "p_a": 0.062,
-     "share_a": 0.38982346424219283,
+     "share_a": 0.39002925815310596,
      "polled": true,
      "unpolled": false
     },
     {
      "a": "melenchon",
      "b": "retailleau",
-     "p_a": 0.2123,
-     "share_a": 0.43508176939933196,
+     "p_a": 0.2155,
+     "share_a": 0.43612652615651337,
      "polled": false,
      "unpolled": false
     },
@@ -4497,24 +4497,24 @@
     {
      "a": "lisnard",
      "b": "glucksmann",
-     "p_a": 0.7856,
-     "share_a": 0.5631571824686004,
+     "p_a": 0.782,
+     "share_a": 0.5620016833726558,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "lisnard",
      "b": "philippe",
-     "p_a": 0.7554,
-     "share_a": 0.5542674553873334,
+     "p_a": 0.7828,
+     "share_a": 0.5618916474012985,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "lisnard",
      "b": "retailleau",
-     "p_a": 0.8944,
-     "share_a": 0.6033121971605828,
+     "p_a": 0.9091,
+     "share_a": 0.6103713330179403,
      "polled": false,
      "unpolled": false
     },
@@ -4561,16 +4561,16 @@
     {
      "a": "glucksmann",
      "b": "philippe",
-     "p_a": 0.4623,
-     "share_a": 0.4923580259261908,
+     "p_a": 0.5055,
+     "share_a": 0.5012608144814414,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "glucksmann",
      "b": "retailleau",
-     "p_a": 0.707,
-     "share_a": 0.5419976157914455,
+     "p_a": 0.7431,
+     "share_a": 0.5504969009749476,
      "polled": false,
      "unpolled": false
     },
@@ -4617,8 +4617,8 @@
     {
      "a": "philippe",
      "b": "retailleau",
-     "p_a": 0.7353,
-     "share_a": 0.5501060496544223,
+     "p_a": 0.7349,
+     "share_a": 0.549834671937135,
      "polled": false,
      "unpolled": false
     },
@@ -5044,8 +5044,8 @@
       "0.95": 44.35149161102164
      },
      "p_qualify": 0.9728,
-     "p_win": 0.8278,
-     "p_win_if_qualified": 0.8509457236842105
+     "p_win": 0.8157,
+     "p_win_if_qualified": 0.8385074013157895
     },
     {
      "id": "melenchon",
@@ -5059,8 +5059,8 @@
       "0.95": 27.818409439547104
      },
      "p_qualify": 0.6111,
-     "p_win": 0.0176,
-     "p_win_if_qualified": 0.028800523645884472
+     "p_win": 0.0185,
+     "p_win_if_qualified": 0.03027327769595811
     },
     {
      "id": "lisnard",
@@ -5074,8 +5074,8 @@
       "0.95": 21.73239424891562
      },
      "p_qualify": 0.1924,
-     "p_win": 0.1066,
-     "p_win_if_qualified": 0.5540540540540541
+     "p_win": 0.1143,
+     "p_win_if_qualified": 0.5940748440748441
     },
     {
      "id": "glucksmann",
@@ -5089,8 +5089,8 @@
       "0.95": 20.17484765327347
      },
      "p_qualify": 0.1273,
-     "p_win": 0.032,
-     "p_win_if_qualified": 0.2513747054202671
+     "p_win": 0.036,
+     "p_win_if_qualified": 0.28279654359780043
     },
     {
      "id": "attal",
@@ -5104,8 +5104,8 @@
       "0.95": 15.544446510883695
      },
      "p_qualify": 0.0428,
-     "p_win": 0.0092,
-     "p_win_if_qualified": 0.21495327102803738
+     "p_win": 0.009,
+     "p_win_if_qualified": 0.2102803738317757
     },
     {
      "id": "retailleau",
@@ -5119,8 +5119,8 @@
       "0.95": 12.80940331869569
      },
      "p_qualify": 0.022,
-     "p_win": 0.0028,
-     "p_win_if_qualified": 0.1272727272727273
+     "p_win": 0.0025,
+     "p_win_if_qualified": 0.11363636363636365
     },
     {
      "id": "zemmour",
@@ -5203,21 +5203,21 @@
      "a": "bardella",
      "b": "melenchon",
      "p": 0.5934,
-     "p_a_wins": 0.9753960229187731,
+     "p_a_wins": 0.9737108190091001,
      "polled": false
     },
     {
      "a": "bardella",
      "b": "lisnard",
      "p": 0.1814,
-     "p_a_wins": 0.4658213891951488,
+     "p_a_wins": 0.4255788313120176,
      "polled": false
     },
     {
      "a": "bardella",
      "b": "glucksmann",
      "p": 0.1188,
-     "p_a_wins": 0.7861952861952862,
+     "p_a_wins": 0.7542087542087542,
      "polled": false
     },
     {
@@ -5245,7 +5245,7 @@
      "a": "melenchon",
      "b": "lisnard",
      "p": 0.0059,
-     "p_a_wins": 0.0847457627118644,
+     "p_a_wins": 0.05084745762711865,
      "polled": false
     },
     {
@@ -5274,40 +5274,40 @@
     {
      "a": "bardella",
      "b": "melenchon",
-     "p_a": 0.9734,
-     "share_a": 0.6649977566774518,
+     "p_a": 0.9719,
+     "share_a": 0.6628909344851417,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "bardella",
      "b": "lisnard",
-     "p_a": 0.4842,
-     "share_a": 0.4975208812805354,
+     "p_a": 0.4422,
+     "share_a": 0.49008965983760977,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "bardella",
      "b": "glucksmann",
-     "p_a": 0.7916,
-     "share_a": 0.5622561776495267,
+     "p_a": 0.7609,
+     "share_a": 0.5537708364633602,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "bardella",
      "b": "attal",
-     "p_a": 0.851,
-     "share_a": 0.5786097623435805,
+     "p_a": 0.8517,
+     "share_a": 0.5786048111757522,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "bardella",
      "b": "retailleau",
-     "p_a": 0.903,
-     "share_a": 0.6014649145128772,
+     "p_a": 0.9033,
+     "share_a": 0.6014618368491546,
      "polled": false,
      "unpolled": false
     },
@@ -5354,32 +5354,32 @@
     {
      "a": "melenchon",
      "b": "lisnard",
-     "p_a": 0.0317,
-     "share_a": 0.3371110141195749,
+     "p_a": 0.0285,
+     "share_a": 0.3314416591106435,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "melenchon",
      "b": "glucksmann",
-     "p_a": 0.1006,
-     "share_a": 0.39496343060445227,
+     "p_a": 0.0883,
+     "share_a": 0.38776128424651746,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "melenchon",
      "b": "attal",
-     "p_a": 0.1371,
-     "share_a": 0.4107566937196146,
+     "p_a": 0.1393,
+     "share_a": 0.4118076395649021,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "melenchon",
      "b": "retailleau",
-     "p_a": 0.2092,
-     "share_a": 0.43610085600126647,
+     "p_a": 0.2122,
+     "share_a": 0.43715050977999825,
      "polled": false,
      "unpolled": false
     },
@@ -5426,24 +5426,24 @@
     {
      "a": "lisnard",
      "b": "glucksmann",
-     "p_a": 0.7791,
-     "share_a": 0.5614959603076501,
+     "p_a": 0.775,
+     "share_a": 0.5603928208231366,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "lisnard",
      "b": "attal",
-     "p_a": 0.8389,
-     "share_a": 0.5806994581113781,
+     "p_a": 0.857,
+     "share_a": 0.5879280752955374,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "lisnard",
      "b": "retailleau",
-     "p_a": 0.8904,
-     "share_a": 0.6023413616341766,
+     "p_a": 0.9058,
+     "share_a": 0.6094597619600723,
      "polled": false,
      "unpolled": false
     },
@@ -5490,16 +5490,16 @@
     {
      "a": "glucksmann",
      "b": "attal",
-     "p_a": 0.5967,
-     "share_a": 0.5188386280466066,
+     "p_a": 0.6355,
+     "share_a": 0.5273967154091432,
      "polled": false,
      "unpolled": false
     },
     {
      "a": "glucksmann",
      "b": "retailleau",
-     "p_a": 0.7021,
-     "share_a": 0.5418639655441292,
+     "p_a": 0.7404,
+     "share_a": 0.5503941873909317,
      "polled": false,
      "unpolled": false
     },
@@ -5546,8 +5546,8 @@
     {
      "a": "attal",
      "b": "retailleau",
-     "p_a": 0.6125,
-     "share_a": 0.5228110632598657,
+     "p_a": 0.6129,
+     "share_a": 0.5227957296213608,
      "polled": false,
      "unpolled": false
     },
@@ -5978,28 +5978,12 @@
    "ref": "10382-pres-iv-yougov-le-huffpost-19-novembre.pdf"
   },
   {
-   "pollster": "opinionway",
-   "start": "2026-11-25",
-   "end": "2026-11-26",
-   "n": 1020,
-   "sponsor": "CNews",
-   "ref": "10400-pres-iv-vague-5-opinionway-26-novembre.pdf"
-  },
-  {
    "pollster": "cluster17",
    "start": "2026-11-24",
    "end": "2026-11-26",
    "n": 1640,
    "sponsor": "Politico",
    "ref": "10404-pres-iv-cluster17-politico-30-novembre.pdf"
-  },
-  {
-   "pollster": "ifop",
-   "start": "2026-11-27",
-   "end": "2026-11-30",
-   "n": 1820,
-   "sponsor": "LCI, Le Figaro, Sud Radio",
-   "ref": "10405-pres-iv-ifop-1er-decembre.pdf"
   },
   {
    "pollster": "harris",
@@ -6016,6 +6000,22 @@
    "n": 12490,
    "sponsor": null,
    "ref": "https://www.ipsos.com/fr-fr/presidentielle-2027-intentions-de-vote-enquete-electorale-decembre-2026"
+  },
+  {
+   "pollster": "ifop",
+   "start": "2026-12-07",
+   "end": "2026-12-09",
+   "n": 1884,
+   "sponsor": null,
+   "ref": null
+  },
+  {
+   "pollster": "opinionway",
+   "start": "2026-12-08",
+   "end": "2026-12-09",
+   "n": 945,
+   "sponsor": null,
+   "ref": "https://www.lesechos.fr/elections/presidentielle/sondage-presidentielle-2027-tous-les-resultats-du-barometre-presitrack-2250959"
   }
  ],
  "r2_polled": [
@@ -6032,11 +6032,11 @@
   {
    "a": "glucksmann",
    "b": "le-pen",
-   "logit_a": -0.28151009331905985,
-   "n_eff": 4.768727791838733,
+   "logit_a": -0.2471353696567245,
+   "n_eff": 4.079641673574947,
    "n_polls": 6,
-   "last": "2026-12-03",
-   "d_eff": 158.21444607960754,
+   "last": "2026-12-09",
+   "d_eff": 154.09292037105448,
    "extra_sd": 0.0
   },
   {
@@ -6052,31 +6052,31 @@
   {
    "a": "le-pen",
    "b": "lisnard",
-   "logit_a": 0.02975092379201926,
-   "n_eff": 3.7629554315417715,
+   "logit_a": -1.8478023384772365e-05,
+   "n_eff": 3.6139911054911735,
    "n_polls": 4,
-   "last": "2026-12-03",
-   "d_eff": 152.08918531200146,
+   "last": "2026-12-09",
+   "d_eff": 149.1552922324839,
    "extra_sd": 0.0
   },
   {
    "a": "le-pen",
    "b": "melenchon",
-   "logit_a": 0.7191006597577542,
-   "n_eff": 4.922872229241966,
+   "logit_a": 0.7093377565758154,
+   "n_eff": 4.600609276068823,
    "n_polls": 6,
-   "last": "2026-12-03",
-   "d_eff": 154.6391706040617,
+   "last": "2026-12-09",
+   "d_eff": 151.77047295767338,
    "extra_sd": 0.0
   },
   {
    "a": "le-pen",
    "b": "philippe",
-   "logit_a": 0.23903679266998376,
-   "n_eff": 4.768727791838733,
+   "logit_a": 0.24572466405822455,
+   "n_eff": 4.079641673574947,
    "n_polls": 6,
-   "last": "2026-12-03",
-   "d_eff": 158.21444607960754,
+   "last": "2026-12-09",
+   "d_eff": 154.09292037105448,
    "extra_sd": 0.0
   },
   {
