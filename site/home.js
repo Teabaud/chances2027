@@ -63,8 +63,9 @@ function winTable(cands) {
   document.getElementById("table-win").innerHTML =
     `<thead><tr><th>Candidat</th><th class="num">Victoire, sur 100</th><th class="num">Au second tour, sur 100</th><th class="num">Score au 1er tour</th></tr></thead><tbody>` +
     rows.map((c) => `<tr><td>${c.name}</td><td class="num">${c.p_win === null ? "non sondé" : pctShort(c.p_win)}</td><td class="num">${pctShort(c.p_qualify)}</td>` +
-      // the only cell allowed to wrap: on one line it pushed the table past a phone's width
-      `<td class="num" style="white-space:normal">${c.share_q["0.5"].toFixed(0)}&nbsp;%, entre&nbsp;${c.share_q["0.1"].toFixed(0)}&nbsp;% et&nbsp;${c.share_q["0.9"].toFixed(0)}&nbsp;%</td></tr>`).join("") +
+      // the polls' average, as on the chart above (not the model's median); the only cell allowed to wrap: on one line
+      // it pushed the table past a phone's width
+      `<td class="num" style="white-space:normal">${c.poll_avg.toFixed(0)}&nbsp;%, entre&nbsp;${c.share_q["0.1"].toFixed(0)}&nbsp;% et&nbsp;${c.share_q["0.9"].toFixed(0)}&nbsp;%</td></tr>`).join("") +
     `</tbody>`;
 }
 
