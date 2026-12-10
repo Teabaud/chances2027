@@ -92,7 +92,12 @@ export function scenarioTabs(el, summary, current, onChange) {
   const lineups = Object.keys(sc).filter((k) => !sc[k].derived)
     .sort((a, b) => sc[b].reference - sc[a].reference || altLabel(a).localeCompare(altLabel(b), "fr"));
   el.innerHTML = "";
-  const row = (name, items) => {
+  // each row says what it asks: a bare row of names did not say what to click (Dec 2026 feedback)
+  const row = (name, items, question) => {
+    const q = document.createElement("p");
+    q.className = "small muted";
+    q.textContent = question;
+    el.append(q);
     const wrap = document.createElement("div");
     wrap.className = "choice";
     wrap.setAttribute("role", "radiogroup");
@@ -111,8 +116,9 @@ export function scenarioTabs(el, summary, current, onChange) {
   if (ref) row("scen-rn", [
     { key: base, label: nameOf(summary, summary.reference, inRef) },
     { key: twin(base) ?? ref, label: nameOf(summary, ref, swapped) },
-  ]);
-  if (lineups.length > 1 && alts.length) row("scen-lu", lineups.map((k) => ({ key: cur.derived ? twin(k) ?? k : k, label: altLabel(k) })));
+  ], `Un seul des deux sera candidat\u202f: ${nameOf(summary, summary.reference, inRef)} ou ${nameOf(summary, ref, swapped)}\u202f?`);
+  if (lineups.length > 1 && alts.length) row("scen-lu", lineups.map((k) => ({ key: cur.derived ? twin(k) ?? k : k, label: altLabel(k) })),
+    `${alts.map(surname).join(" et ")}\u202f: ${alts.length === 2 ? "tous les deux candidats, ou un seul\u202f?" : "tous candidats, ou une partie\u202f?"}`);
   if (cur.derived) {
     const note = document.createElement("p");
     note.className = "small muted";
