@@ -4,61 +4,57 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Présidentielle 2027, mon vote</title>
-<meta name="description" content="Dites qui vous soutenez et qui vous jugez inacceptable : l'outil compare, d'après les sondages, l'effet de chaque vote au premier tour. Tout est calculé sur votre appareil.">
+<title>Présidentielle 2027, faire le test</title>
+<meta name="description" content="Deux questions : pour qui vous comptez voter, et quels candidats sont inacceptables pour vous. D'après les sondages, l'outil indique votre meilleur vote au premier tour. Tout est calculé sur votre appareil.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Présidentielle 2027 : votre vote peut-il changer l'élection ?">
+<meta property="og:description" content="En moins d'une minute, d'après les sondages : votre meilleur vote au premier tour. Vos réponses restent sur votre appareil.">
+<meta property="og:url" content="https://teabaud.github.io/chances2027/vote.html">
+<meta property="og:image" content="https://teabaud.github.io/chances2027/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="vote.css">
 </head>
 <body>
 <header><nav>
-  <a class="brand" href="index.html">Présidentielle 2027 · les chances</a>
+  <a class="brand" href="index.html">Présidentielle 2027</a>
   <a href="index.html">La course</a>
-  <a href="vote.html" aria-current="page">Mon vote</a>
   <a href="methode.html">Méthode</a>
+  <a href="vote.html" aria-current="page">Faire le test</a>
 </nav></header>
 <main>
-  <h1>Vote sincère ou vote stratégique ?</h1>
   <div id="status"></div>
-  <div id="tool">
-  <p class="lead">Au premier tour, voter pour son candidat préféré n'est pas toujours le meilleur moyen d'obtenir le résultat qu'on souhaite.
-    Dites ce que vous pensez des candidats : l'outil indique quel vote sert le mieux vos préférences, d'après les sondages actuels.</p>
-  <p class="small muted">Vos réponses restent sur votre appareil, rien n'est envoyé. Pour les retrouver ou les partager, copiez l'URL de la page.</p>
-  <div id="scenarios"></div>
+  <details class="help" id="lineup" hidden><summary>Liste de candidats</summary><div id="scenarios"></div></details>
+  <div id="tool" class="flow"><p class="muted step-count">Chargement… Si rien ne s'affiche, rechargez la page.</p></div>
 
-  <h2>1. Que pensez-vous des candidats ?</h2>
-  <p class="small muted">Par défaut, tous les candidats sont « acceptables ». Changez seulement ceux qui comptent pour vous.</p>
-  <div id="cands"></div>
-
-  <h2>2. Pour qui comptiez-vous voter au premier tour ?</h2>
-  <select id="current" aria-label="Votre intention de vote actuelle"></select>
-
-  <h2>3. Pour qui voter ?</h2>
-  <div id="result" aria-live="polite"><p class="muted">Indiquez au moins un candidat que vous soutenez ou que vous jugez inacceptable.</p></div>
-  </div>
-
-  <section class="notes">
-  <h2>À savoir</h2>
+  <details class="detail" id="detail" hidden>
+  <summary>Voir le détail</summary>
+  <div id="detail-body"></div>
   <div id="caveat"></div>
-
-  <details>
-    <summary>Pourquoi « un million d'électeurs comme vous » ?</summary>
-    <p>Une seule voix ne décide presque jamais d'une présidentielle, moins d'une fois sur dix millions.
-      L'outil raisonne donc pour un groupe d'électeurs qui pensent comme vous et feraient le même choix.
-      Plus le groupe est grand, plus l'effet est grand : les chiffres affichés sont pour environ un million d'électeurs.</p>
-    <p>Pour chaque objectif, l'outil conseille le vote qui donne le meilleur résultat pour ce groupe. Quand plusieurs votes font aussi bien,
-      à la précision du calcul près, il retient celui que vous préférez : un candidat que vous soutenez, puis votre choix actuel.
-      Quand l'écart avec votre choix actuel est faible, moins d'un point sur 100, il le dit.</p>
+  <details class="help">
+    <summary>Pourquoi «&nbsp;les électeurs qui pensent comme vous&nbsp;»&#8239;?</summary>
+    <div><p>Une seule voix ne décide presque jamais d'une présidentielle, moins d'une fois sur dix millions.
+      L'outil raisonne donc pour un groupe d'électeurs qui pensent comme vous et feraient le même choix,
+      environ un million de personnes.</p>
+    <p>Chaque issue reçoit une valeur : 2 si le candidat pour qui vous comptiez voter gagne, 1 si c'est un candidat acceptable,
+      0 si c'est un candidat inacceptable pour vous. L'outil conseille le vote dont la valeur moyenne est la plus haute. Quand deux votes
+      font aussi bien, à la précision du calcul près, il garde votre choix actuel. <a href="methode.html">La méthode en détail</a>.</p></div>
   </details>
-  <details>
+  <details class="help">
     <summary>Ce que l'outil ne prend pas en compte</summary>
-    <ul>
+    <div><ul>
       <li>Le seuil de 5 % qui donne droit au remboursement des frais de campagne d'un candidat.</li>
       <li>La valeur que vous accordez à un vote d'adhésion, au message envoyé par le score du 1er tour, ou au poids d'un candidat pour la suite.</li>
       <li>Les réactions des autres électeurs. Si beaucoup suivent ces conseils, les sondages bougeront, et les conseils aussi.</li>
       <li>Les candidats pas encore déclarés ou déjà retirés. La liste officielle ne sera connue qu'en mars 2027.</li>
     </ul>
-    <p>L'outil indique ce qui est le plus efficace <em>selon vos réponses</em>. Il ne dit pas qui devrait gagner.</p>
+    <p>L'outil indique ce qui est le plus efficace <em>selon vos réponses</em>. Il ne dit pas qui devrait gagner.</p></div>
   </details>
-  </section>
+  <p class="small muted">Vos réponses restent sur votre appareil, dans cet onglet&#8239;: rien n'est envoyé, et un lien copié depuis cette page ne les contient pas.</p>
+  </details>
 </main>
 <footer>
   Projet personnel, indépendant de tout parti. <a href="methode.html">Méthode, données, code, mentions légales</a>.

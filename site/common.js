@@ -1,5 +1,8 @@
 // Shared helpers: data loading, wording of probabilities, scenario choice, tiny SVG helpers.
 
+// « de » / « que » before a name: « d'Édouard Philippe », « qu'Éric Zemmour »
+export const elide = (word, name) => (/^[aeiouàâéèêîôû]/i.test(name) ? `${word.slice(0, -1)}'${name}` : `${word} ${name}`);
+
 // "scen", not "scenario": values saved under the old key were ids, so a saved reference choice froze on the field
 // of the day; dropping them sends everyone back to the reference once.
 export const SCENARIO_KEY = "scen";
@@ -72,55 +75,54 @@ export function setScenario(s) {
   try { localStorage.setItem(SCENARIO_KEY, s); } catch { /* private mode: not remembered */ }
 }
 
-// Two rows: which RN candidate (only when a derived scenario exists), and which line-up (only line-ups tested by
-// ≥3 pollsters are offered). The derived scenario swaps the two SWAP names (model.py) in the reference line-up
-// only, so the line-up row is limited to it when that scenario is chosen.
+// Two rows of « pick one » buttons, nothing else to read: « Marine Le Pen · Jordan Bardella » (when a derived
+// scenario exists), then « Attal + Philippe · Attal · Philippe » (the ALTERNATIVES of model.py that each tested
+// line-up keeps). Every tested line-up has its derived twin, so any button of one row combines with the other row.
 export function scenarioTabs(el, summary, current, onChange) {
   const sc = summary.scenarios;
   const cur = sc[current];
-  const wasOpen = el.querySelector("details")?.open ?? false;
+  const base = cur.base ?? current;
+  const twin = (k) => Object.keys(sc).find((d) => sc[d].base === k);
+  const ref = derivedKey(summary);
+  const [inRef, swapped] = ref ? sc[ref].swap : [];
+  const surname = (id) => nameOf(summary, summary.reference, id).split(" ").slice(1).join(" "); // alternatives are in the reference
+  const alts = summary.constants.alternatives ?? [];
+  const altLabel = (k) => alts.filter((id) => sc[k].lineup.includes(id)).map(surname).join(" + ");
+  // the reference (every alternative) first, then alphabetical: no candidate comes first by our choice
+  const lineups = Object.keys(sc).filter((k) => !sc[k].derived)
+    .sort((a, b) => sc[b].reference - sc[a].reference || altLabel(a).localeCompare(altLabel(b), "fr"));
   el.innerHTML = "";
-  const box = document.createElement("details");
-  box.className = "scen";
-  box.open = wasOpen;
-  const derived = derivedKey(summary);
-  const [inRef, swapped] = derived ? sc[derived].swap : [];
-  const name = (id) => nameOf(summary, id === swapped ? derived : summary.reference, id);
-  const rnPart = derived ? `<strong>avec ${name(cur.derived ? swapped : inRef)}</strong>, ` : "";
-  box.innerHTML = `<summary>Scénario : ${rnPart}<strong>${cur.reference ? "liste de référence" : cur.label}</strong>. Modifier</summary>`;
-  el.append(box);
-  const lineups = Object.keys(sc).filter((k) => !sc[k].derived).sort((a, b) => sc[b].reference - sc[a].reference);
-  const row = (title, items) => {
+  const row = (name, items) => {
     const wrap = document.createElement("div");
-    wrap.className = "tabs";
-    wrap.setAttribute("role", "group");
-    wrap.setAttribute("aria-label", title);
-    wrap.innerHTML = `<span class="small muted">${title} :</span>`;
-    for (const { key, label, active, disabled } of items) {
-      const b = document.createElement("button");
-      b.textContent = label;
-      b.setAttribute("aria-pressed", String(active));
-      b.disabled = disabled;
-      if (disabled) b.title = "Combinaison pas assez testée par les instituts";
-      b.onclick = () => { if (active) return; setScenario(scenarioToken(summary, key)); onChange(key); };
-      wrap.append(b);
+    wrap.className = "choice";
+    wrap.setAttribute("role", "radiogroup");
+    wrap.setAttribute("aria-label", items.map((x) => x.label).join(" ou "));
+    for (const { key, label } of items) {
+      const opt = document.createElement("label");
+      opt.innerHTML = `<input type="radio" name="${name}"><span></span>`;
+      opt.querySelector("span").textContent = label;
+      const input = opt.querySelector("input");
+      input.checked = key === current;
+      input.onchange = () => { setScenario(scenarioToken(summary, key)); onChange(key); };
+      wrap.append(opt);
     }
-    box.append(wrap);
+    el.append(wrap);
   };
-  if (derived) row("Candidat du RN", [
-    { key: summary.reference, label: name(inRef), active: !cur.derived, disabled: false },
-    { key: derived, label: name(swapped), active: cur.derived, disabled: !cur.reference },
+  if (ref) row("scen-rn", [
+    { key: base, label: nameOf(summary, summary.reference, inRef) },
+    { key: twin(base) ?? ref, label: nameOf(summary, ref, swapped) },
   ]);
-  row("Liste des candidats", lineups.map((k) => ({
-    key: k, label: sc[k].label, active: cur.derived ? sc[k].reference : k === current, disabled: cur.derived && !sc[k].reference,
-  })));
-  const note = document.createElement("p");
-  note.className = "small muted";
-  const c = summary.constants;
-  note.textContent = cur.derived
-    ? `Ce scénario est estimé : il reprend les sondages faits avec ${name(inRef)}, corrigés de l'écart mesuré dans ${cur.delta_polls} sondages qui ont testé les deux noms.`
-    : `Ce scénario repose sur les sondages de ${cur.n_pollsters} instituts qui ont testé cette liste ces ${c.window_days} derniers jours.`;
-  box.append(note);
+  if (lineups.length > 1 && alts.length) row("scen-lu", lineups.map((k) => ({ key: cur.derived ? twin(k) ?? k : k, label: altLabel(k) })));
+  if (cur.derived) {
+    const note = document.createElement("p");
+    note.className = "small muted";
+    note.textContent = `Chiffres estimés : ils reprennent les sondages faits avec ${nameOf(summary, summary.reference, inRef)}, ` +
+      `corrigés de l'écart mesuré dans ${cur.delta_polls} sondages qui ont testé les deux noms.`;
+    el.append(note);
+  }
+  // folded, the summary still says which list the page uses
+  const label = el.closest("details")?.querySelector("summary");
+  if (label) label.textContent = `Liste de candidats : ${[...el.querySelectorAll("input:checked + span")].map((x) => x.textContent).join(", ")}`;
 }
 
 // What a choice is saved as (preference, links): the reference scenarios by meaning, since their ids change when
@@ -130,7 +132,8 @@ export function scenarioToken(summary, key) {
   return !s.reference ? key : s.derived ? "swap" : "ref";
 }
 
-const derivedKey = (summary) => Object.keys(summary.scenarios).find((k) => summary.scenarios[k].derived);
+// the reference line-up with the other SWAP name (each tested line-up has one such twin)
+const derivedKey = (summary) => Object.keys(summary.scenarios).find((k) => summary.scenarios[k].derived && summary.scenarios[k].reference);
 
 // "bardella": the token links and preferences used before the swap became generic (PR #8)
 const fromToken = (summary, t) =>
@@ -185,8 +188,8 @@ function swapSentence(summary) {
   const k = derivedKey(summary);
   if (!k) return "";
   const [inRef, swapped] = summary.scenarios[k].swap;
-  return ` Pour ${nameOf(summary, k, swapped)} à la place de ${nameOf(summary, summary.reference, inRef)}, ` +
-    `choisissez le scénario « ${nameOf(summary, k, swapped)} » dans le menu « Scénario ».`;
+  return ` Pour ${nameOf(summary, k, swapped)} à la place ${elide("de", nameOf(summary, summary.reference, inRef))}, ` +
+    `choisissez « ${nameOf(summary, k, swapped)} » dans la liste de candidats.`;
 }
 
 // One-line caveat that opens on click. Far from the vote: « ces chiffres bougeront encore ». Closer: « pas un sondage ».
@@ -194,18 +197,21 @@ export function caveat(summary) {
   const notPoll = "Ces chiffres ne sont pas un sondage. Ce sont des chances calculées à partir des sondages et de leurs erreurs passées. " +
     "Un candidat à 25 chances sur 100 gagne une fois sur quatre.";
   const events = "<p>Le modèle ne prévoit pas les événements à venir, comme une décision de justice ou le retrait d'un candidat.</p>";
-  if (!isEarly(summary)) return help(`<p>${notPoll}</p>${events}`, "Ces chiffres ne sont pas un sondage. En savoir plus");
+  // one fold for everything about the data: its date on the folded line, the rounds' dates and the warnings inside
+  const asof = `D'après les sondages publiés jusqu'au ${frDate(summary.asof)}.`;
   const days = daysToVote(summary);
+  const rounds = `premier tour le ${frDate(summary.r1_date)}, second tour le ${frDate(summary.r2_date)}.`;
+  if (!isEarly(summary)) return help(`<p>${rounds[0].toUpperCase()}${rounds.slice(1)}</p><p>${notPoll}</p>${events}`, `${asof} Ces chiffres ne sont pas un sondage.`);
   const mae = summary.mae_by_horizon;
   const horizons = Object.keys(mae).map(Number).sort((a, b) => a - b);
   const now = mae[horizons.filter((h) => h <= days).at(-1) ?? horizons.at(-1)];
   const lateH = horizons.filter((h) => h <= summary.constants.late_days);
   const late = lateH.reduce((t, h) => t + mae[h], 0) / lateH.length;
   const fmt = (x, d) => x.toLocaleString("fr-FR", { maximumFractionDigits: d });
-  return help(`<p>${notPoll}</p><p>À ${days} jours du vote, les sondages se sont trompés en moyenne de ${fmt(now, 0)} points par candidat lors des présidentielles passées. ` +
+  return help(`<p>Le vote est dans ${days} jours : ${rounds}</p><p>${notPoll}</p><p>À ${days} jours du vote, les sondages se sont trompés en moyenne de ${fmt(now, 0)} points par candidat lors des présidentielles passées. ` +
     `Ils se précisent à mesure que la campagne avance : l'écart n'était plus que de ${fmt(late, 1)} point environ dans les deux dernières semaines. ` +
     `Suivez l'évolution ici, jour après jour.</p>` +
     `<p>Le modèle ne prévoit pas les événements à venir : une décision de justice, le retrait d'un candidat, une alliance ou une primaire.` +
     `${swapSentence(summary)}</p>`,
-    `Le vote est dans ${days} jours : ces chiffres bougeront encore beaucoup, et ne tiennent pas compte des événements à venir. En savoir plus`);
+    `${asof} Ces chiffres vont encore bouger.`);
 }

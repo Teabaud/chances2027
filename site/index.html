@@ -6,30 +6,41 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Présidentielle 2027, où en est la course ?</title>
 <meta name="description" content="Chances de chaque candidat à la présidentielle 2027, calculées à partir des sondages et de leurs erreurs passées. Méthode ouverte.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Présidentielle 2027, où en est la course ?">
+<meta property="og:description" content="Les chances de chaque candidat, calculées à partir des sondages et de leurs erreurs passées. Et si votre vote peut changer l'élection.">
+<meta property="og:url" content="https://teabaud.github.io/chances2027/">
+<meta property="og:image" content="https://teabaud.github.io/chances2027/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header><nav>
-  <a class="brand" href="index.html">Présidentielle 2027 · les chances</a>
+  <a class="brand" href="index.html">Présidentielle 2027</a>
   <a href="index.html" aria-current="page">La course</a>
-  <a href="vote.html">Mon vote</a>
   <a href="methode.html">Méthode</a>
+  <a class="btn primary" href="vote.html">Faire le test</a>
 </nav></header>
 <main>
-  <h1>Évolution des chances de victoire</h1>
   <div id="status"></div>
-  <p class="muted small" id="asof"></p>
-  <div id="scenarios"></div>
-  <p class="lead" id="headline"></p>
-  <div id="history" class="hero"></div>
+  <section class="hero" id="ask">
+    <h1 id="ask-h">Au premier tour, votre vote peut-il changer l'élection ?</h1>
+    <div class="actions">
+      <a class="btn primary" href="vote.html">Faire le test</a>
+      <span class="small muted">En moins d'une minute. Vos réponses restent sur votre appareil.</span>
+    </div>
+  </section>
+
+  <details class="help" id="lineup"><summary>Liste de candidats</summary><div id="scenarios"></div></details>
+  <h2>Où en est la course ?</h2>
+  <p class="small muted">Chances de remporter l'élection, sur 100, jour après jour.</p>
+  <div id="history" class="history"></div>
   <div id="caveat"></div>
 
   <div id="r1-only">
-  <div class="box cta center">
-    <p><strong>Faut-il voter pour son candidat préféré, ou pour un candidat mieux placé ?</strong></p>
-    <a class="btn big" href="vote.html">Comparer les votes possibles</a>
-  </div>
-
   <h2>Les seconds tours les plus probables</h2>
   <div id="finals" class="finals"></div>
   <details class="help"><summary>Comment lire ce graphique</summary><div>

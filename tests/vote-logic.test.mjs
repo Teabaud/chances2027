@@ -17,15 +17,13 @@ const SHARE = 0.02; // group of voters « like you », as in site/vote.js
   const d = makeData(r1, r2, K, 3, pairs);
   const groups = [UNACCEPTABLE, SUPPORT, ACCEPTABLE];
   const res = evaluate(d, groups, 2, 0.02, [1, 2, ABSTAIN]);
-  const v = advise(res, 2, true, true, groups);
-  assert.equal(v.forAvoid, 1);
-  assert.equal(v.forSupport, 1);
-  assert.equal(res.find((r) => r.option === 2).support.diff, 0, "zero move is the identity");
+  assert.equal(advise(res, 2, groups), 1, "moving to B stops A and lets a supported candidate win");
+  assert.equal(res.find((r) => r.option === 2).score.diff, 0, "zero move is the identity");
   const ch = decisiveChange(d, 2, 1, 0.02);
   assert.equal(ch.entered, 1); assert.equal(ch.left, 2); assert.ok(Math.abs(ch.share - 0.5) < 1e-9);
-  // indifferent voter: everything acceptable → no objective set, nothing to advise
-  const flat = advise(res, 2, false, false, [1, 1, 1]);
-  assert.equal(flat.forAvoid, null); assert.equal(flat.forSupport, null);
+  // indifferent voter: everything acceptable → every vote scores the same, the planned vote stays
+  const flat = [1, 1, 1];
+  assert.equal(advise(evaluate(d, flat, 2, 0.02, [1, 2, ABSTAIN]), 2, flat), 2);
 }
 
 // Toy: user plans A (unacceptable), supports B, accepts C. B and C swap 2nd place half the time.
@@ -38,12 +36,24 @@ function planningA(r2) {
     r2u.set(r2, s * 3);
   }
   const groups = [UNACCEPTABLE, SUPPORT, ACCEPTABLE];
-  return advise(evaluate(makeData(r1, r2u, K, 3, pairs), groups, 0, 0.02, [1, 2, ABSTAIN]), 0, true, true, groups);
+  return advise(evaluate(makeData(r1, r2u, K, 3, pairs), groups, 0, 0.02, [0, 1, 2, ABSTAIN]), 0, groups);
 }
-// A loses to both B and C: every option stops A equally → the tie goes to the supported candidate.
-assert.equal(planningA([4000, 4000, 5000]).forAvoid, 1, "tie within noise → supported candidate");
+// A loses to both B and C: B wins its run-off (2) where C would (1) → the supported candidate.
+assert.equal(planningA([4000, 4000, 5000]), 1, "supported candidate when it stops A as well");
 // A beats B but loses to C: only C stops A → the acceptable candidate, although B is supported.
-assert.equal(planningA([6000, 4000, 5000]).forAvoid, 2, "measurably better → acceptable candidate over supported");
+assert.equal(planningA([6000, 4000, 5000]), 2, "measurably better → acceptable candidate over supported");
+// The planned vote is refused: never kept, even when nothing beats it.
+assert.notEqual(planningA([6000, 6000, 5000]), 0, "a refused planned vote is never advised");
+
+// Ties go to the voter's own preference: B and C both stop A for sure, B is the planned vote → keep it.
+{
+  const S = 1000, K = 3, pairs = [[0, 1], [0, 2], [1, 2]];
+  const r1 = new Uint16Array(S * K), r2 = new Uint16Array(S * 3);
+  for (let s = 0; s < S; s++) { r1.set([4000, 3500, 2500], s * K); r2.set([3000, 3000, 5000], s * 3); }
+  const groups = [UNACCEPTABLE, ACCEPTABLE, ACCEPTABLE];
+  const d = makeData(r1, r2, K, 3, pairs);
+  assert.equal(advise(evaluate(d, groups, 1, 0.02, [1, 2, ABSTAIN]), 1, groups), 1, "tie → planned vote");
+}
 
 // "lepen" = the reference scenario; any other name = the Le Pen line-up with that label (e.g. "sans Attal")
 function scenarioKey(summary, name) {
@@ -70,54 +80,46 @@ function run(key, g, curId) {
   const cur = curId === "abstain" ? ABSTAIN : I(curId);
   const opts = [...ids.keys()].filter((i) => i === cur || groups[i] === SUPPORT || (sc.candidates[i].p_qualify >= 0.005 && groups[i] !== UNACCEPTABLE)).concat(ABSTAIN);
   const res = evaluate(d, groups, cur, SHARE / summary.electorate.expressed_r1, opts);
-  const v = advise(res, cur, groups.includes(SUPPORT), groups.includes(UNACCEPTABLE), groups);
+  const v = advise(res, cur, groups);
   const N = (o) => (o === null ? "—" : o === ABSTAIN ? "blanc" : ids[o]);
   return { v, res, groups, cur, ids, I, N, sc };
 }
 
 // Real simulations: the unperturbed baseline matches the published P(win).
 {
-  const { v, res, I, sc } = run("lepen", { "le-pen": UNACCEPTABLE }, "glucksmann");
+  const { res, I, sc } = run("lepen", { "le-pen": UNACCEPTABLE }, "glucksmann");
   const base = res.find((r) => r.option === I("glucksmann"));
   assert.ok(Math.abs(base.unacc.p - sc.candidates[I("le-pen")].p_win) < 0.01, "baseline matches published P(win)");
-  assert.equal(v.forSupport, null);
 }
 
-// Personas across the spectrum: never an unacceptable candidate; each advised switch beats the current vote
-// clearly at every group size; sincere picks are supported candidates; no arbitrary pick for an abstainer.
+// Personas across the spectrum, as the page asks: the planned vote is the favourite, plus refused candidates.
+// Never a refused candidate; the answer is the best score or equal to it within noise; the planned vote is left only
+// when another vote is measurably better.
 for (const [label, key, g, curId] of [
-  ["abstainer rejecting Mélenchon", "lepen", { melenchon: UNACCEPTABLE }, "abstain"],
+  ["abstainer refusing Mélenchon", "lepen", { melenchon: UNACCEPTABLE }, "abstain"],
   ["LFI", "lepen", { melenchon: SUPPORT, "le-pen": UNACCEPTABLE }, "melenchon"],
   ["PS", "lepen", { glucksmann: SUPPORT, "le-pen": UNACCEPTABLE, zemmour: UNACCEPTABLE }, "glucksmann"],
-  ["Renaissance", "lepen", { attal: SUPPORT, philippe: SUPPORT, "le-pen": UNACCEPTABLE, melenchon: UNACCEPTABLE }, "attal"],
+  ["Renaissance", "lepen", { attal: SUPPORT, "le-pen": UNACCEPTABLE, melenchon: UNACCEPTABLE }, "attal"],
   ["LR", "lepen", { retailleau: SUPPORT, melenchon: UNACCEPTABLE }, "retailleau"],
   ["RN", "lepen", { "le-pen": SUPPORT, melenchon: UNACCEPTABLE }, "le-pen"],
   ["Reconquête", "lepen", { zemmour: SUPPORT, melenchon: UNACCEPTABLE, glucksmann: UNACCEPTABLE }, "zemmour"],
-  ["Arthaud fan voting Philippe", "lepen", { arthaud: SUPPORT }, "philippe"],
-  ["planning to vote for an unacceptable candidate (Le Pen)", "lepen", { glucksmann: SUPPORT, "le-pen": UNACCEPTABLE }, "le-pen"],
-  ["planning Le Pen, rejecting her, nothing supported", "lepen", { "le-pen": UNACCEPTABLE }, "le-pen"],
-  ["reported 1: left voter planning Tondelier (sans Attal)", "sans Attal",
-    { arthaud: SUPPORT, melenchon: SUPPORT, glucksmann: SUPPORT, tondelier: SUPPORT, roussel: SUPPORT, "le-pen": UNACCEPTABLE, zemmour: UNACCEPTABLE }, "tondelier"],
-  ["reported 2: left voter planning Tondelier", "lepen",
-    { glucksmann: SUPPORT, melenchon: SUPPORT, roussel: SUPPORT, tondelier: SUPPORT, "dupont-aignan": UNACCEPTABLE, "le-pen": UNACCEPTABLE, retailleau: UNACCEPTABLE, zemmour: UNACCEPTABLE }, "tondelier"],
+  ["Philippe voter, no one refused", "lepen", { philippe: SUPPORT }, "philippe"],
+  ["planning Le Pen, refusing her, nothing supported", "lepen", { "le-pen": UNACCEPTABLE }, "le-pen"],
+  ["left voter planning Tondelier (sans Attal)", "sans Attal", { tondelier: SUPPORT, "le-pen": UNACCEPTABLE, zemmour: UNACCEPTABLE }, "tondelier"],
+  ["older link: several supported", "lepen",
+    { glucksmann: SUPPORT, melenchon: SUPPORT, roussel: SUPPORT, tondelier: SUPPORT, "le-pen": UNACCEPTABLE, zemmour: UNACCEPTABLE }, "tondelier"],
 ]) {
-  const { v, res, groups, cur, N, I } = run(key, g, curId);
+  const { v, res, groups, cur, N } = run(key, g, curId);
   const row = (o) => res.find((r) => r.option === o);
-  for (const [o, k] of [[v.forAvoid, "unacc"], [v.forSupport, "support"]]) {
-    if (o === null) continue;
-    if (o !== ABSTAIN) assert.notEqual(groups[o], UNACCEPTABLE, `${label}: advised an unacceptable candidate (or kept one)`);
-    // the answer is the best result, or equal to it within noise
-    const value = (r) => (k === "unacc" ? 1 - r.unacc.p : r.support.p);
-    const best = Math.max(...res.filter((r) => r.option === ABSTAIN || groups[r.option] !== UNACCEPTABLE || r.option !== cur).map(value));
-    assert.ok(best - value(row(o)) < 0.02, `${label}: ${N(o)} is far from the best result`);
-  }
-  // leaving the planned vote only when the result is measurably better (otherwise the planned vote wins the tie)
-  for (const o of [v.forAvoid, v.forSupport]) if (o !== null && o !== cur && groups[cur] !== UNACCEPTABLE && groups[o] !== SUPPORT) {
-    const r = row(o);
-    assert.ok((v.forAvoid === o && -r.unacc.diff > 2 * r.unacc.se) || (v.forSupport === o && r.support.diff > 2 * r.support.se), `${label}: left the planned vote within noise`);
+  if (v !== ABSTAIN) assert.notEqual(groups[v], UNACCEPTABLE, `${label}: advised a refused candidate`);
+  const best = Math.max(...res.filter((r) => r.option === ABSTAIN || groups[r.option] !== UNACCEPTABLE).map((r) => r.score.p));
+  assert.ok(best - row(v).score.p < 0.02, `${label}: ${N(v)} is far from the best score`);
+  if (v !== cur && (cur === ABSTAIN || groups[cur] !== UNACCEPTABLE) && groups[v] !== SUPPORT) {
+    const r = row(v);
+    assert.ok(r.score.diff > 2 * r.score.se, `${label}: left the planned vote within noise`);
   }
   // ponytail: no expected names here, the real simulations change daily; fixed outcomes live in the toy cases above
-  console.log(`  ${label}: éviter → ${N(v.forAvoid)}, faire gagner → ${N(v.forSupport)}`);
+  console.log(`  ${label}: → ${N(v)}`);
 }
 console.log("vote-logic tests ok");
 

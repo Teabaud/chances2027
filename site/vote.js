@@ -1,209 +1,434 @@
-import { caveat, firstRoundOver, getScenario, help, inBlackout, isEarly, loadSummary, renderStatus, resolveScenario, scenarioTabs, scenarioToken } from "./common.js";
+import { caveat, elide, firstRoundOver, frDate, getScenario, inBlackout, isEarly, loadSummary, renderStatus, resolveScenario, scenarioTabs } from "./common.js";
 import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, decisiveChange, evaluate, makeData } from "./vote-logic.js";
 
+// « Faire le test »: two questions (the planned vote, the refused candidates), then one answer.
 const BLOC_SHARE = 0.02; // the group of voters « like you »: 2 % of registered voters ≈ « un million »
-const SMALL_GAP = 0.01; // below 1 point out of 100, the advice says the gap with the planned vote is small
+const SMALL_GAP = 0.01; // expected value gained below this: the answer says the change is small
 const MIN_QUALIFY_OPTION = 0.005;
-const GROUP_LABELS = [[SUPPORT, "Je soutiens"], [ACCEPTABLE, "Acceptable"], [UNACCEPTABLE, "Inacceptable"]];
+const STEPS = ["current", "refuse"];
 
 const summary = await loadSummary();
 const dataCache = {};
-const state = readHash();
-let scen = resolveScenario(summary, state.scen, getScenario());
+// The answers live in this tab's history, one entry per step: the back button walks back through the questions, a
+// reload keeps them, and the address never carries them, so a copied or shared link is always the bare tool.
+// (Older versions kept them in the #hash: such links now open on the first question.)
+const saved = history.state ?? {};
+const state = { groups: { ...saved.groups }, current: saved.current ?? "" };
+let step = saved.step ?? "current";
+let from = saved.from ?? null; // the step this history entry was reached from
+let scen = resolveScenario(summary, getScenario());
+let renderId = 0; // the result is computed asynchronously: only the latest render may write
+let answer = null; // what the result screen shows, for the share buttons
 
-function readHash() {
-  const h = new URLSearchParams(location.hash.slice(1));
-  const groups = {};
-  for (const item of (h.get("g") || "").split(",").filter(Boolean)) {
-    const [id, g] = item.split(":");
-    groups[id] = Number(g);
-  }
-  return { groups, current: h.get("a") || "", scen: h.get("s") || "" };
-}
+const snapshot = () => ({ groups: { ...state.groups }, current: state.current, step, from });
+const save = () => history.replaceState(snapshot(), "", location.pathname);
 
-function writeHash() {
-  const g = Object.entries(state.groups).filter(([, v]) => v !== ACCEPTABLE).map(([k, v]) => `${k}:${v}`).join(",");
-  const h = new URLSearchParams();
-  if (g) h.set("g", g);
-  if (state.current) h.set("a", state.current);
-  if (g || state.current) h.set("s", scenarioToken(summary, scen));
-  history.replaceState(null, "", h.toString() ? `#${h}` : location.pathname);
-}
-
-async function loadData(key) {
-  if (dataCache[key]) return dataCache[key];
+// Cached as a promise, so the download started while the questions are on screen is the one the result waits for.
+function loadData(key) {
   const sc = summary.scenarios[key];
-  const [b1, b2] = await Promise.all(["r1", "r2"].map((r) => fetch(`data/${r}_${key}.bin`, { cache: "no-cache" }).then((x) => x.arrayBuffer())));
-  dataCache[key] = makeData(new Uint16Array(b1), new Uint16Array(b2), sc.candidates.length, sc.pairs.length, sc.pairs);
+  dataCache[key] ??= Promise.all(["r1", "r2"].map((r) => fetch(`data/${r}_${key}.bin`, { cache: "no-cache" }).then((x) => x.arrayBuffer())))
+    .then(([b1, b2]) => makeData(new Uint16Array(b1), new Uint16Array(b2), sc.candidates.length, sc.pairs.length, sc.pairs));
+  dataCache[key].catch(() => delete dataCache[key]); // a failed download is retried on the next render
   return dataCache[key];
 }
 
 const sc = () => summary.scenarios[scen];
 const alpha = () => [...sc().candidates].sort((a, b) => a.id.localeCompare(b.id, "fr"));
 const groupOf = (id) => state.groups[id] ?? ACCEPTABLE;
-const nameOfIdx = (i) => (i === ABSTAIN ? "voter blanc ou vous abstenir" : sc().candidates[i].name);
+const NO_CANDIDATE = ["abstain", "undecided"];
+const nameOfIdx = (i) => sc().candidates[i].name;
 const fmt = (p) => (100 * p).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; };
+const isCandidate = (id) => sc().candidates.some((c) => c.id === id);
+const plannedId = () => (NO_CANDIDATE.includes(state.current) || isCandidate(state.current) ? state.current : "");
+// « A », « A et B », then « les candidats inacceptables pour vous »
+const listNames = (names, many) => (names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} et ${names[1]}` : many);
+const refusedNames = () => listNames(alpha().filter((c) => groupOf(c.id) === UNACCEPTABLE).map((c) => c.name),
+  "les candidats inacceptables pour vous");
+// from three refused on, the text says « les candidats inacceptables pour vous »: the detail lists them, so it can be checked
+const refusedLine = () => {
+  const n = alpha().filter((c) => groupOf(c.id) === UNACCEPTABLE).map((c) => c.name);
+  return n.length < 3 ? "" : `<p class="small muted">Candidats inacceptables pour vous : ${n.slice(0, -1).join(", ")} et ${n.at(-1)}.</p>`;
+};
 
-function renderInputs() {
-  scenarioTabs(document.getElementById("scenarios"), summary, scen, (s) => { scen = s; renderInputs(); update(); });
-  document.getElementById("caveat").innerHTML = caveat(summary);
-  renderStatus(summary);
-  const box = document.getElementById("cands");
-  box.innerHTML = "";
-  for (const c of alpha()) {
-    const row = document.createElement("div");
-    row.className = "cand-row";
-    row.innerHTML = `<span>${c.name}</span>`;
-    const seg = document.createElement("div");
-    seg.className = "seg";
-    seg.setAttribute("role", "group");
-    seg.setAttribute("aria-label", c.name);
-    for (const [g, label] of GROUP_LABELS) {
-      const b = document.createElement("button");
-      b.textContent = label;
-      b.setAttribute("aria-pressed", String(groupOf(c.id) === g));
-      b.onclick = () => { state.groups[c.id] = g; renderInputs(); update(); };
-      seg.append(b);
-    }
-    row.append(seg);
-    box.append(row);
+// ---------- the two questions ----------
+
+// After a step change, the new heading takes the focus (screen readers announce it); the result's heading arrives
+// only once the simulations are loaded, so renderResult takes it then.
+let focusPending = false;
+const focusHeading = () => {
+  const h = document.querySelector("#tool h1");
+  if (focusPending && h) { h.focus(); focusPending = false; }
+};
+
+// « Retour » to the step just before is the browser's back, so the two never disagree
+const back = (s) => (from === s ? history.back() : go(s));
+
+function go(s, { push = true } = {}) {
+  if (push && s !== step) { history.pushState(snapshot(), "", location.pathname); from = step; }
+  step = s;
+  focusPending = true;
+  render();
+  window.scrollTo(0, 0);
+  focusHeading();
+}
+
+// French typography in generated text: a thin no-break space before « ? ! ; : », no-break spaces before a number
+// (« sur 100 », « à 35 ») and inside the guillemets, so no sign or number is left alone at the start of a line.
+const nb = (html) => html.replace(/ ([?!;:])(?=[\s<]|$)/g, "\u202f$1").replace(/ (\d)/g, "\u00a0$1").replace(/(\d) à/g, "$1\u00a0à").replace(/« /g, "«\u00a0").replace(/ »/g, "\u00a0»");
+
+// Every candidate is the same slip: first name, then surname in capitals, alphabetical, as on the real ballots.
+// The space between the spans keeps « Raphaël Glucksmann » one name for screen readers.
+function slipInner(name) {
+  const [first, ...rest] = name.split(" ");
+  return `<span class="first">${first}</span> <span class="last">${rest.join(" ")}</span>`;
+}
+
+function slipButton(html, pressed, onclick) {
+  const b = el(`<button type="button" class="slip">${html}</button>`);
+  b.setAttribute("aria-pressed", String(pressed));
+  b.onclick = () => {
+    const i = [...b.parentNode.children].indexOf(b), was = step;
+    onclick();
+    if (step === was) document.querySelectorAll("#tool .slips > *")[i]?.focus(); // a redraw keeps focus on the same slip
+  };
+  return b;
+}
+
+function question(title, hint) {
+  const i = STEPS.indexOf(step);
+  const tool = document.getElementById("tool");
+  tool.dataset.step = step;
+  tool.innerHTML = nb(`<p class="step-count">Question ${i + 1} sur ${STEPS.length}</p>` +
+    `<div class="progress" aria-hidden="true"><span style="width:${(100 * (i + 1)) / STEPS.length}%"></span></div>` +
+    `<h1 tabindex="-1">${title}</h1><p class="hint">${hint}</p>`) +
+    `<div class="slips" role="group" aria-label="${title}"></div><div class="actions step-actions"></div>`;
+  return [tool.querySelector(".slips"), tool.querySelector(".step-actions")];
+}
+
+// Q1: one tap answers and moves on. The planned vote is the candidate the voter wants to win (value 2).
+function pickCurrent() {
+  const [slips] = question("Pour qui comptez-vous voter au premier tour ?", "Choisissez un nom. Vous pourrez changer d'avis ensuite.");
+  const cur = plannedId();
+  const choose = (id) => () => {
+    for (const [k, g] of Object.entries(state.groups)) if (g === SUPPORT) delete state.groups[k];
+    if (!NO_CANDIDATE.includes(id)) state.groups[id] = SUPPORT;
+    state.current = id;
+    go("refuse");
+  };
+  for (const c of alpha()) slips.append(slipButton(slipInner(c.name), cur === c.id, choose(c.id)));
+  for (const [id, label] of [["undecided", "Je ne sais pas encore"], ["abstain", "Blanc ou abstention"]]) {
+    const b = slipButton(`<span class="last">${label}</span>`, cur === id, choose(id));
+    b.classList.add("blank", "wide");
+    slips.append(b);
   }
-  const cur = document.getElementById("current");
-  cur.innerHTML = "";
-  cur.add(new Option("Je ne sais pas / blanc / abstention", "abstain"));
-  for (const c of alpha()) cur.add(new Option(c.name, c.id));
-  cur.value = currentId();
-  cur.onchange = () => { state.current = cur.value; update(); };
 }
 
-function currentId() {
-  if (state.current && (state.current === "abstain" || sc().candidates.some((c) => c.id === state.current))) return state.current;
-  const fav = alpha().find((c) => groupOf(c.id) === SUPPORT);
-  return fav ? fav.id : "abstain";
+// Q2: several candidates, or none. The planned vote stays visible but cannot be refused.
+function pickRefused() {
+  const [slips, act] = question("Pour vous, quels candidats sont inacceptables ?", "Un ou plusieurs noms, ou aucun.");
+  // the planned vote is not on this grid: it cannot be unacceptable, and a slip that does nothing reads as a bug
+  for (const c of alpha().filter((x) => x.id !== plannedId())) {
+    slips.append(slipButton(slipInner(c.name), groupOf(c.id) === UNACCEPTABLE,
+      () => { state.groups[c.id] = groupOf(c.id) === UNACCEPTABLE ? ACCEPTABLE : UNACCEPTABLE; render(); }));
+  }
+  const btn = el(`<button type="button" class="btn primary">Voir mon résultat</button>`);
+  btn.onclick = () => go("result");
+  const ret = el(`<button type="button" class="btn quiet">Retour</button>`);
+  ret.onclick = () => back("current");
+  act.append(btn, ret);
 }
 
-async function update() {
-  writeHash();
-  const out = document.getElementById("result");
-  if (inBlackout(summary)) {
-    out.innerHTML = `<p class="box warn">L'outil est suspendu la veille et le jour du vote, comme le prévoit la loi n° 77-808. Il ne rouvrira pas : il sert seulement au premier tour.</p>`;
+// ---------- the result ----------
+
+const pct = (p, other) => {
+  // whole numbers, unless rounding would make the two values look identical; a chance is never « 0 » or « 100 »
+  if (p < 0.005) return "moins de 1";
+  if (p > 0.995) return "plus de 99";
+  const d = Math.round(100 * p) === Math.round(100 * other) ? 1 : 0;
+  return (100 * p).toLocaleString("fr-FR", { maximumFractionDigits: d, minimumFractionDigits: d });
+};
+const avoid = (m) => ({ p: 1 - m.p, diff: -m.diff, se: m.se }); // « éviter » goes up when things improve
+const within = (m) => Math.abs(m.diff) <= 2 * m.se; // inside the simulation noise: « ne change pas »
+
+// The effects of a vote, under the slip: each on its own line, today → with this vote, the direction in words (never colour alone).
+function numbers(row, base, planned, hasRefused) {
+  const line = (label, m, b) => {
+    const one = `<span class="fig">${pct(b.p, -1)} <small>sur 100</small></span></li>`;
+    if (row === base) return `<li><span class="what">${label}</span>${one}`;
+    // nothing changes: one figure, never « 3 → 3 »
+    if (within(m)) return `<li><span class="what">${label}<span class="dir same">ne change pas</span></span>${one}`;
+    const cls = m.diff > 0 ? "good" : "bad";
+    return `<li><span class="what">${label}<span class="dir ${cls}">${m.diff > 0 ? "▲ augmente" : "▼ baisse"}</span></span>` +
+      `<span class="fig">${pct(b.p, m.p)} → <span class="${cls}">${pct(m.p, b.p)}</span> <small>sur 100</small></span></li>`;
+  };
+  const items = [];
+  if (hasRefused) items.push(line(`Chances d'éviter ${refusedNames()}`, avoid(row.unacc), avoid(base.unacc)));
+  if (planned !== null) items.push(line(`Chances ${elide("que", nameOfIdx(planned))} gagne`, row.support, base.support));
+  return `<ul class="numbers">${items.join("")}</ul>`;
+}
+
+// the table: one decimal everywhere, so a column never mixes « 6 » and « 6,4 »
+const pct1 = (p) => (p < 0.005 ? "moins de 1" : p > 0.995 ? "plus de 99" : (100 * p).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+const cell = (m, b) => {
+  const text = `${pct1(b.p)} → ${pct1(m.p)}`;
+  if (within(m)) return text;
+  return `<strong class="${m.diff > 0 ? "good" : "bad"}">${text} ${m.diff > 0 ? "▲" : "▼"}</strong>`;
+};
+
+function table(res, current, planned, hasRefused) {
+  const base = res.find((r) => r.option === current);
+  const sorted = [...res].sort((a, b) => b.score.p - a.score.p);
+  const head = `<tr><th>Vote</th>${hasRefused ? `<th class='num'>Chances d'éviter ${refusedNames()}</th>` : ""}${planned !== null ? `<th class='num'>${nameOfIdx(planned)} gagne</th>` : ""}</tr>`;
+  const body = sorted.map((r) => `<tr${r.option === current ? " class='better'" : ""}><td>${r.option === ABSTAIN ? "blanc ou abstention" : nameOfIdx(r.option)}${r.option === current ? " (votre choix actuel)" : ""}</td>` +
+    (hasRefused ? `<td class="num">${r.option === current ? pct1(1 - base.unacc.p) : cell(avoid(r.unacc), avoid(base.unacc))}</td>` : "") +
+    (planned !== null ? `<td class="num">${r.option === current ? pct1(base.support.p) : cell(r.support, base.support)}</td>` : "") + `</tr>`).join("");
+  return `<details class="help"><summary>Comparer tous les votes</summary><p class="small muted">Chances sur 100, aujourd'hui → avec ce choix. ` +
+    `Du meilleur au moins bon pour vous.</p><div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody></table></div></details>`;
+}
+
+
+// ---------- sharing ----------
+
+const toolUrl = () => new URL("vote.html", location.href).href; // the bare tool: the answers never leave the device
+
+// What the visitor would post, in their own words: a paradox that makes the reader want to know why, and no name,
+// since a vote is private. The visitor sees the exact message and picture before anything is sent.
+function message() {
+  const { current, kept, small } = answer;
+  const said = "D'après les sondages, ";
+  if (kept && current === ABSTAIN) return `${said}aucun vote ne change nettement le second tour pour moi.`;
+  if (current === ABSTAIN) return `${said}tous les votes ne se valent pas.`;
+  return said + (kept ? "voter pour mon candidat préféré reste le mieux."
+    : small ? "un autre vote ferait à peine mieux que mon candidat préféré."
+      : "il vaut mieux ne pas voter pour mon candidat préféré.");
+}
+
+const ASK = "Fais le test, en moins d'une minute :";
+const shareText = (m) => nb(`${m} ${ASK}`);
+
+// The picture for messaging apps, drawn on the device, in the light palette whatever the screen's theme (it is a
+// picture of paper). ponytail: canvas text wrapped word by word; three lines above the slip at most in practice.
+async function resultImage(m) {
+  await document.fonts.load('700 40px "Atkinson Next"');
+  const c = document.createElement("canvas");
+  c.width = c.height = 1080;
+  const g = c.getContext("2d");
+  g.fillStyle = "#e4e8ec"; g.fillRect(0, 0, 1080, 1080);
+  g.textBaseline = "top";
+  const write = (text, y, size, { weight = 400, color = "#1c1f24", center = false, max = 900 } = {}) => {
+    g.font = `${weight} ${size}px "Atkinson Next"`; g.fillStyle = color; g.textAlign = center ? "center" : "left";
+    const x = center ? 540 : 90;
+    let line = "";
+    for (const w of text.split(" ")) {
+      const t = line ? `${line} ${w}` : w;
+      if (line && g.measureText(t).width > max) { g.fillText(line, x, y); y += size * 1.3; line = w; } else line = t;
+    }
+    g.fillText(line, x, y);
+    return y + size * 1.3;
+  };
+  let y = write("Présidentielle 2027, premier tour", 80, 46, { weight: 700 });
+  y += 8;
+  y = write(nb(m), y, 36, { color: "#3a4049" });
+  // the slip, 148 × 105
+  const w = 560, h = 397, x = 260;
+  y += 24;
+  g.fillStyle = "rgba(20,30,40,.18)"; g.fillRect(x, y + 6, w, h);
+  g.fillStyle = "#ffffff"; g.fillRect(x, y, w, h);
+  const mid = y + h / 2;
+  write("?", mid - 140 * 0.62, 140, { weight: 700, color: "#8a919b", center: true });
+  y += h + 30;
+  write(nb(`Sondages du ${frDate(summary.asof)}. Ils évolueront d'ici le vote.`), y, 28, { color: "#4a515b" });
+  write(nb(`Et toi ? ${ASK}`), 920, 36);
+  write(toolUrl().replace(/^https?:\/\//, ""), 972, 36, { weight: 700 });
+  return new Promise((ok) => c.toBlob(ok, "image/png"));
+}
+
+let previewUrl = null, previewSeq = 0;
+
+// The preview: exactly the message and the picture that « Partager » sends.
+async function preview() {
+  const seq = ++previewSeq; // a slower, older picture must not replace a newer one
+  const m = message();
+  document.getElementById("share-text").textContent = `${shareText(m)} ${toolUrl()}`;
+  const blob = await resultImage(m).catch(() => null);
+  const img = document.getElementById("share-img");
+  if (!img || !blob || seq !== previewSeq) return;
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  img.src = previewUrl = URL.createObjectURL(blob);
+}
+
+// Without a share sheet (most computers), the message goes to the clipboard. The clipboard can refuse (permissions,
+// old browsers): the button then says so, and the message stays on screen to copy by hand. Never a silent click.
+const copy = (text) => navigator.clipboard?.writeText(text).then(() => true, () => false) ?? Promise.resolve(false);
+
+async function shareResult(e) {
+  const m = message();
+  const text = shareText(m);
+  const url = toolUrl();
+  if (navigator.share) {
+    const blob = await resultImage(m).catch(() => null);
+    const file = blob && new File([blob], "presidentielle-2027.png", { type: "image/png" });
+    const withFile = file && navigator.canShare?.({ files: [file] });
+    try { await navigator.share(withFile ? { text: `${text} ${url}`, files: [file] } : { text, url }); } catch { /* share sheet closed */ }
     return;
   }
+  // the preview under the button already shows the message
+  e.target.textContent = (await copy(`${text} ${url}`)) ? "Message copié" : "Copiez le message ci-dessous";
+}
+
+async function shareTool(e) {
+  const day = new Date(summary.r1_date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+  const text = `${nb(`Présidentielle : le ${day}, ton vote peut-il changer l'élection ? ${ASK}`)} ${toolUrl()}`;
+  if (navigator.share) {
+    try { await navigator.share({ text }); } catch { /* share sheet closed */ }
+    return;
+  }
+  const done = await copy(text);
+  e.target.textContent = done ? "Message copié" : "Message à copier";
+  const actions = e.target.closest(".actions");
+  const shown = actions.nextElementSibling?.matches(".copied") ? actions.nextElementSibling : actions.insertAdjacentElement("afterend", el(`<p class="small muted copied"></p>`));
+  shown.textContent = done ? `Copié : ${text}` : text;
+}
+
+// ---------- the result ----------
+
+const BLACKOUT = `<p class="box warn">L'outil est suspendu la veille et le jour du vote, comme le prévoit la loi n° 77-808. ` +
+  `Il ne rouvrira pas : il sert seulement au premier tour.</p>`;
+
+async function renderResult() {
+  const tool = document.getElementById("tool");
+  const detail = document.getElementById("detail");
+  const id = ++renderId;
+  if (inBlackout(summary)) { tool.innerHTML = BLACKOUT; detail.hidden = true; return; }
+  if (!plannedId()) return go("current", { push: false });
+  tool.innerHTML = `<p class="muted step-count">Calcul en cours…</p>`;
+  let data;
+  try { data = await loadData(scen); } catch {
+    if (id === renderId) tool.innerHTML = `<p class="box warn">Les données n'ont pas pu être chargées. Vérifiez la connexion, puis rechargez la page.</p>`;
+    return;
+  }
+  if (id !== renderId) return;
+
   const ids = sc().candidates.map((c) => c.id);
   const groups = ids.map(groupOf);
-  const hasSupport = groups.includes(SUPPORT), hasUnacc = groups.includes(UNACCEPTABLE);
-  if (!hasSupport && !hasUnacc) {
-    out.innerHTML = `<p class="muted">Indiquez au moins un candidat que vous soutenez ou que vous jugez inacceptable.</p>`;
-    return;
+  const undecided = plannedId() === "undecided";
+  const current = NO_CANDIDATE.includes(plannedId()) ? ABSTAIN : ids.indexOf(plannedId());
+  const planned = current !== ABSTAIN && groups[current] === SUPPORT ? current : null;
+  const hasRefused = groups.includes(UNACCEPTABLE);
+  const again = `<button type="button" class="btn quiet" data-go="current">Modifier mes réponses</button>`;
+  const toolShare = `<button type="button" class="btn" data-act="tool">Partager le test</button>`;
+  tool.dataset.step = "result";
+
+  const allRefused = groups.every((g) => g === UNACCEPTABLE);
+  if (allRefused || (planned === null && !hasRefused)) {
+    const why = allRefused ? "Tous les candidats vous sont inacceptables : quel que soit le gagnant, le résultat est le même pour vous."
+      : "Vous n'avez choisi ni candidat ni candidat inacceptable : tous les résultats se valent pour vous. Indiquez les candidats inacceptables pour voir l'effet de votre vote.";
+    tool.innerHTML = nb(`<div class="reveal"><h1 tabindex="-1">Aucun vote ne change le résultat pour vous</h1><p class="note">${why}</p></div>`) +
+      `<div class="actions center">${allRefused ? "" : `<button type="button" class="btn primary" data-go="refuse">Indiquer les candidats inacceptables</button>`}${again}</div>`;
+    detail.hidden = true;
+    wire(tool);
+    return focusHeading();
   }
-  document.getElementById("current").value = currentId();
-  out.innerHTML = `<p class="muted">Calcul en cours…</p>`;
-  const data = await loadData(scen);
-  const current = currentId() === "abstain" ? ABSTAIN : ids.indexOf(currentId());
-  // never propose a vote for a candidate the user finds unacceptable (unless it is their current choice)
-  // supported candidates are always options, however small; others only if they reach R2 sometimes
+
+  // never propose a refused candidate; the planned vote and supported candidates are always options, others only if
+  // they reach the second round sometimes
   const eligible = (c, i) => i === current || groups[i] === SUPPORT || (c.p_qualify >= MIN_QUALIFY_OPTION && groups[i] !== UNACCEPTABLE);
   const options = [...sc().candidates.map((c, i) => (eligible(c, i) ? i : null)).filter((i) => i !== null), ABSTAIN];
   if (!options.includes(current)) options.push(current);
   const delta = BLOC_SHARE / summary.electorate.expressed_r1; // the group as a fraction of R1 expressed votes
   const res = evaluate(data, groups, current, delta, options);
-  out.innerHTML = verdict(res, groups, current, hasSupport, hasUnacc, data, delta) + table(res, current, hasSupport, hasUnacc);
+  const o = advise(res, current, groups);
+  const row = (x) => res.find((r) => r.option === x);
+  const base = row(current);
+  const kept = o === current;
+  const small = !kept && row(o).score.diff < SMALL_GAP;
+  answer = { current, kept, small };
+
+  let head, note = "";
+  if (kept && current === ABSTAIN) {
+    head = undecided ? "Aucun vote ne change nettement l'issue pour vous" : "Aucun vote ne change nettement le résultat";
+    note = undecided ? "D'après les sondages, aucun vote ne change nettement le second tour pour vous : votez selon vos convictions."
+      : "D'après les sondages, aucun vote ne fait mieux, de façon mesurable, que voter blanc ou vous abstenir.";
+  } else if (kept) {
+    head = "Gardez votre vote";
+    note = "Aucun autre vote ne fait mieux pour vous de façon mesurable.";
+  } else if (small) {
+    head = o === ABSTAIN ? "Voter blanc ferait à peine mieux" : `Voter ${nameOfIdx(o)} ferait à peine mieux`;
+    note = undecided ? "L'écart avec les autres votes est faible : à vous de voir." : "L'écart avec votre choix actuel est faible : à vous de voir.";
+  } else {
+    head = o === ABSTAIN ? "Votre meilleur vote : blanc" : "Votre meilleur vote";
+  }
+  // a switch shows its effects right under the slip: label, direction in words and colour, today → with this vote
+  const lines = kept ? "" : numbers(row(o), base, planned, hasRefused) + `<p class="small muted">si les électeurs qui pensent comme vous font de même</p>`;
+  const showSlip = !(kept && current === ABSTAIN);
+  const slip = showSlip ? `<div class="slip result-slip${o === ABSTAIN ? " blank" : ""}">${o === ABSTAIN ? `<span class="last">Vote blanc</span>` : slipInner(nameOfIdx(o))}</div>` : "";
+  const early = isEarly(summary) ? " Les sondages évolueront d'ici le vote." : "";
+  // a switch says what it replaces, so the slip never reads as a confirmation of the planned vote
+  const instead = kept || undecided ? "" : `<p class="instead">plutôt ${current === ABSTAIN ? "que blanc ou abstention" : elide("que", nameOfIdx(current))}</p>`;
+
+  tool.innerHTML = nb(`<div class="reveal"><h1 tabindex="-1">${head}</h1>${slip}${instead}` +
+    (note ? `<p class="note">${note}</p>` : "") + lines + `<p class="small muted">Sondages du ${frDate(summary.asof)}.${early}</p></div>`) +
+    `<div class="share panel"><button type="button" class="btn primary" data-act="result">Partager mon résultat</button>` +
+    `<div class="preview"><img id="share-img" alt="Image jointe au message" width="96" height="96"><p id="share-text" class="small"></p></div>` +
+    `<div class="actions">${toolShare}${again}</div></div>`;
+
+  const ch = !kept && decisiveChange(data, current, o, delta);
+  const why = ch ? `<p>Pourquoi : avec ce choix, le second tour changerait environ ${Math.max(1, Math.round(100 * ch.share))} fois sur 100. ` +
+    `Le plus souvent, ${nameOfIdx(ch.entered)} y accéderait à la place ${elide("de", nameOfIdx(ch.left))}.</p>` : "";
+  document.getElementById("detail-body").innerHTML = nb(refusedLine() + why + table(res, current, planned, hasRefused));
+  detail.hidden = false;
+  wire(tool);
+  preview();
+  focusHeading();
 }
 
-const nameOf = (o) => (o === ABSTAIN ? "blanc ou l'abstention" : nameOfIdx(o));
-const pct = (p, other) => {
-  // whole numbers, unless rounding would make the two values look identical
-  const d = Math.round(100 * p) === Math.round(100 * other) ? 1 : 0;
-  return (100 * p).toLocaleString("fr-FR", { maximumFractionDigits: d, minimumFractionDigits: d });
-};
-
-// Both displayed metrics go up when things improve: « éviter » is 1 − P(an unacceptable candidate wins).
-const avoid = (m) => ({ p: 1 - m.p, diff: -m.diff, se: m.se });
-
-// « augmenteraient : ▲ 23 → 31 sur 100 » in bold green, « baisseraient : ▼ 23 → 20 sur 100 » in bold red,
-// « ne changeraient pas : 23 sur 100 » if the change is within the noise. The arrow keeps it readable without colour.
-function change(m, b) {
-  if (Math.abs(m.diff) <= 2 * m.se) return `ne changeraient pas : ${pct(b.p, b.p)} sur 100`;
-  const up = m.diff > 0;
-  return `${up ? "augmenteraient" : "baisseraient"} : <strong class="${up ? "good" : "bad"}">${up ? "▲" : "▼"} ${pct(b.p, m.p)} → ${pct(m.p, b.p)} sur 100</strong>`;
+function wire(box) {
+  for (const b of box.querySelectorAll("[data-go]")) b.onclick = () => back(b.dataset.go);
+  box.querySelector("[data-act=result]")?.addEventListener("click", shareResult);
+  box.querySelector("[data-act=tool]")?.addEventListener("click", shareTool);
 }
 
-const AVOID = "Les chances d'éviter un candidat que vous jugez inacceptable";
-const SUPPORT_WINS = "Les chances qu'un candidat que vous soutenez gagne";
-
-function effects(row, base, hasSupport, hasUnacc) {
-  const items = [];
-  if (hasUnacc) items.push(`${AVOID} ${change(avoid(row.unacc), avoid(base.unacc))}.`);
-  if (hasSupport) items.push(`${SUPPORT_WINS} ${change(row.support, base.support)}.`);
-  return `<p class="small">Si environ un million d'électeurs comme vous faisaient ce choix :</p><ul class="small">${items.map((x) => `<li>${x}</li>`).join("")}</ul>`;
+// Another list of candidates is another test: the answers are wiped and it starts again at question 1, in place of
+// the current step, so « back » never shows answers given about another list.
+// ponytail: no carry-over (Le Pen → Bardella), one rule instead of a mapping to maintain.
+function restart(s) {
+  scen = s;
+  state.groups = {};
+  state.current = "";
+  from = null;
+  go("current", { push: false });
+  loadData(scen).catch(() => {});
 }
 
-// today's chances, shown when the advice is to keep the planned vote
-function today(base, hasSupport, hasUnacc) {
-  const items = [];
-  if (hasUnacc) items.push(`${AVOID} : ${Math.round(100 * (1 - base.unacc.p))} sur 100.`);
-  if (hasSupport) items.push(`${SUPPORT_WINS} : ${Math.round(100 * base.support.p)} sur 100.`);
-  return `<p class="small">Aujourd'hui :</p><ul class="small">${items.map((x) => `<li>${x}</li>`).join("")}</ul>`;
-}
-
-// small: the advised vote is only slightly better than the planned one, so the headline says so instead of ordering
-function advice(option, current, why, rows, base, hasSupport, hasUnacc, small = false) {
-  const head = option === current
-    ? (current === ABSTAIN ? "Aucun vote ne change nettement les chances" : `Gardez votre vote : <strong>${nameOfIdx(current)}</strong>`)
-    : small ? "Votre choix change peu de chose"
-    : (option === ABSTAIN ? "Votez blanc ou abstenez-vous" : `Votez pour <strong>${nameOfIdx(option)}</strong>`);
-  return `<div class="advice-block"><p class="advice">${head}</p>${why ? `<p>${why}</p>` : ""}` +
-    (option === current ? today(base, hasSupport, hasUnacc) : effects(rows(option), base, hasSupport, hasUnacc)) + `</div>`;
-}
-
-function verdict(res, groups, current, hasSupport, hasUnacc, data, delta) {
-  if (groups.every((g) => g === groups[0])) return `<p class="verdict">Vous avez mis tous les candidats dans le même groupe. Aucun vote ne change donc le résultat pour vous.</p>`;
-  const v = advise(res, current, hasSupport, hasUnacc, groups);
-  const rows = (o) => res.find((r) => r.option === o);
-  const base = rows(current);
-  const now = isEarly(summary) ? "D'après les sondages d'aujourd'hui. " : "";
-  // the gap with the planned vote, for the wording only (largest gain over the objectives the user set)
-  const gap = (o) => Math.max(hasUnacc ? base.unacc.p - rows(o).unacc.p : -1, hasSupport ? rows(o).support.p - base.support.p : -1);
-  const why = (o) => (o === current
-    ? (current === ABSTAIN ? "Selon vos réponses, aucun vote ne fait mieux de façon mesurable." : "Aucun autre vote ne fait mieux de façon mesurable.")
-    : gap(o) < SMALL_GAP ? `${o === ABSTAIN ? "Voter blanc" : `Voter pour <strong>${nameOfIdx(o)}</strong>`} ferait à peine mieux que votre choix actuel.` : "");
-  const pourquoi = (o) => {
-    if (o === current) return "";
-    const ch = decisiveChange(data, current, o, delta);
-    return ch ? help(`<p>Si un million d'électeurs comme vous faisaient ce choix, le second tour changerait dans ${fmt(ch.share)} simulations sur 100. ` +
-      `Le plus souvent, ${nameOfIdx(ch.entered)} y accéderait à la place de ${nameOfIdx(ch.left)}.</p>`, "Pourquoi ?") : "";
-  };
-  const block = (o) => advice(o, current, why(o), rows, base, hasSupport, hasUnacc, o !== current && gap(o) < SMALL_GAP) + pourquoi(o);
-  if (!hasSupport || !hasUnacc || v.forAvoid === v.forSupport) return (now ? `<p class="small muted">${now}</p>` : "") + block(v.forAvoid ?? v.forSupport);
-  return (now ? `<p class="small muted">${now}</p>` : "") +
-    `<h3>Pour éviter un candidat que vous jugez inacceptable</h3>${block(v.forAvoid)}` +
-    `<h3>Pour faire gagner un candidat que vous soutenez</h3>${block(v.forSupport)}`;
-}
-
-
-function table(res, current, hasSupport, hasUnacc) {
-  const base = res.find((r) => r.option === current);
-  const sorted = [...res].sort((a, b) => (hasUnacc ? a.unacc.p - b.unacc.p : b.support.p - a.support.p));
-  const cell = (m, b) => {
-    const text = `${pct(b.p, m.p)} → ${pct(m.p, b.p)}`;
-    if (Math.abs(m.diff) <= 2 * m.se) return text;
-    return `<strong class="${m.diff > 0 ? "good" : "bad"}">${text} ${m.diff > 0 ? "▲" : "▼"}</strong>`;
-  };
-  const head = `<tr><th>Votre vote</th>${hasUnacc ? "<th class='num'>Éviter un candidat inacceptable</th>" : ""}${hasSupport ? "<th class='num'>Un candidat que vous soutenez gagne</th>" : ""}</tr>`;
-  const body = sorted.map((r) => `<tr${r.option === current ? " class='better'" : ""}><td>${r.option === ABSTAIN ? "blanc / abstention" : sc().candidates[r.option].name}${r.option === current ? " (votre choix actuel)" : ""}</td>` +
-    (hasUnacc ? `<td class="num">${r.option === current ? Math.round(100 * (1 - base.unacc.p)) : cell(avoid(r.unacc), avoid(base.unacc))}</td>` : "") +
-    (hasSupport ? `<td class="num">${r.option === current ? Math.round(100 * base.support.p) : cell(r.support, base.support)}</td>` : "") + `</tr>`).join("");
-  return `<details><summary>Voir toutes les options</summary><p class="small muted">Chances sur 100, aujourd'hui → si environ un million d'électeurs comme vous faisaient ce choix. ` +
-    `▲ en vert : les chances augmentent. ▼ en rouge : elles baissent.</p>` +
-    `<div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody></table></div></details>`;
-}
-
-if (firstRoundOver(summary)) {
+function render() {
+  save();
   renderStatus(summary);
+  scenarioTabs(document.getElementById("scenarios"), summary, scen, restart);
+  if (step !== "result") document.getElementById("detail").hidden = true;
+  if (step === "current") return pickCurrent();
+  if (step === "refuse") return pickRefused();
   document.getElementById("caveat").innerHTML = caveat(summary);
+  renderResult();
+}
+
+renderStatus(summary);
+if (firstRoundOver(summary)) {
   document.getElementById("tool").innerHTML = `<p class="box">Le premier tour est passé. Cet outil comparait les votes possibles ` +
     `au premier tour ; il n'a plus d'objet pour le second. <a href="index.html">Retour à l'accueil</a>.</p>`;
+} else if (inBlackout(summary)) {
+  document.getElementById("tool").innerHTML = BLACKOUT; // before the questions, not after them
 } else {
-  renderInputs();
-  update();
+  document.getElementById("lineup").hidden = false;
+  render();
+  loadData(scen).catch(() => {}); // download the simulations while the questions are read
+  // back and forward move between the steps; the answers stay as they are now
+  addEventListener("popstate", (e) => {
+    step = e.state?.step ?? "current";
+    from = e.state?.from ?? null;
+    focusPending = true;
+    render();
+    window.scrollTo(0, 0);
+    focusHeading();
+  });
 }

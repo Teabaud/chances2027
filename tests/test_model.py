@@ -91,6 +91,17 @@ def test_pollster_counts_are_honest() -> None:
             assert s["n_pollsters"] == model.pollsters_testing(POLLS, s["lineup"], ASOF), s["key"]
 
 
+def test_offered_lineups_are_the_reference_and_one_alternative_out() -> None:
+    """Owner's design (2026-12-10): « Attal + Philippe · Attal · Philippe », each also with the other RN name."""
+    day = pd.Timestamp("2026-12-09")
+    ref = model.reference_lineup(POLLS, day)
+    sc = model.build_scenarios(POLLS, ref, day, NAMES)
+    tested = [s for s in sc if not s["derived"]]
+    assert {frozenset(set(ref) - set(s["lineup"])) for s in tested} == {frozenset(), frozenset({"attal"}), frozenset({"philippe"})}
+    twins = {s["base"] for s in sc if s["derived"]}
+    assert twins == {s["key"] for s in tested}, "every tested line-up must have its Bardella twin"
+
+
 def test_missing_bardella_pairs_fail_loudly() -> None:
     try:
         model.swap_r2_delta(POLLS[(POLLS["round"] == 2) & (POLLS.candidate != "bardella")], "le-pen", "bardella")

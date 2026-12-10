@@ -22,7 +22,7 @@ from aggregate import (
     pollsters_testing,
     r1_average,
     r2_averages,
-    tested_counts,
+    tested_counts,  # noqa: F401 — re-exported for the tests
 )
 from alerts import warn
 from blackout import R1_DATE as R1_DAY
@@ -45,6 +45,9 @@ QUANTILES = [0.05, 0.1, 0.5, 0.9, 0.95]
 REFERENCE_COVERAGE = 0.5  # in the reference line-up if in ≥ half the recent R1 hypotheses, pollsters weighted equally
 MIN_LINEUP_POLLSTERS = 3  # an alternative line-up is offered only if this many pollsters tested it recently
 MIN_DELTA_POLLS = 3  # the derived scenario needs this many polls that tested both SWAP names
+# The visitor can take one of these out of the reference line-up (site: « Attal + Philippe · Attal · Philippe »),
+# each line-up offered only while MIN_LINEUP_POLLSTERS tested it. Which candidates: the owner's call (2026-12-10).
+ALTERNATIVES: tuple[str, ...] = ("attal", "philippe")
 # One RN candidate is estimated from the polls of the other: whichever the polls cover is in the reference line-up,
 # the other is derived. Set to None once the candidacy is settled.
 SWAP: tuple[str, str] | None = ("le-pen", "bardella")
@@ -202,17 +205,10 @@ def lineup_label(lineup: list[str], reference: list[str], names: dict[str, str])
 
 
 def tested_lineups(r1: pd.DataFrame, reference: list[str], asof: pd.Timestamp) -> list[list[str]]:
-    """Line-ups (sets of major candidates) tested by ≥ MIN_LINEUP_POLLSTERS pollsters recently, the reference
-    first. Minor reference candidates are kept in every line-up."""
-    major, counts = tested_counts(r1, asof)
-    minors = [c for c in reference if c not in major]
-    ref_major = frozenset(set(reference) & major)
-    others = [
-        m
-        for m, n in sorted(counts.items(), key=lambda kv: -kv[1])
-        if n >= MIN_LINEUP_POLLSTERS and m != ref_major
-    ]
-    return [reference] + [sorted(m) + minors for m in others]
+    """The reference line-up, then the reference without one of ALTERNATIVES, for each such line-up tested by
+    ≥ MIN_LINEUP_POLLSTERS pollsters recently."""
+    without = [[c for c in reference if c != alt] for alt in ALTERNATIVES if alt in reference]
+    return [reference] + [lu for lu in without if pollsters_testing(r1, lu, asof) >= MIN_LINEUP_POLLSTERS]
 
 
 def reference_lineup(polls: pd.DataFrame, asof: pd.Timestamp) -> list[str]:
@@ -281,35 +277,39 @@ def build_scenarios(
                 "polled": polled,
                 "n_pollsters": n_pollsters,
                 "delta_polls": None,
+                "base": None,
                 "label": "Liste de référence" if is_ref else lineup_label(lineup, reference, names),
             }
         )
-    avg = r1_average(r1, reference, asof, d1)
     pair = swap_pair(reference)
-    if derived and pair and not avg.polls.empty:  # a reference line-up has no past before pollsters first tested it
-        name_out, name_in = pair
-        try:
-            delta1, se1, n1 = swap_r1_delta(r1, name_out, name_in)
-            delta2, se2, _ = swap_r2_delta(r2, name_out, name_in)
-        except ValueError:
-            return out  # main() reports it for today; past dates simply have no derived history
+    if not (derived and pair and out):
+        return out
+    name_out, name_in = pair
+    try:
+        delta1, se1, n1 = swap_r1_delta(r1, name_out, name_in)
+        delta2, se2, _ = swap_r2_delta(r2, name_out, name_in)
+    except ValueError:
+        return out  # main() reports it for today; past dates simply have no derived history
+    polled_d = as_swap(polled, name_out, name_in, delta2, se2)
+    # ponytail: one gap for every line-up, i.e. the Le Pen/Bardella gap is assumed not to depend on who else runs
+    for base in [s for s in out if name_out in s["lineup"]]:
+        avg = base["avg"]
         shares = avg.shares.rename({name_out: name_in})
         log_s = np.log(shares) + delta1.reindex(shares.index).fillna(0)
         shares_d = (100 * np.exp(log_s) / np.exp(log_s).sum()).sort_values(ascending=False)
         out.append(
             {
-                "key": "sw-" + lineup_id(reference),
-                "d2": d2,
+                **base,
+                "key": "sw-" + base["key"],
                 "derived": True,
                 "swap": [name_out, name_in],
-                "lineup": [name_in if c == name_out else c for c in reference],
-                "reference": True,
+                "lineup": [name_in if c == name_out else c for c in base["lineup"]],
                 "avg": type(avg)(shares_d, avg.d_eff, avg.polls),
                 "extra_sd": se1.reindex(shares_d.index).fillna(0).to_numpy(),
-                "polled": as_swap(polled, name_out, name_in, delta2, se2),
+                "polled": polled_d,
                 "n_pollsters": None,
                 "delta_polls": n1,
-                "label": "Liste de référence",
+                "base": base["key"],
             }
         )
     return out
@@ -352,6 +352,7 @@ def build_r2_scenario(
         "polled": polled,
         "n_pollsters": int(used.pollster.nunique()),
         "delta_polls": None,
+        "base": None,
         "label": "Second tour",
     }
 
@@ -481,7 +482,7 @@ def simulate_all(
 
 
 def scenario_summary(sc: dict, sim: dict, names: dict[str, str]) -> dict:
-    fields = ["derived", "swap", "lineup", "reference", "label", "n_pollsters", "delta_polls"]
+    fields = ["derived", "swap", "lineup", "reference", "label", "n_pollsters", "delta_polls", "base"]
     return {
         **{k: sc[k] for k in fields},
         "d_eff": sc["avg"].d_eff,
@@ -529,6 +530,7 @@ def main(asof: pd.Timestamp | None = None) -> None:
         "constants": {
             "window_days": R1_WINDOW_DAYS,
             "min_lineup_pollsters": MIN_LINEUP_POLLSTERS,
+            "alternatives": list(ALTERNATIVES),
             "late_days": backtest["late_days"],
             "blackout": [[a.isoformat(), b.isoformat()] for a, b in BLACKOUT],
         },
@@ -598,8 +600,10 @@ def backfill_history() -> None:
     reference = offered[summary["reference"]]["lineup"]  # today's: the scenario keys offered derive from it
     p1, p2, rn_bias = load_params()
     for d in dates:
-        todo = [s["lineup"] for k, s in offered.items() if not s["derived"] and (d, k) not in have]
-        need_derived = any(s["derived"] and (d, k) not in have for k, s in offered.items())
+        missing = [k for k in offered if (d, k) not in have]
+        # a derived scenario is built from its tested line-up: that one is rebuilt too
+        todo = [offered[k]["lineup"] for k in {offered[k]["base"] or k for k in missing}]
+        need_derived = any(offered[k]["derived"] for k in missing)
         if not todo and not need_derived:
             continue
         asof = pd.Timestamp(d)

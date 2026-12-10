@@ -1,4 +1,4 @@
-// Pure decision logic for « Mon vote » (no DOM). Works on the exported simulations:
+// Pure decision logic for « Faire le test » (no DOM). Works on the exported simulations:
 // r1: S×K first-round shares, r2: S×P second-round shares of the lower-indexed candidate of each pair.
 // A bloc of N voters "like you" moves from their current intention to another option; second-round
 // preferences are unchanged (same voters, already in the polls). Common random numbers throughout.
@@ -60,15 +60,18 @@ function paired(winOpt, winBase, good) {
 }
 
 // groups[c] ∈ {SUPPORT, ACCEPTABLE, UNACCEPTABLE}; current ∈ candidate index or ABSTAIN.
-// Returns per option: P(a supported candidate wins), P(an unacceptable one wins), paired diffs vs current.
+// The group codes are also the value of each outcome: a candidate you vote for wins = 2, an acceptable one = 1, one you
+// refuse = 0. Per option: P(a supported candidate wins), P(a refused one wins), the expected value (score), paired with
+// the current vote.
 export function evaluate(data, groups, current, delta, options) {
   const supported = Int8Array.from(groups, (g) => (g === SUPPORT ? 1 : 0));
   const unacceptable = Int8Array.from(groups, (g) => (g === UNACCEPTABLE ? 1 : 0));
+  const value = Int8Array.from(groups);
   const base = winners(data, current, current, 0);
   return options.map((opt) => {
     const w = opt === current ? base : winners(data, current, opt, delta);
     // winners kept so two options can be compared draw by draw (same simulations: much less noise)
-    return { option: opt, support: paired(w, base, supported), unacc: paired(w, base, unacceptable), winners: w };
+    return { option: opt, support: paired(w, base, supported), unacc: paired(w, base, unacceptable), score: paired(w, base, value), winners: w };
   });
 }
 
@@ -91,27 +94,21 @@ export function decisiveChange(data, from, to, delta) {
   return { share: changed / data.S, entered, left };
 }
 
-// Advice for each objective, from one simulated group of voters « like you » (res = evaluate(...)).
-// For each objective, the option with the best result. Options whose gap to that best result is within the simulation
-// noise (compared draw by draw on the same simulations) count as equally good; among them, the one the user likes
-// most: a supported candidate, then the planned vote, then an acceptable candidate, then blank/abstention.
-// The planned vote is never advised if the user marked it unacceptable. Size of the gap is for the wording, not here.
-// Returns { forAvoid, forSupport } (option indices; null for an objective the user did not set).
-export function advise(res, current, hasSupport, hasUnacc, groups) {
-  const good = { unacc: Int8Array.from(groups, (g) => (g === UNACCEPTABLE ? 1 : 0)), support: Int8Array.from(groups, (g) => (g === SUPPORT ? 1 : 0)) };
-  const value = (r, key) => (key === "unacc" ? 1 - r.unacc.p : r.support.p); // higher is better for both
-  const rank = (o) => (o === current ? (o !== ABSTAIN && groups[o] === UNACCEPTABLE ? -1 : o !== ABSTAIN && groups[o] === SUPPORT ? 3 : 1.5)
-    : o === ABSTAIN ? 0.5 : groups[o] === SUPPORT ? 2 : groups[o]);
-  const allowed = res.filter((r) => rank(r.option) >= 0);
-  const bestFor = (key) => {
-    const top = allowed.reduce((a, b) => (value(b, key) > value(a, key) ? b : a));
-    const sign = key === "unacc" ? -1 : 1; // paired() counts « good » outcomes; for unacc, fewer is better
-    const equal = allowed.filter((r) => {
-      if (r === top) return true;
-      const d = paired(top.winners, r.winners, good[key]);
-      return Math.abs(sign * d.diff) <= 2 * d.se;
-    });
-    return equal.sort((a, b) => rank(b.option) - rank(a.option) || value(b, key) - value(a, key))[0].option;
-  };
-  return { forAvoid: hasUnacc ? bestFor("unacc") : null, forSupport: hasSupport ? bestFor("support") : null };
+// The advice: the vote with the best expected value (res = evaluate(...)). One objective, so one answer: no trade-off
+// left to the voter. Options whose score is within the simulation noise of the best (compared draw by draw) count as
+// equally good; among them, the one the user likes most: the planned vote if supported, another supported candidate,
+// the planned vote, an acceptable candidate, then blank/abstention. Never a refused candidate, even the planned one.
+// The size of the gain is for the wording, not here. Returns an option index or ABSTAIN.
+export function advise(res, current, groups) {
+  const rank = (o) => (o === current ? (o !== ABSTAIN && groups[o] === SUPPORT ? 3 : 1.5)
+    : o === ABSTAIN ? 0.5 : groups[o]);
+  const allowed = res.filter((r) => r.option === ABSTAIN || groups[r.option] !== UNACCEPTABLE);
+  const value = Int8Array.from(groups);
+  const top = allowed.reduce((a, b) => (b.score.p > a.score.p ? b : a));
+  const equal = allowed.filter((r) => {
+    if (r === top) return true;
+    const d = paired(top.winners, r.winners, value);
+    return Math.abs(d.diff) <= 2 * d.se;
+  });
+  return equal.sort((a, b) => rank(b.option) - rank(a.option) || b.score.p - a.score.p)[0].option;
 }

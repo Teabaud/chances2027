@@ -1,0 +1,60 @@
+/* « Faire le test »: flow-only layout. Colours, type and components (.slip, .btn, .numbers…) live in style.css. */
+
+/* the two questions */
+.step-count { margin: 24px 0 0; font-size: 0.85rem; color: var(--ink-2); }
+.flow .progress { margin-top: 8px; }
+.flow h1 { margin-top: 18px; }
+.flow h1:focus { outline: none; }
+.flow .hint { color: var(--ink-2); margin: 0 0 4px; }
+.slip.wide { grid-column: 1 / -1; aspect-ratio: auto; min-height: 64px; }
+/* unacceptable: the name struck through and an « Inacceptable » label under it, not a mark that reads as « remove » */
+[data-step="refuse"] .slip[aria-pressed="true"]::after { content: "Inacceptable"; position: static; margin-top: 4px; padding: 1px 8px; font-size: 0.75rem; font-weight: 700; background: var(--paper-ink); color: var(--paper); }
+[data-step="refuse"] .slip[aria-pressed="true"] .last { text-decoration: line-through; text-decoration-thickness: 2px; }
+/* Continue / Back stay in reach on a phone while the slips scroll under them */
+.step-actions { position: sticky; bottom: 0; margin: 0; padding: 18px 0 20px; background: linear-gradient(transparent, var(--page) 35%); }
+
+/* the result: the answer, the slip, one sentence, then sharing */
+.reveal { text-align: center; }
+.reveal h1 { margin: 28px auto 18px; max-width: 20ch; }
+.reveal h1:focus { outline: none; }
+.result-slip { width: min(300px, 80%); margin: 0 auto 18px; }
+.result-slip .first { font-size: 1rem; }
+.result-slip .last { font-size: 1.5rem; }
+.reveal .note { margin: 0 auto 6px; max-width: 32em; font-size: 1.06rem; }
+.share { text-align: center; margin-top: 20px; }
+.share > .btn.primary { width: 100%; max-width: 360px; }
+.share .actions { justify-content: center; margin: 12px 0 0; }
+.actions.center { justify-content: center; }
+
+/* the detail, folded */
+details.detail { margin-top: 28px; border-top: 1px solid var(--rule); padding-top: 8px; }
+details.detail > summary { padding: 8px 0; }
+.lede { margin: 16px 0 0; font-weight: 700; }
+.numbers .dir { display: block; font-size: 0.85rem; font-weight: 700; }
+.numbers .same { color: var(--ink-2); }
+.numbers .fig small { font-size: 0.75rem; font-weight: 400; color: var(--ink-2); }
+/* on a phone: two readable slips per row (the ballot scrolls; the buttons stay in reach) */
+@media (max-width: 520px) {
+  .flow .slips .slip { aspect-ratio: auto; min-height: 66px; padding: 6px; }
+  .flow .slips .slip .first { font-size: 0.85rem; }
+  .flow .slips .slip .last { font-size: 1rem; letter-spacing: 0.02em; overflow-wrap: normal; }
+  .flow h1 { font-size: 1.7rem; }
+}
+/* on a wide screen: four smaller slips per row, so the whole ballot is in view */
+@media (min-width: 700px) {
+  .flow .slips { grid-template-columns: repeat(4, 1fr); }
+  .flow .slips .slip { aspect-ratio: auto; min-height: 84px; }
+  .flow .slips .slip.wide { min-height: 52px; }
+}
+.reveal .instead { margin: -8px auto 14px; color: var(--ink-2); }
+/* the share preview: exactly what « Partager » sends */
+.share .preview { display: flex; gap: 12px; align-items: flex-start; text-align: left; max-width: 420px; margin: 14px auto 0; }
+.share .preview img { flex: none; width: 96px; height: 96px; border: 1px solid var(--rule); background: var(--page); }
+.share .preview p { margin: 0; color: var(--ink-2); }
+.share input[type="checkbox"] { width: 22px; height: 22px; margin: 0; }
+.share label { min-height: 44px; }
+/* the effects of the advised vote, right under the slip: bigger than in a table, the new figure coloured + ▲/▼ */
+.reveal .numbers { max-width: 26em; margin: 8px auto 2px; text-align: left; }
+.reveal .numbers .fig { font-size: 1.6rem; }
+.reveal .numbers + .small { margin: 0 auto 8px; }
+.share .copied { margin: 8px auto 0; max-width: 32em; }
