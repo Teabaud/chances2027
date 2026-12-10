@@ -75,7 +75,9 @@ export function evaluate(data, groups, current, delta, options) {
   });
 }
 
-// Which second-round change does the move cause most often? Returns {share, entered, left} or null.
+// Which second-round change does the move cause most often? Returns {share, entered, left, swapShare, stayed} or null:
+// share of draws where the run-off changes at all, the most common swap and its share, and who most often faces the
+// newcomer in that swap (for « le second tour opposerait alors … »).
 export function decisiveChange(data, from, to, delta) {
   const before = finalists(data, from, from, 0), after = finalists(data, from, to, delta);
   const counts = new Map();
@@ -89,9 +91,17 @@ export function decisiveChange(data, from, to, delta) {
     counts.set(key, (counts.get(key) || 0) + 1);
   }
   if (!changed) return null;
-  const [key] = [...counts.entries()].sort((x, y) => y[1] - x[1])[0];
+  const [key, n] = [...counts.entries()].sort((x, y) => y[1] - x[1])[0];
   const [entered, left] = key.split("|").map(Number);
-  return { share: changed / data.S, entered, left };
+  const others = new Map();
+  for (let s = 0; s < data.S; s++) {
+    const b = [before[2 * s], before[2 * s + 1]], a = [after[2 * s], after[2 * s + 1]];
+    if (!b.includes(left) || b.includes(entered) || !a.includes(entered) || a.includes(left)) continue;
+    const o = a[0] === entered ? a[1] : a[0];
+    if (b.includes(o)) others.set(o, (others.get(o) || 0) + 1); // the same opponent before and after
+  }
+  const stayed = others.size ? [...others.entries()].sort((x, y) => y[1] - x[1])[0][0] : null;
+  return { share: changed / data.S, entered, left, swapShare: n / data.S, stayed };
 }
 
 // The advice: the vote with the best expected value (res = evaluate(...)). One objective, so one answer: no trade-off
