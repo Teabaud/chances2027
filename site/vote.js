@@ -288,7 +288,7 @@ async function shareResult(e) {
 
 async function shareTool(e) {
   const day = new Date(summary.r1_date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
-  const text = `${nb(`Présidentielle : le ${day}, ton vote peut-il changer le second tour ? ${ASK}`)} ${toolUrl()}`;
+  const text = `${nb(`Présidentielle : le ${day}, ton vote peut-il changer l'élection ? ${ASK}`)} ${toolUrl()}`;
   if (navigator.share) {
     try { await navigator.share({ text }); } catch { /* share sheet closed */ }
     return;
