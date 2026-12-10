@@ -200,7 +200,7 @@ function message() {
   const said = "D'après les sondages, ";
   if (kept && current === ABSTAIN) return `${said}aucun vote ne change nettement le second tour pour moi.`;
   if (current === ABSTAIN) return `${said}tous les votes ne se valent pas.`;
-  return said + (kept ? "voter pour mon candidat préféré reste le mieux."
+  return said + (kept ? "mon meilleur vote reste mon candidat préféré."
     : small ? "un autre vote ferait à peine mieux que mon candidat préféré."
       : "il vaut mieux ne pas voter pour mon candidat préféré.");
 }
