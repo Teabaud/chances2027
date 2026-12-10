@@ -87,7 +87,7 @@ header nav a[aria-current="page"] { color: var(--ink); text-decoration: underlin
 header nav a.btn { color: var(--kraft-ink); }
 
 /* buttons: secondary = a white slip, primary = the envelope, quiet = text */
-.btn, .tabs button {
+.btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   font: inherit; font-weight: 700; font-size: 1rem; line-height: 1.2; text-decoration: none;
   padding: 12px 20px; min-height: 46px; border-radius: 3px; cursor: pointer;
@@ -141,13 +141,21 @@ button.slip:hover { transform: translateY(-2px); }
 .hero h1 { font-size: 2.9rem; line-height: 1.05; letter-spacing: -0.02em; margin: 36px 0 14px; max-width: 14ch; }
 @media (max-width: 520px) { .hero h1 { font-size: 2.2rem; } }
 /* scenario picker */
-details.scen { margin: 8px 0 4px; }
-details.scen > summary { font-weight: 400; font-size: 0.92rem; color: var(--ink-2); }
-details.scen > summary strong { color: var(--ink); }
-.tabs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
-.tabs button { min-height: 44px; padding: 6px 12px; font-size: 0.88rem; font-weight: 400; }
-.tabs button[aria-pressed="true"] { background: var(--ink); color: var(--slip); border-color: var(--ink); }
-.tabs button:disabled { opacity: 0.4; cursor: not-allowed; }
+/* scenario rows (scenarioTabs): native radios drawn as one strip of joined buttons */
+.choice { display: flex; flex-wrap: wrap; margin: 10px 0; }
+.choice label { position: relative; }
+.choice input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.choice span {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 6px 14px; margin-left: -1px;
+  font-size: 0.92rem; cursor: pointer; background: var(--slip); color: var(--ink); border: 1px solid var(--slip-edge);
+}
+.choice label:first-child span { margin-left: 0; border-radius: 3px 0 0 3px; }
+.choice label:last-child span { border-radius: 0 3px 3px 0; }
+/* the joined borders overlap by 1px: a hovered, chosen or focused button is lifted so all four of its sides show */
+.choice span:hover, .choice input:checked + span, .choice input:focus-visible + span { position: relative; z-index: 1; }
+.choice span:hover { border-color: var(--ink-3); }
+.choice input:checked + span { background: var(--ink); color: var(--slip); border-color: var(--ink); z-index: 2; }
+.choice input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; z-index: 3; }
 
 /* charts */
 .chart { width: 100%; overflow: visible; }
