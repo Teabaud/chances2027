@@ -45,8 +45,6 @@ function render() {
     document.getElementById("lineup-label").textContent =
       `Liste de candidats : ${[...box.querySelectorAll("input:checked + span")].map((x) => x.textContent).join(", ")}`;
   }
-  document.getElementById("asof").textContent =
-    `D'après les sondages publiés jusqu'au ${frDate(summary.asof)}. Premier tour le ${frDate(summary.r1_date)}, second tour le ${frDate(summary.r2_date)}.`;
   document.getElementById("caveat").innerHTML = caveat(summary);
   renderStatus(summary);
   ask();

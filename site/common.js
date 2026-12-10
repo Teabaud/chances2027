@@ -186,7 +186,7 @@ function swapSentence(summary) {
   if (!k) return "";
   const [inRef, swapped] = summary.scenarios[k].swap;
   return ` Pour ${nameOf(summary, k, swapped)} à la place ${elide("de", nameOf(summary, summary.reference, inRef))}, ` +
-    `choisissez « ${nameOf(summary, k, swapped)} » au-dessus des chiffres.`;
+    `choisissez « ${nameOf(summary, k, swapped)} » dans la liste de candidats.`;
 }
 
 // One-line caveat that opens on click. Far from the vote: « ces chiffres bougeront encore ». Closer: « pas un sondage ».
@@ -194,18 +194,21 @@ export function caveat(summary) {
   const notPoll = "Ces chiffres ne sont pas un sondage. Ce sont des chances calculées à partir des sondages et de leurs erreurs passées. " +
     "Un candidat à 25 chances sur 100 gagne une fois sur quatre.";
   const events = "<p>Le modèle ne prévoit pas les événements à venir, comme une décision de justice ou le retrait d'un candidat.</p>";
-  if (!isEarly(summary)) return help(`<p>${notPoll}</p>${events}`, "Ces chiffres ne sont pas un sondage. En savoir plus");
+  // one fold for everything about the data: its date on the folded line, the rounds' dates and the warnings inside
+  const asof = `D'après les sondages publiés jusqu'au ${frDate(summary.asof)}.`;
   const days = daysToVote(summary);
+  const rounds = `premier tour le ${frDate(summary.r1_date)}, second tour le ${frDate(summary.r2_date)}.`;
+  if (!isEarly(summary)) return help(`<p>${rounds[0].toUpperCase()}${rounds.slice(1)}</p><p>${notPoll}</p>${events}`, `${asof} Ces chiffres ne sont pas un sondage.`);
   const mae = summary.mae_by_horizon;
   const horizons = Object.keys(mae).map(Number).sort((a, b) => a - b);
   const now = mae[horizons.filter((h) => h <= days).at(-1) ?? horizons.at(-1)];
   const lateH = horizons.filter((h) => h <= summary.constants.late_days);
   const late = lateH.reduce((t, h) => t + mae[h], 0) / lateH.length;
   const fmt = (x, d) => x.toLocaleString("fr-FR", { maximumFractionDigits: d });
-  return help(`<p>${notPoll}</p><p>À ${days} jours du vote, les sondages se sont trompés en moyenne de ${fmt(now, 0)} points par candidat lors des présidentielles passées. ` +
+  return help(`<p>Le vote est dans ${days} jours : ${rounds}</p><p>${notPoll}</p><p>À ${days} jours du vote, les sondages se sont trompés en moyenne de ${fmt(now, 0)} points par candidat lors des présidentielles passées. ` +
     `Ils se précisent à mesure que la campagne avance : l'écart n'était plus que de ${fmt(late, 1)} point environ dans les deux dernières semaines. ` +
     `Suivez l'évolution ici, jour après jour.</p>` +
     `<p>Le modèle ne prévoit pas les événements à venir : une décision de justice, le retrait d'un candidat, une alliance ou une primaire.` +
     `${swapSentence(summary)}</p>`,
-    `Le vote est dans ${days} jours : ces chiffres bougeront encore beaucoup, et ne tiennent pas compte des événements à venir. En savoir plus`);
+    `${asof} Ces chiffres vont encore bouger.`);
 }
