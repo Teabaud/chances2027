@@ -24,6 +24,8 @@
 .share { text-align: center; margin-top: 20px; }
 .share > .btn.primary { width: 100%; max-width: 360px; }
 .share .actions { justify-content: center; margin: 12px 0 0; }
+.share-title { margin: 0; font-weight: 700; }
+.share-links { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 14px 0 0; }
 .actions.center { justify-content: center; }
 
 /* the detail, folded */
@@ -48,9 +50,7 @@ details.detail > summary { padding: 8px 0; }
 }
 .reveal .instead { margin: -8px auto 14px; color: var(--ink-2); }
 /* the share preview: exactly what « Partager » sends */
-.share .preview { display: flex; gap: 12px; align-items: flex-start; text-align: left; max-width: 420px; margin: 14px auto 0; }
-.share .preview img { flex: none; width: 96px; height: 96px; border: 1px solid var(--rule); background: var(--page); }
-.share .preview p { margin: 0; color: var(--ink-2); }
+.share .preview { max-width: 420px; margin: 14px auto 0; color: var(--ink-2); }
 .share input[type="checkbox"] { width: 22px; height: 22px; margin: 0; }
 .share label { min-height: 44px; }
 /* the effects of the advised vote, right under the slip: bigger than in a table, the new figure coloured + ▲/▼ */
