@@ -379,8 +379,8 @@ function whyText(ch) {
   if (pE === null || pL === null || !S) return first + "</p>";
   const [a, b] = [pct(pE, -1), pct(pL, -1)];
   const more = a === b ? "autant de" : pE > pL ? "plus de" : "moins de";
-  return first + ` D'après les sondages, ${S} a ${more} chances de gagner contre ${E} que contre ${L}` +
-    ` (${a} fois sur 100 au lieu de ${b}).</p>`;
+  return first + ` D'après les sondages, ${S} a ${more} chances de gagner contre ${E} (${a} fois sur 100)` +
+    ` que contre ${L} (${b} fois sur 100).</p>`;
 }
 
 function wire(box) {
