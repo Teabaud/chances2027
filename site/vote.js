@@ -348,9 +348,14 @@ async function renderResult() {
   // a switch explains itself right under its figures, folded: who reaches the run-off instead of whom, who wins those
   // duels, then what the figures assume. A surprising advice (vote for an opponent) otherwise reads as a broken tool.
   const ch = !kept && decisiveChange(data, current, o, delta);
-  const like = "Ces chiffres valent si les électeurs qui pensent comme vous font de même.";
+  const like = "Ces chiffres valent si environ un million d'électeurs qui pensent comme vous font de même.";
   const dated = `Sondages du ${frDate(summary.asof)}.${early}`;
-  const tail = ch ? `<details class="help explain"><summary>Explication</summary><div>${whyText(ch)}<p class="small muted">${like} ${dated}</p></div></details>`
+  // ponytail: the first paragraph of « Voir le détail »'s fold again, here where the question arises; edit both
+  const million = `<details class="help"><summary>Pourquoi un million d'électeurs ?</summary><div><p>Une seule voix ne décide ` +
+    `presque jamais d'une présidentielle, moins d'une fois sur dix millions. L'outil raisonne donc pour un groupe d'électeurs ` +
+    `qui pensent comme vous et feraient le même choix, environ un million de personnes.</p></div></details>`;
+  const tail = ch ? `<details class="help explain"><summary>Explication</summary><div>${whyText(ch)}<p class="small muted">${dated}</p>` +
+      `<p class="small muted">${like}</p>${million}</div></details>`
     : (kept ? "" : `<p class="small muted">${like}</p>`) + `<p class="small muted">${dated}</p>`;
 
   tool.innerHTML = nb(`<div class="reveal"><h1 tabindex="-1">${head}</h1>${slip}${instead}` +
