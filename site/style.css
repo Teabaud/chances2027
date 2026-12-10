@@ -212,10 +212,10 @@ footer { border-top: 1px solid var(--rule); margin-top: 56px; padding-top: 16px;
 
 /* the effect of a vote, under the slip: « Éviter … 21 → 35 ▲ » as a list of lines */
 .numbers { list-style: none; padding: 0; margin: 12px 0; }
-.numbers li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.numbers li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
 .numbers li:last-child { border-bottom: 0; }
 .numbers .what { color: var(--ink-2); }
-.numbers .fig { font-size: 1.35rem; font-weight: 700; white-space: nowrap; }
+.numbers .fig { font-size: 1.35rem; font-weight: 700; margin-left: auto; }
 /* blank or abstain: the slip with no name */
 .slip.blank .last { color: var(--paper-ink-2); font-weight: 400; text-transform: none; letter-spacing: 0; }
 .history .chart { min-height: 240px; }

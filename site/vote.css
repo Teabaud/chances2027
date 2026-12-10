@@ -24,7 +24,6 @@
 .reveal .note { margin: 0 auto 6px; max-width: 32em; font-size: 1.06rem; }
 .share { text-align: center; margin-top: 20px; }
 .share > .btn.primary { width: 100%; max-width: 360px; }
-.share label { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 10px 0 0; color: var(--ink-2); cursor: pointer; }
 .share .actions { justify-content: center; margin: 12px 0 0; }
 .actions.center { justify-content: center; }
 
