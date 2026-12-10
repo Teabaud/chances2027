@@ -170,8 +170,9 @@ function numbers(row, base, planned, hasRefused) {
 
 // the table: one decimal everywhere, so a column never mixes « 6 » and « 6,4 »
 const pct1 = (p) => (p < 0.005 ? "moins de 1" : p > 0.995 ? "plus de 99" : (100 * p).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
-const cell = (m, b) => {
-  const text = `${pct1(b.p)} → ${pct1(m.p)}`;
+// only the figure with this vote: today's is on the « votre choix actuel » row, a « 98,1 → 97,9 » in every row confused readers
+const cell = (m) => {
+  const text = pct1(m.p);
   if (within(m)) return text;
   return `<strong class="${m.diff > 0 ? "good" : "bad"}">${text} ${m.diff > 0 ? "▲" : "▼"}</strong>`;
 };
@@ -181,9 +182,9 @@ function table(res, current, planned, hasRefused) {
   const sorted = [...res].sort((a, b) => b.score.p - a.score.p);
   const head = `<tr><th>Vote</th>${hasRefused ? `<th class='num'>Chances d'éviter ${refusedNames()}</th>` : ""}${planned !== null ? `<th class='num'>${nameOfIdx(planned)} gagne</th>` : ""}</tr>`;
   const body = sorted.map((r) => `<tr${r.option === current ? " class='better'" : ""}><td>${r.option === ABSTAIN ? "blanc ou abstention" : nameOfIdx(r.option)}${r.option === current ? " (votre choix actuel)" : ""}</td>` +
-    (hasRefused ? `<td class="num">${r.option === current ? pct1(1 - base.unacc.p) : cell(avoid(r.unacc), avoid(base.unacc))}</td>` : "") +
-    (planned !== null ? `<td class="num">${r.option === current ? pct1(base.support.p) : cell(r.support, base.support)}</td>` : "") + `</tr>`).join("");
-  return `<details class="help"><summary>Comparer tous les votes</summary><p class="small muted">Chances sur 100, aujourd'hui → avec ce choix. ` +
+    (hasRefused ? `<td class="num">${r.option === current ? pct1(1 - base.unacc.p) : cell(avoid(r.unacc))}</td>` : "") +
+    (planned !== null ? `<td class="num">${r.option === current ? pct1(base.support.p) : cell(r.support)}</td>` : "") + `</tr>`).join("");
+  return `<details class="help"><summary>Comparer tous les votes</summary><p class="small muted">Chances sur 100 avec chaque vote. ▲ ou ▼ : plus ou moins qu'avec votre choix actuel. ` +
     `Du meilleur au moins bon pour vous.</p><div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody></table></div></details>`;
 }
 
