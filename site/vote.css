@@ -1,4 +1,4 @@
-/* « Trouver mon vote »: flow-only layout. Colours, type and components (.slip, .btn, .numbers…) live in style.css. */
+/* « Faire le test »: flow-only layout. Colours, type and components (.slip, .btn, .numbers…) live in style.css. */
 
 /* the two questions */
 .step-count { margin: 24px 0 0; font-size: 0.85rem; color: var(--ink-2); }
@@ -8,8 +8,8 @@
 .flow .hint { color: var(--ink-2); margin: 0 0 4px; }
 .slip .note { margin-top: 4px; font-size: 0.72rem; color: var(--paper-ink-2); }
 .slip.wide { grid-column: 1 / -1; aspect-ratio: auto; min-height: 64px; }
-/* refused: the name struck through and a « Refusé » band, not a mark that reads as « remove » */
-[data-step="refuse"] .slip[aria-pressed="true"]::after { content: "Refusé"; top: 0; right: 0; padding: 2px 8px; font-size: 0.75rem; background: var(--paper-ink); color: var(--paper); }
+/* unacceptable: the name struck through and an « Inacceptable » label under it, not a mark that reads as « remove » */
+[data-step="refuse"] .slip[aria-pressed="true"]::after { content: "Inacceptable"; position: static; margin-top: 4px; padding: 1px 8px; font-size: 0.75rem; font-weight: 700; background: var(--paper-ink); color: var(--paper); }
 [data-step="refuse"] .slip[aria-pressed="true"] .last { text-decoration: line-through; text-decoration-thickness: 2px; }
 .slip[aria-disabled="true"] .note { font-weight: 700; color: var(--paper-ink); }
 .intro { margin: 20px 0 0; }
@@ -59,3 +59,9 @@ details.detail > summary { padding: 8px 0; }
 .share .preview p { margin: 0; color: var(--ink-2); }
 .share input[type="checkbox"] { width: 22px; height: 22px; margin: 0; }
 .share label { min-height: 44px; }
+/* the effects of the advised vote: one short line each, the new figure in bold */
+.reveal .effects { list-style: none; padding: 0; margin: 0 auto 2px; font-size: 1.06rem; }
+.reveal .effects li { margin: 8px 0; }
+.reveal .effects .fig { display: block; }
+.reveal .effects + .small { margin: 0 auto 8px; }
+.share .copied { margin: 8px auto 0; max-width: 32em; }

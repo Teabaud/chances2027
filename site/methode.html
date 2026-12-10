@@ -13,7 +13,7 @@
   <a class="brand" href="index.html">Présidentielle 2027</a>
   <a href="index.html">La course</a>
   <a href="methode.html" aria-current="page">Méthode</a>
-  <a class="btn primary" href="vote.html">Trouver mon vote</a>
+  <a class="btn primary" href="vote.html">Faire le test</a>
 </nav></header>
 <main>
   <h1>Méthode</h1>
@@ -78,17 +78,17 @@
     que la référence, mais seulement parmi celles qu'au moins 3 instituts ont testées ces 45 derniers jours. Les chiffres viennent alors
     directement de ces sondages. Nous ne faisons aucune hypothèse sur le report des électeurs d'un candidat absent.</p>
 
-  <h2>5. « Trouver mon vote »</h2>
-  <p>L'outil pose deux questions : pour qui vous comptez voter, et qui vous refusez. Les autres candidats comptent comme acceptables.</p>
+  <h2>5. « Faire le test »</h2>
+  <p>Le test pose deux questions : pour qui vous comptez voter, et quels candidats sont inacceptables pour vous. Les autres candidats comptent comme acceptables.</p>
   <p>Il reprend les 10 000 simulations. Pour chaque vote possible, il déplace un groupe d'électeurs qui pensent comme vous,
     de votre intention actuelle vers ce vote. Il recalcule qui va au second tour et qui gagne. Chaque issue reçoit une valeur :
-    2 si le candidat pour qui vous comptiez voter gagne, 1 si c'est un candidat acceptable, 0 si c'est un candidat que vous refusez.
+    2 si le candidat pour qui vous comptiez voter gagne, 1 si c'est un candidat acceptable, 0 si c'est un candidat inacceptable pour vous.
     L'outil conseille le vote dont la valeur moyenne est la plus haute. Il compare donc en un seul chiffre ce que vous gagnez d'un côté
-    et ce que vous perdez de l'autre, en supposant qu'un candidat acceptable compte à mi-chemin entre votre choix et un candidat refusé.</p>
+    et ce que vous perdez de l'autre, en supposant qu'un candidat acceptable compte à mi-chemin entre votre choix et un candidat inacceptable.</p>
   <p>Toutes les options utilisent les mêmes simulations, ce qui rend les comparaisons précises. Quand deux votes font aussi bien,
     à la précision du calcul près, l'outil garde celui que vous préférez : d'abord votre choix actuel. Au second tour, ces électeurs votent
     comme les sondages le prévoient déjà, puisqu'ils y sont déjà comptés.</p>
-  <p>L'outil ne propose jamais de voter pour un candidat que vous refusez. Il ne le fait pas même quand le calcul montre que
+  <p>L'outil ne propose jamais de voter pour un candidat inacceptable pour vous. Il ne le fait pas même quand le calcul montre que
     cela pourrait aider votre favori, en lui donnant un adversaire plus faible.</p>
 
   <h2>6. Deux façons de prévoir</h2>
@@ -144,11 +144,11 @@
   <details><summary>Le vote blanc compte-t-il ?</summary><p>Les votes blancs sont comptés à part et n'entrent pas dans les pourcentages. Pour le résultat, voter blanc revient donc à s'abstenir.</p></details>
   <details><summary>Et si les sondages se trompent ?</summary><p>C'est prévu. Toute l'incertitude affichée vient des erreurs passées des sondages. Un candidat à 20 chances sur 100 gagne une fois sur cinq.</p></details>
   <details><summary>Qui fait ce site ? Êtes-vous partisans ?</summary><p>C'est un projet personnel, sans financement et sans lien avec un parti ou un candidat. Le code et les données sont publics, chacun peut vérifier les calculs.</p></details>
-  <details><summary>Mes réponses à « Trouver mon vote » sont-elles enregistrées ?</summary><p>Non. Le calcul se fait dans votre navigateur et rien n'est envoyé. Le site n'utilise ni cookie ni mesure d'audience.</p></details>
+  <details><summary>Mes réponses au test sont-elles enregistrées ?</summary><p>Non. Le calcul se fait dans votre navigateur et rien n'est envoyé. Le site n'utilise ni cookie ni mesure d'audience.</p></details>
   <details><summary>Est-ce légal ?</summary><p>La loi n° 77-808 du 19 juillet 1977 encadre la publication des sondages et des simulations fondées sur des sondages. Le site cite chaque sondage utilisé. Il cesse toute mise à jour la veille et le jour de chaque tour, et l'outil « Trouver mon vote » est suspendu pendant ces périodes.</p></details>
   <details><summary>Et entre les deux tours ?</summary><p>Une fois les deux qualifiés connus, le site ne montre plus que le second tour :
     la chance de chacun de l'emporter, calculée à partir des sondages qui les opposent. Les chiffres du premier tour ne sont plus mis à jour,
-    et l'outil « Trouver mon vote », qui servait au premier tour, est fermé. Après le second tour, plus rien n'est publié.</p></details>
+    et le test, qui servait au premier tour, est fermé. Après le second tour, plus rien n'est publié.</p></details>
 
   <h2>Code, données, mentions légales</h2>
   <p>Code source et données : <a href="https://github.com/Teabaud/chances2027">github.com/Teabaud/chances2027</a>.</p>

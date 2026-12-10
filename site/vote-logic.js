@@ -1,4 +1,4 @@
-// Pure decision logic for « Trouver mon vote » (no DOM). Works on the exported simulations:
+// Pure decision logic for « Faire le test » (no DOM). Works on the exported simulations:
 // r1: S×K first-round shares, r2: S×P second-round shares of the lower-indexed candidate of each pair.
 // A bloc of N voters "like you" moves from their current intention to another option; second-round
 // preferences are unchanged (same voters, already in the polls). Common random numbers throughout.

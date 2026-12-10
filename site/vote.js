@@ -1,11 +1,10 @@
 import { caveat, elide, firstRoundOver, frDate, getScenario, inBlackout, isEarly, loadSummary, renderStatus, resolveScenario, scenarioTabs } from "./common.js";
 import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, decisiveChange, evaluate, makeData } from "./vote-logic.js";
 
-// « Trouver mon vote »: two questions (the planned vote, the refused candidates), then one answer.
+// « Faire le test »: two questions (the planned vote, the refused candidates), then one answer.
 const BLOC_SHARE = 0.02; // the group of voters « like you »: 2 % of registered voters ≈ « un million »
 const SMALL_GAP = 0.01; // expected value gained below this: the answer says the change is small
 const MIN_QUALIFY_OPTION = 0.005;
-const REMIND_DAYS = 8; // the reminder lands a week before the vote, well before the legal blackout (eve and day)
 const STEPS = ["current", "refuse"];
 
 const summary = await loadSummary();
@@ -48,15 +47,15 @@ const el = (html) => { const t = document.createElement("template"); t.innerHTML
 const isCandidate = (id) => sc().candidates.some((c) => c.id === id);
 const plannedId = () => (NO_CANDIDATE.includes(state.current) || isCandidate(state.current) ? state.current
   : isCandidate(partner(state.current)) ? partner(state.current) : "");
-// « A », « A et B », then « les candidats que vous refusez »
+// « A », « A et B », then « les candidats inacceptables pour vous »
 const listNames = (names, many) => (names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} et ${names[1]}` : many);
 // « vous » on screen, « je » in the visitor's own message
 const refusedNames = (mine = false) => listNames(alpha().filter((c) => groupOf(c.id) === UNACCEPTABLE).map((c) => c.name),
-  mine ? "les candidats que je refuse" : "les candidats que vous refusez");
-// from three refused on, the text says « les candidats que vous refusez »: the detail lists them, so it can be checked
+  mine ? "les candidats que je juge inacceptables" : "les candidats inacceptables pour vous");
+// from three refused on, the text says « les candidats inacceptables pour vous »: the detail lists them, so it can be checked
 const refusedLine = () => {
   const n = alpha().filter((c) => groupOf(c.id) === UNACCEPTABLE).map((c) => c.name);
-  return n.length < 3 ? "" : `<p class="small muted">Candidats que vous refusez : ${n.slice(0, -1).join(", ")} et ${n.at(-1)}.</p>`;
+  return n.length < 3 ? "" : `<p class="small muted">Candidats inacceptables pour vous : ${n.slice(0, -1).join(", ")} et ${n.at(-1)}.</p>`;
 };
 
 // ---------- the two questions ----------
@@ -109,8 +108,7 @@ function question(title, hint) {
   const tool = document.getElementById("tool");
   tool.dataset.step = step;
   // a visitor arriving from a shared link lands here: one line says what this is before any name is shown
-  const intro = i === 0 ? `<p class="intro small muted">Deux questions, d'après les sondages. Rien n'est envoyé. Projet indépendant de tout parti, ` +
-    `<a href="methode.html">voir la méthode</a>.</p>` : "";
+  const intro = i === 0 ? `<p class="intro small muted">Projet indépendant de tout parti. <a href="methode.html">Voir la méthode</a>.</p>` : "";
   tool.innerHTML = nb(`${intro}<p class="step-count">Question ${i + 1} sur ${STEPS.length}</p>` +
     `<div class="progress" aria-hidden="true"><span style="width:${(100 * (i + 1)) / STEPS.length}%"></span></div>` +
     `<h1 tabindex="-1">${title}</h1><p class="hint">${hint}</p>`) +
@@ -139,8 +137,7 @@ function pickCurrent() {
 
 // Q2: several candidates, or none. The planned vote stays visible but cannot be refused.
 function pickRefused() {
-  const [slips, act] = question("Qui ne voulez-vous surtout pas voir élu ?",
-    "Un ou plusieurs candidats, ou aucun. Les autres comptent comme acceptables : le conseil pourra être l'un d'eux.");
+  const [slips, act] = question("Pour vous, quels candidats sont inacceptables ?", "Un ou plusieurs noms, ou aucun.");
   for (const c of alpha()) {
     const mine = c.id === plannedId();
     slips.append(slipButton(slipInner(c.name), groupOf(c.id) === UNACCEPTABLE,
@@ -181,16 +178,16 @@ function numbers(row, base, planned, hasRefused) {
   return `<ul class="numbers">${items.join("")}</ul>`;
 }
 
-// The one sentence under the answer: the effects that are real (outside the noise), refused candidates first.
-function sentence(row, base, planned, hasRefused) {
-  const parts = [];
+// Under the answer: the effects that are real (outside the noise), one short line each, figures first, then the
+// condition in small (one vote alone changes nothing: the figures are for the voters who think like you).
+function effects(row, base, planned, hasRefused) {
+  const lines = [];
+  const fig = (b, m) => `${pct(b, m)} → <strong>${pct(m, b)}</strong> ${Math.round(100 * m) <= 1 ? "chance" : "chances"} sur 100`;
   const u = avoid(row.unacc), ub = avoid(base.unacc);
-  if (hasRefused && !within(u)) parts.push(`vos chances d'éviter ${refusedNames()} passeraient de ${pct(ub.p, u.p)} à ${pct(u.p, ub.p)} sur 100`);
-  if (planned !== null && !within(row.support)) {
-    const fig = `de ${pct(base.support.p, row.support.p)} à ${pct(row.support.p, base.support.p)}`;
-    parts.push(parts.length ? `et celles de voir ${nameOfIdx(planned)} gagner, ${fig}` : `les chances de voir ${nameOfIdx(planned)} gagner passeraient ${fig} sur 100`);
-  }
-  return parts.length ? `Si les électeurs qui pensent comme vous votaient ainsi, ${parts.join(" ")}.` : "";
+  if (hasRefused && !within(u)) lines.push([`Éviter ${refusedNames()}`, fig(ub.p, u.p)]);
+  if (planned !== null && !within(row.support)) lines.push([`Victoire ${elide("de", nameOfIdx(planned))}`, fig(base.support.p, row.support.p)]);
+  return lines.length ? `<ul class="effects">${lines.map(([what, f]) => `<li>${what}<span class="fig">${f}</span></li>`).join("")}</ul>` +
+    `<p class="small muted">si les électeurs qui pensent comme vous font de même</p>` : "";
 }
 
 // the table: one decimal everywhere, so a column never mixes « 6 » and « 6,4 »
@@ -213,7 +210,7 @@ function table(res, current, planned, hasRefused) {
 }
 
 
-// ---------- sharing and the reminder ----------
+// ---------- sharing ----------
 
 const toolUrl = () => new URL("vote.html", location.href).href; // the bare tool: the answers never leave the device
 
@@ -293,7 +290,7 @@ async function resultImage(m) {
   }
   y += h + 30;
   write(`Sondages du ${frDate(summary.asof)}. Ils bougent : refaites le test avant le vote.`, y, 28, { color: "#4a515b" });
-  write(`${m.ask} Deux questions, une minute :`, 920, 36);
+  write(`${m.ask} Faites le test :`, 920, 36);
   write(toolUrl().replace(/^https?:\/\//, ""), 972, 36, { weight: 700 });
   return new Promise((ok) => c.toBlob(ok, "image/png"));
 }
@@ -313,49 +310,36 @@ async function preview() {
   img.src = previewUrl = URL.createObjectURL(blob);
 }
 
+// Without a share sheet (most computers), the message goes to the clipboard. The clipboard can refuse (permissions,
+// old browsers): the button then says so, and the message stays on screen to copy by hand. Never a silent click.
+const copy = (text) => navigator.clipboard?.writeText(text).then(() => true, () => false) ?? Promise.resolve(false);
+
 async function shareResult(e) {
   const m = message(named());
   const text = shareText(m);
   const url = toolUrl();
-  try {
-    if (navigator.share) {
-      const blob = await resultImage(m).catch(() => null);
-      const file = blob && new File([blob], "presidentielle-2027.png", { type: "image/png" });
-      const withFile = file && navigator.canShare?.({ files: [file] });
-      return await navigator.share(withFile ? { text: `${text} ${url}`, files: [file] } : { text, url });
-    }
-    await navigator.clipboard.writeText(`${text} ${url}`);
-    e.target.textContent = "Message copié";
-  } catch { /* share sheet closed: nothing to do */ }
+  if (navigator.share) {
+    const blob = await resultImage(m).catch(() => null);
+    const file = blob && new File([blob], "presidentielle-2027.png", { type: "image/png" });
+    const withFile = file && navigator.canShare?.({ files: [file] });
+    try { await navigator.share(withFile ? { text: `${text} ${url}`, files: [file] } : { text, url }); } catch { /* share sheet closed */ }
+    return;
+  }
+  // the preview under the button already shows the message
+  e.target.textContent = (await copy(`${text} ${url}`)) ? "Message copié" : "Copiez le message ci-dessous";
 }
 
 async function shareTool(e) {
-  const text = "Présidentielle 2027 : au premier tour, quel vote sert le mieux vos choix ? Deux questions, une minute.";
-  try {
-    if (navigator.share) return await navigator.share({ text: nb(text), url: toolUrl() });
-    await navigator.clipboard.writeText(`${nb(text)} ${toolUrl()}`);
-    e.target.textContent = "Lien copié";
-  } catch { /* share sheet closed */ }
-}
-
-// A calendar file made on the device (no network): an all-day event a week before the first round.
-const remindDate = () => new Date(Date.parse(summary.r1_date + "T00:00:00Z") - REMIND_DAYS * 864e5);
-const icsDate = (d) => d.toISOString().slice(0, 10).replaceAll("-", "");
-const icsText = (s) => s.replace(/[\;,]/g, (c) => `\\${c}`);
-
-function reminder() {
-  const day = remindDate();
-  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//chances2027//rappel//FR", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
-    `UID:rappel-premier-tour-${summary.r1_date}@chances2027`,
-    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
-    `DTSTART;VALUE=DATE:${icsDate(day)}`, `DTEND;VALUE=DATE:${icsDate(new Date(+day + 864e5))}`,
-    `SUMMARY:${icsText("Présidentielle : refaire le test avant le premier tour")}`,
-    `DESCRIPTION:${icsText(`Le premier tour a lieu le ${frDate(summary.r1_date)}. Les sondages auront bougé : refaites le test. ${toolUrl()}`)}`,
-    `URL:${toolUrl()}`, "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
-  const a = el(`<a download="presidentielle-2027-rappel.ics"></a>`);
-  a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  const text = `${nb("Présidentielle 2027 : au premier tour, quel vote sert le mieux vos choix ? Faites le test, en moins d'une minute.")} ${toolUrl()}`;
+  if (navigator.share) {
+    try { await navigator.share({ text }); } catch { /* share sheet closed */ }
+    return;
+  }
+  const done = await copy(text);
+  e.target.textContent = done ? "Message copié" : "Message à copier";
+  const actions = e.target.closest(".actions");
+  const shown = actions.nextElementSibling?.matches(".copied") ? actions.nextElementSibling : actions.insertAdjacentElement("afterend", el(`<p class="small muted copied"></p>`));
+  shown.textContent = done ? `Copié : ${text}` : text;
 }
 
 // ---------- the result ----------
@@ -389,10 +373,10 @@ async function renderResult() {
 
   const allRefused = groups.every((g) => g === UNACCEPTABLE);
   if (allRefused || (planned === null && !hasRefused)) {
-    const why = allRefused ? "Vous refusez tous les candidats : quel que soit le gagnant, le résultat est le même pour vous."
-      : "Vous n'avez ni candidat ni candidat refusé : tous les résultats se valent pour vous. Indiquez qui vous refusez pour voir l'effet de votre vote.";
+    const why = allRefused ? "Tous les candidats vous sont inacceptables : quel que soit le gagnant, le résultat est le même pour vous."
+      : "Vous n'avez choisi ni candidat ni candidat inacceptable : tous les résultats se valent pour vous. Indiquez les candidats inacceptables pour voir l'effet de votre vote.";
     tool.innerHTML = nb(`<div class="reveal"><h1 tabindex="-1">Aucun vote ne change le résultat pour vous</h1><p class="note">${why}</p></div>`) +
-      `<div class="actions center">${allRefused ? "" : `<button type="button" class="btn primary" data-go="refuse">Indiquer qui je refuse</button>`}${again}</div>`;
+      `<div class="actions center">${allRefused ? "" : `<button type="button" class="btn primary" data-go="refuse">Indiquer les candidats inacceptables</button>`}${again}</div>`;
     detail.hidden = true;
     wire(tool);
     return focusHeading();
@@ -412,7 +396,7 @@ async function renderResult() {
   const small = !kept && row(o).score.diff < SMALL_GAP;
   answer = { o, current, kept, small, undecided, hasRefused };
 
-  let head, note = "";
+  let head, note = "", lines = "";
   if (kept && current === ABSTAIN) {
     head = undecided ? "Aucun vote ne change nettement l'issue pour vous" : "Aucun vote ne change nettement le résultat";
     note = undecided ? "D'après les sondages, au premier tour, aucun vote ne sert nettement mieux vos choix qu'un autre : votez selon vos convictions."
@@ -425,11 +409,11 @@ async function renderResult() {
     note = undecided ? "L'écart avec les autres votes est faible : à vous de voir." : "L'écart avec votre choix actuel est faible : à vous de voir.";
   } else {
     head = o === ABSTAIN ? "Le vote qui sert le mieux vos choix : blanc" : "Le vote qui sert le mieux vos choix";
-    note = sentence(row(o), base, planned, hasRefused);
+    lines = effects(row(o), base, planned, hasRefused);
   }
   const showSlip = !(kept && current === ABSTAIN);
   const slip = showSlip ? `<div class="slip result-slip${o === ABSTAIN ? " blank" : ""}">${o === ABSTAIN ? `<span class="last">Vote blanc</span>` : slipInner(nameOfIdx(o))}</div>` : "";
-  const early = isEarly(summary) ? " Ces chiffres bougeront encore d'ici le vote." : "";
+  const early = isEarly(summary) ? " Ça bougera d'ici le vote." : "";
   // a switch says what it replaces, so the slip never reads as a confirmation of the planned vote
   const instead = kept || undecided ? "" : `<p class="instead">plutôt ${current === ABSTAIN ? "que blanc ou abstention" : elide("que", nameOfIdx(current))}</p>`;
   // the advice may land on a candidate the voter only left unrefused: say so, and let them refuse him in one tap
@@ -437,15 +421,13 @@ async function renderResult() {
   const assume = assumed ? `<p class="assume small">Ce conseil suppose ${elide("que", nameOfIdx(o))} vous convient. ` +
     `<button type="button" class="btn quiet" data-act="refuse-advised">Je ne veux pas ${elide("de", nameOfIdx(o))}</button></p>` : "";
   const canName = !(kept && current === ABSTAIN); // otherwise the message has no name to add
-  const remindable = Date.now() < +remindDate();
 
   tool.innerHTML = nb(`<div class="reveal"><h1 tabindex="-1">${head}</h1>${slip}${instead}` +
-    (note ? `<p class="note">${note}</p>` : "") + assume + `<p class="small muted">D'après les sondages du ${frDate(summary.asof)}.${early}</p></div>`) +
+    (note ? `<p class="note">${note}</p>` : "") + lines + assume + `<p class="small muted">Sondages du ${frDate(summary.asof)}.${early}</p></div>`) +
     `<div class="share panel"><button type="button" class="btn primary" data-act="result">Partager mon résultat</button>` +
     `<div class="preview"><img id="share-img" alt="Image jointe au message" width="96" height="96"><p id="share-text" class="small"></p></div>` +
     (canName ? `<label class="small"><input type="checkbox" id="with-names"> Nommer les candidats dans le message</label>` : "") +
-    `<div class="actions">${toolShare}${again}` +
-    (remindable ? `<button type="button" class="btn quiet" data-act="remind">Me rappeler de refaire le test</button>` : "") + `</div></div>`;
+    `<div class="actions">${toolShare}${again}</div></div>`;
 
   const ch = !kept && decisiveChange(data, current, o, delta);
   const why = ch ? `<p>Pourquoi : avec ce choix, le second tour changerait environ ${Math.max(1, Math.round(100 * ch.share))} fois sur 100. ` +
@@ -464,7 +446,6 @@ function wire(box) {
   for (const b of box.querySelectorAll("[data-go]")) b.onclick = () => back(b.dataset.go);
   box.querySelector("[data-act=result]")?.addEventListener("click", shareResult);
   box.querySelector("[data-act=tool]")?.addEventListener("click", shareTool);
-  box.querySelector("[data-act=remind]")?.addEventListener("click", reminder);
 }
 
 function render() {
