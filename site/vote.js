@@ -200,10 +200,10 @@ function message() {
   const { current, kept, small } = answer;
   const said = "D'après les sondages, ";
   if (kept && current === ABSTAIN) return `${said}aucun vote ne change nettement le second tour pour moi.`;
-  if (current === ABSTAIN) return `${said}tous les votes ne se valent pas.`;
+  if (current === ABSTAIN) return `${said}pour moi, tous les votes ne se valent pas.`;
   return said + (kept ? "mon meilleur vote reste mon candidat préféré."
-    : small ? "un autre vote ferait à peine mieux que mon candidat préféré."
-      : "il vaut mieux ne pas voter pour mon candidat préféré.");
+    : small ? "mon candidat préféré est presque mon meilleur vote."
+      : "mon meilleur vote n'est pas mon candidat préféré.");
 }
 
 const ASK = "Fais le test en moins d'1 minute !";
@@ -326,7 +326,7 @@ async function renderResult() {
     head = "Gardez votre vote";
     note = "Aucun autre vote ne fait mieux pour vous de façon mesurable.";
   } else if (small) {
-    head = o === ABSTAIN ? "Voter blanc ferait à peine mieux" : `Voter ${nameOfIdx(o)} ferait à peine mieux`;
+    head = o === ABSTAIN ? "Voter blanc ferait à peine mieux pour vous" : `Voter ${nameOfIdx(o)} ferait à peine mieux pour vous`;
     note = undecided ? "L'écart avec les autres votes est faible : à vous de voir." : "L'écart avec votre choix actuel est faible : à vous de voir.";
   } else {
     head = o === ABSTAIN ? "Votre meilleur vote : blanc" : "Votre meilleur vote";
