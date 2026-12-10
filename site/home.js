@@ -38,13 +38,7 @@ function render() {
   const sc = summary.scenarios[scen];
   const cands = [...sc.candidates].sort((a, b) => b.p_qualify - a.p_qualify);
   if (R2) document.getElementById("r1-only").hidden = document.getElementById("lineup").hidden = true;
-  else {
-    const box = document.getElementById("scenarios");
-    scenarioTabs(box, summary, scen, (s) => { scen = s; render(); });
-    // folded, the summary still says which list every chart on the page uses
-    document.getElementById("lineup-label").textContent =
-      `Liste de candidats : ${[...box.querySelectorAll("input:checked + span")].map((x) => x.textContent).join(", ")}`;
-  }
+  else scenarioTabs(document.getElementById("scenarios"), summary, scen, (s) => { scen = s; render(); });
   document.getElementById("caveat").innerHTML = caveat(summary);
   renderStatus(summary);
   ask();

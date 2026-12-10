@@ -34,19 +34,13 @@ function loadData(key) {
 
 const sc = () => summary.scenarios[scen];
 const alpha = () => [...sc().candidates].sort((a, b) => a.id.localeCompare(b.id, "fr"));
-// The variant scenario swaps two names: an answer about one carries over to the other, so changing scenario never
-// silently drops a refusal or the planned vote.
-const SWAP = Object.values(summary.scenarios).find((x) => x.swap)?.swap ?? [];
-const partner = (id) => (id === SWAP[0] ? SWAP[1] : id === SWAP[1] ? SWAP[0] : null);
-const groupOf = (id) => state.groups[id] ?? state.groups[partner(id)] ?? ACCEPTABLE;
-const nameOf = (id) => Object.values(summary.scenarios).flatMap((x) => x.candidates).find((c) => c.id === id)?.name ?? id;
+const groupOf = (id) => state.groups[id] ?? ACCEPTABLE;
 const NO_CANDIDATE = ["abstain", "undecided"];
 const nameOfIdx = (i) => sc().candidates[i].name;
 const fmt = (p) => (100 * p).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; };
 const isCandidate = (id) => sc().candidates.some((c) => c.id === id);
-const plannedId = () => (NO_CANDIDATE.includes(state.current) || isCandidate(state.current) ? state.current
-  : isCandidate(partner(state.current)) ? partner(state.current) : "");
+const plannedId = () => (NO_CANDIDATE.includes(state.current) || isCandidate(state.current) ? state.current : "");
 // « A », « A et B », then « les candidats inacceptables pour vous »
 const listNames = (names, many) => (names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} et ${names[1]}` : many);
 const refusedNames = () => listNames(alpha().filter((c) => groupOf(c.id) === UNACCEPTABLE).map((c) => c.name),
@@ -105,9 +99,7 @@ function question(title, hint) {
   const i = STEPS.indexOf(step);
   const tool = document.getElementById("tool");
   tool.dataset.step = step;
-  // a visitor arriving from a shared link lands here: one line says what this is before any name is shown
-  const intro = i === 0 ? `<p class="intro small muted">Projet indépendant de tout parti. <a href="methode.html">Voir la méthode</a>.</p>` : "";
-  tool.innerHTML = nb(`${intro}<p class="step-count">Question ${i + 1} sur ${STEPS.length}</p>` +
+  tool.innerHTML = nb(`<p class="step-count">Question ${i + 1} sur ${STEPS.length}</p>` +
     `<div class="progress" aria-hidden="true"><span style="width:${(100 * (i + 1)) / STEPS.length}%"></span></div>` +
     `<h1 tabindex="-1">${title}</h1><p class="hint">${hint}</p>`) +
     `<div class="slips" role="group" aria-label="${title}"></div><div class="actions step-actions"></div>`;
@@ -116,12 +108,11 @@ function question(title, hint) {
 
 // Q1: one tap answers and moves on. The planned vote is the candidate the voter wants to win (value 2).
 function pickCurrent() {
-  const variant = sc().derived ? ` Scénario choisi : avec ${nameOf(SWAP[1])} à la place ${elide("de", nameOf(SWAP[0]))}.` : "";
-  const [slips] = question("Pour qui comptez-vous voter au premier tour ?", `Choisissez un nom. Vous pourrez changer d'avis ensuite.${variant}`);
+  const [slips] = question("Pour qui comptez-vous voter au premier tour ?", "Choisissez un nom. Vous pourrez changer d'avis ensuite.");
   const cur = plannedId();
   const choose = (id) => () => {
     for (const [k, g] of Object.entries(state.groups)) if (g === SUPPORT) delete state.groups[k];
-    if (!NO_CANDIDATE.includes(id)) { state.groups[id] = SUPPORT; delete state.groups[partner(id)]; }
+    if (!NO_CANDIDATE.includes(id)) state.groups[id] = SUPPORT;
     state.current = id;
     go("refuse");
   };
@@ -139,7 +130,7 @@ function pickRefused() {
   // the planned vote is not on this grid: it cannot be unacceptable, and a slip that does nothing reads as a bug
   for (const c of alpha().filter((x) => x.id !== plannedId())) {
     slips.append(slipButton(slipInner(c.name), groupOf(c.id) === UNACCEPTABLE,
-      () => { state.groups[c.id] = groupOf(c.id) === UNACCEPTABLE ? ACCEPTABLE : UNACCEPTABLE; delete state.groups[partner(c.id)]; render(); }));
+      () => { state.groups[c.id] = groupOf(c.id) === UNACCEPTABLE ? ACCEPTABLE : UNACCEPTABLE; render(); }));
   }
   const btn = el(`<button type="button" class="btn primary">Voir mon résultat</button>`);
   btn.onclick = () => go("result");
@@ -398,15 +389,26 @@ function wire(box) {
   box.querySelector("[data-act=tool]")?.addEventListener("click", shareTool);
 }
 
+// Another list of candidates is another test: the answers are wiped and it starts again at question 1, in place of
+// the current step, so « back » never shows answers given about another list.
+// ponytail: no carry-over (Le Pen → Bardella), one rule instead of a mapping to maintain.
+function restart(s) {
+  scen = s;
+  state.groups = {};
+  state.current = "";
+  from = null;
+  go("current", { push: false });
+  loadData(scen).catch(() => {});
+}
+
 function render() {
   save();
   renderStatus(summary);
+  scenarioTabs(document.getElementById("scenarios"), summary, scen, restart);
   if (step !== "result") document.getElementById("detail").hidden = true;
   if (step === "current") return pickCurrent();
   if (step === "refuse") return pickRefused();
   document.getElementById("caveat").innerHTML = caveat(summary);
-  // a new scenario can change the answer: back to the top, where the answer is
-  scenarioTabs(document.getElementById("scenarios"), summary, scen, (s) => { scen = s; go("result"); });
   renderResult();
 }
 
@@ -417,6 +419,7 @@ if (firstRoundOver(summary)) {
 } else if (inBlackout(summary)) {
   document.getElementById("tool").innerHTML = BLACKOUT; // before the questions, not after them
 } else {
+  document.getElementById("lineup").hidden = false;
   render();
   loadData(scen).catch(() => {}); // download the simulations while the questions are read
   // back and forward move between the steps; the answers stay as they are now

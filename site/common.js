@@ -120,6 +120,9 @@ export function scenarioTabs(el, summary, current, onChange) {
       `corrigés de l'écart mesuré dans ${cur.delta_polls} sondages qui ont testé les deux noms.`;
     el.append(note);
   }
+  // folded, the summary still says which list the page uses
+  const label = el.closest("details")?.querySelector("summary");
+  if (label) label.textContent = `Liste de candidats : ${[...el.querySelectorAll("input:checked + span")].map((x) => x.textContent).join(", ")}`;
 }
 
 // What a choice is saved as (preference, links): the reference scenarios by meaning, since their ids change when

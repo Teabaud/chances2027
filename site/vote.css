@@ -10,7 +10,6 @@
 /* unacceptable: the name struck through and an « Inacceptable » label under it, not a mark that reads as « remove » */
 [data-step="refuse"] .slip[aria-pressed="true"]::after { content: "Inacceptable"; position: static; margin-top: 4px; padding: 1px 8px; font-size: 0.75rem; font-weight: 700; background: var(--paper-ink); color: var(--paper); }
 [data-step="refuse"] .slip[aria-pressed="true"] .last { text-decoration: line-through; text-decoration-thickness: 2px; }
-.intro { margin: 20px 0 0; }
 /* Continue / Back stay in reach on a phone while the slips scroll under them */
 .step-actions { position: sticky; bottom: 0; margin: 0; padding: 18px 0 20px; background: linear-gradient(transparent, var(--page) 35%); }
 
