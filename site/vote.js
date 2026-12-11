@@ -308,8 +308,8 @@ function remindStep() {
   const r = reminderPanel();
   if (!r) return go("share", { push: false });
   track("Refaites le test avant le vote",
-    "D'ici le vote, les sondages vont encore bouger. Pour l'instant, place aux programmes et aux débats. " +
-    "Refaites ce test juste avant l'élection.", r, nextWay("home", "Terminé"));
+    "Pour l'instant, place aux programmes et aux débats. Les sondages vont encore bouger : gardez-les pour la fin, " +
+    "et refaites ce test juste avant l'élection.", r, nextWay("home", "Terminé"));
 }
 
 async function share() {
