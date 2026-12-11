@@ -75,9 +75,25 @@ export function evaluate(data, groups, current, delta, options) {
   });
 }
 
-// Which second-round change does the move cause most often? Returns {share, entered, left, swapShare, stayed} or null:
-// share of draws where the run-off changes at all, the most common swap and its share, and who most often faces the
-// newcomer in that swap (for « le second tour opposerait alors … »).
+// P(candidate k wins) with an option's winners, paired with the baseline's like evaluate's figures: {p, diff, se}.
+export function chanceOf(winOpt, winBase, k) {
+  const good = new Int8Array(128); // winners are Int8Array candidate indices
+  good[k] = 1;
+  return paired(winOpt, winBase, good);
+}
+
+// Who wins most often in these per-draw winners (from winners() or evaluate's rows): {winner, p}.
+export function mostLikely(w) {
+  const counts = new Map();
+  for (const x of w) counts.set(x, (counts.get(x) || 0) + 1);
+  const [winner, n] = [...counts.entries()].sort((x, y) => y[1] - x[1])[0];
+  return { winner, p: n / w.length };
+}
+
+// Which second-round change does the move cause most often? Returns {share, entered, left, swapShare, stayed, before, after}
+// or null: share of draws where the run-off changes at all, the most common swap and its share, who most often faces the
+// newcomer in that swap (for « le second tour opposerait alors … »), and the newcomer's run-off chances without and
+// with the move, from the same draws so the gap between them is exactly what the move adds.
 export function decisiveChange(data, from, to, delta) {
   const before = finalists(data, from, from, 0), after = finalists(data, from, to, delta);
   const counts = new Map();
@@ -94,14 +110,17 @@ export function decisiveChange(data, from, to, delta) {
   const [key, n] = [...counts.entries()].sort((x, y) => y[1] - x[1])[0];
   const [entered, left] = key.split("|").map(Number);
   const others = new Map();
+  let inBefore = 0, inAfter = 0;
   for (let s = 0; s < data.S; s++) {
     const b = [before[2 * s], before[2 * s + 1]], a = [after[2 * s], after[2 * s + 1]];
+    if (b.includes(entered)) inBefore++;
+    if (a.includes(entered)) inAfter++;
     if (!b.includes(left) || b.includes(entered) || !a.includes(entered) || a.includes(left)) continue;
     const o = a[0] === entered ? a[1] : a[0];
     if (b.includes(o)) others.set(o, (others.get(o) || 0) + 1); // the same opponent before and after
   }
   const stayed = others.size ? [...others.entries()].sort((x, y) => y[1] - x[1])[0][0] : null;
-  return { share: changed / data.S, entered, left, swapShare: n / data.S, stayed };
+  return { share: changed / data.S, entered, left, swapShare: n / data.S, stayed, before: inBefore / data.S, after: inAfter / data.S };
 }
 
 // The advice: the vote with the best expected value (res = evaluate(...)). One objective, so one answer: no trade-off

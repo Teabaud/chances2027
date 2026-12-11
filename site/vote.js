@@ -1,5 +1,5 @@
 import { caveat, elide, firstRoundOver, frDate, getScenario, inBlackout, isEarly, loadSummary, renderStatus, resolveScenario, scenarioTabs } from "./common.js";
-import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, decisiveChange, evaluate, makeData } from "./vote-logic.js";
+import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, decisiveChange, chanceOf, evaluate, makeData, mostLikely } from "./vote-logic.js";
 
 // « Faire le test »: two questions (the planned vote, the refused candidates), then one answer.
 const BLOC_SHARE = 0.02; // the group of voters « like you »: 2 % of registered voters ≈ « un million »
@@ -152,19 +152,23 @@ const avoid = (m) => ({ p: 1 - m.p, diff: -m.diff, se: m.se }); // « éviter »
 const within = (m) => Math.abs(m.diff) <= 2 * m.se; // inside the simulation noise: « ne change pas »
 
 // The effects of a vote, under the slip: each on its own line, today → with this vote, the direction in words (never colour alone).
-function numbers(row, base, planned, hasRefused) {
-  const line = (label, m, b) => {
+// `extra`: a candidate to show on its own line, or null (the likely winner when no other line covers them).
+function numbers(row, base, planned, hasRefused, extra) {
+  const line = (label, m, b, neutral = false) => {
     const one = `<span class="fig">${pct(b.p, -1)} <small>sur 100</small></span></li>`;
     if (row === base) return `<li><span class="what">${label}</span>${one}`;
     // nothing changes: one figure, never « 3 → 3 »
     if (within(m)) return `<li><span class="what">${label}<span class="dir same">ne change pas</span></span>${one}`;
-    const cls = m.diff > 0 ? "good" : "bad";
+    // an acceptable candidate's chances going up or down is neither good nor bad news for the visitor: no colour
+    const cls = neutral ? "" : m.diff > 0 ? "good" : "bad";
     return `<li><span class="what">${label}<span class="dir ${cls}">${m.diff > 0 ? "▲ augmente" : "▼ baisse"}</span></span>` +
       `<span class="fig">${pct(b.p, m.p)} → <span class="${cls}">${pct(m.p, b.p)}</span> <small>sur 100</small></span></li>`;
   };
   const items = [];
   if (hasRefused) items.push(line(`Chances d'éviter ${refusedNames()}`, avoid(row.unacc), avoid(base.unacc)));
   if (planned !== null) items.push(line(`Chances ${elide("que", nameOfIdx(planned))} gagne`, row.support, base.support));
+  if (extra !== null) items.push(line(`Chances ${elide("que", nameOfIdx(extra))} gagne`,
+    chanceOf(row.winners, base.winners, extra), chanceOf(base.winners, base.winners, extra), true));
   return `<ul class="numbers">${items.join("")}</ul>`;
 }
 
@@ -201,9 +205,9 @@ function message() {
   const said = "D'après les sondages, ";
   if (kept && current === ABSTAIN) return `${said}aucun vote ne change nettement le second tour pour moi.`;
   if (current === ABSTAIN) return `${said}pour moi, tous les votes ne se valent pas.`;
-  return said + (kept ? "mon meilleur vote reste mon candidat préféré."
-    : small ? "mon candidat préféré est presque mon meilleur vote."
-      : "mon meilleur vote n'est pas mon candidat préféré.");
+  return said + (kept ? "mon meilleur vote au premier tour reste mon candidat préféré."
+    : small ? "mon candidat préféré est presque mon meilleur vote au premier tour."
+      : "mon meilleur vote au premier tour n'est pas mon candidat préféré.");
 }
 
 const ASK = "Fais le test en moins d'1 minute !";
@@ -335,10 +339,15 @@ async function renderResult() {
     head = o === ABSTAIN ? "Voter blanc ferait à peine mieux pour vous" : `Voter ${nameOfIdx(o)} ferait à peine mieux pour vous`;
     note = undecided ? "L'écart avec les autres votes est faible : à vous de voir." : "L'écart avec votre choix actuel est faible : à vous de voir.";
   } else {
-    head = o === ABSTAIN ? "Votre meilleur vote : blanc" : "Votre meilleur vote";
+    head = o === ABSTAIN ? "Votre meilleur vote au premier tour : blanc" : "Votre meilleur vote au premier tour";
   }
   // a switch shows its effects right under the slip: label, direction in words and colour, today → with this vote
-  const lines = kept ? "" : numbers(row(o), base, planned, hasRefused);
+  // the consequences of the vote, kept or not, as today → with this vote. The likely winner gets a line of their own only
+  // when no other line covers them (neither the visitor's candidate nor a refused one): an end-state sentence such as
+  // « X gagnerait le plus souvent » read as « your vote changes nothing » right under figures showing that it helps.
+  const { winner } = mostLikely(row(o).winners);
+  const extra = winner === planned || groups[winner] === UNACCEPTABLE ? null : winner;
+  const lines = numbers(row(o), base, planned, hasRefused, extra);
   const showSlip = !(kept && current === ABSTAIN);
   const slip = showSlip ? `<div class="slip result-slip${o === ABSTAIN ? " blank" : ""}">${o === ABSTAIN ? `<span class="last">Vote blanc</span>` : slipInner(nameOfIdx(o))}</div>` : "";
   const early = isEarly(summary) ? " Les sondages évolueront d'ici le vote." : "";
@@ -376,12 +385,13 @@ async function renderResult() {
   focusHeading();
 }
 
-// Why the advice, in two steps a reader can check on the home page: who reaches the run-off instead of whom, then who
-// wins each of the two duels (the second step only when both duels were polled).
+// Why the advice, in two steps a reader can check on the home page: how the newcomer's run-off chances move and whom
+// they most often push out, then who wins each of the two duels (the second step only when both duels were polled).
+// Before → after, never the gain alone: « 20 fois sur 100 » on its own read as a total.
 function whyText(ch) {
   const E = nameOfIdx(ch.entered), L = nameOfIdx(ch.left);
-  const first = `<p>Avec ce choix, ${E} irait au second tour à la place ${elide("de", L)} ` +
-    `environ ${pct(Math.max(0.01, ch.swapShare), -1)} fois sur 100.`;
+  const first = `<p>Avec ce choix, les chances ${elide("de", E)} d'aller au second tour passeraient ` +
+    `de ${pct(ch.before, ch.after)} à ${pct(ch.after, ch.before)} sur 100, le plus souvent en y prenant la place ${elide("de", L)}.`;
   const ids = sc().candidates.map((c) => c.id);
   // P(a wins a vs b) as published on the home page; null when that duel was never polled
   const wins = (a, b) => {
