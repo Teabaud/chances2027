@@ -172,10 +172,10 @@ function numbers(row, base, planned, hasRefused, extra) {
     if (row === base) return `<li><span class="what">${label}</span>${one}`;
     // nothing changes: one figure, never « 3 → 3 ». Also when both figures read the same once written (« moins de 1 »,
     // « plus de 99 »): an arrow between two identical figures says something changed that the reader cannot see.
-    if (within(m) || pct(m.p, b.p) === pct(b.p, m.p)) return `<li><span class="what">${label}<span class="dir same">ne change pas</span></span>${one}`;
+    if (within(m) || pct(m.p, b.p) === pct(b.p, m.p)) return `<li><span class="what">${label} <span class="dir same">ne change pas</span></span>${one}`;
     // an acceptable candidate's chances going up or down is neither good nor bad news for the visitor: no colour
     const cls = neutral ? "" : m.diff > 0 ? "good" : "bad";
-    return `<li><span class="what">${label}<span class="dir ${cls}">${m.diff > 0 ? "▲ augmente" : "▼ baisse"}</span></span>` +
+    return `<li><span class="what">${label} <span class="dir ${cls}">${m.diff > 0 ? "▲ augmente" : "▼ baisse"}</span></span>` +
       `<span class="fig">${pct(b.p, m.p)} → <span class="${cls}">${pct(m.p, b.p)}</span> <small>sur 100</small></span></li>`;
   };
   const items = [];
