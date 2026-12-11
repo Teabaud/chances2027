@@ -39,7 +39,6 @@ const alpha = () => [...sc().candidates].sort((a, b) => a.id.localeCompare(b.id,
 const groupOf = (id) => state.groups[id] ?? ACCEPTABLE;
 const NO_CANDIDATE = ["abstain", "undecided"];
 const nameOfIdx = (i) => sc().candidates[i].name;
-const fmt = (p) => (100 * p).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; };
 const isCandidate = (id) => sc().candidates.some((c) => c.id === id);
 const plannedId = () => (NO_CANDIDATE.includes(state.current) || isCandidate(state.current) ? state.current : "");
@@ -179,13 +178,9 @@ function pickRefused() {
 
 // ---------- the result ----------
 
-const pct = (p, other) => {
-  // whole numbers, unless rounding would make the two values look identical; a chance is never « 0 » or « 100 »
-  if (p < 0.005) return "moins de 1";
-  if (p > 0.995) return "plus de 99";
-  const d = Math.round(100 * p) === Math.round(100 * other) ? 1 : 0;
-  return (100 * p).toLocaleString("fr-FR", { maximumFractionDigits: d, minimumFractionDigits: d });
-};
+// Whole numbers everywhere: the polls are off by points, so a decimal claims a precision nobody has, and two figures
+// that read the same once rounded say « ne change pas ». A chance is never « 0 » or « 100 ».
+const pct = (p) => (p < 0.005 ? "moins de 1" : p > 0.995 ? "plus de 99" : String(Math.round(100 * p)));
 const avoid = (m) => ({ p: 1 - m.p, diff: -m.diff, se: m.se }); // « éviter » goes up when things improve
 const within = (m) => Math.abs(m.diff) <= 2 * m.se; // inside the simulation noise: « ne change pas »
 
@@ -197,15 +192,15 @@ const arrow = (up) => `<span aria-hidden="true">${up ? "▲" : "▼"}</span><spa
 // `extra`: a candidate to show on its own line, or null (the likely winner when no other line covers them).
 function numbers(row, base, hasSupport, hasRefused, extra) {
   const line = (label, m, b, neutral = false) => {
-    const one = `<span class="fig">${pct(b.p, -1)} <small>sur 100</small></span></li>`;
+    const one = `<span class="fig">${pct(b.p)} <small>sur 100</small></span></li>`;
     if (row === base) return `<li><span class="what">${label}</span>${one}`;
     // nothing changes: one figure, never « 3 → 3 ». Also when both figures read the same once written (« moins de 1 »,
     // « plus de 99 »): an arrow between two identical figures says something changed that the reader cannot see.
-    if (within(m) || pct(m.p, b.p) === pct(b.p, m.p)) return `<li><span class="what">${label} <span class="dir same">ne change pas</span></span>${one}`;
+    if (within(m) || pct(m.p) === pct(b.p)) return `<li><span class="what">${label} <span class="dir same">ne change pas</span></span>${one}`;
     // an acceptable candidate's chances going up or down is neither good nor bad news for the visitor: no colour
     const cls = neutral ? "" : m.diff > 0 ? "good" : "bad";
     return `<li><span class="what">${label} <span class="dir ${cls}">${arrow(m.diff > 0)}</span></span>` +
-      `<span class="fig">${pct(b.p, m.p)} → <span class="${cls}">${pct(m.p, b.p)}</span> <small>sur 100</small></span></li>`;
+      `<span class="fig">${pct(b.p)} → <span class="${cls}">${pct(m.p)}</span> <small>sur 100</small></span></li>`;
   };
   const items = [];
   if (hasRefused) items.push(line(`Chances d'éviter ${refusedNames()}`, avoid(row.unacc), avoid(base.unacc)));
@@ -218,12 +213,10 @@ function numbers(row, base, hasSupport, hasRefused, extra) {
 // what the votes are compared with: the favourite, or blank when there is none
 const mine = (current) => (current === ABSTAIN ? "votre choix actuel" : "votre candidat préféré");
 
-// the table: one decimal everywhere, so a column never mixes « 6 » and « 6,4 »
-const pct1 = (p) => (p < 0.005 ? "moins de 1" : p > 0.995 ? "plus de 99" : (100 * p).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
 // only the figure with this vote: today's is on the « votre choix actuel » row, a « 98,1 → 97,9 » in every row confused readers
 const cell = (m) => {
-  const text = pct1(m.p);
-  if (within(m) || text === pct1(m.p - m.diff)) return text; // m.p - m.diff: today's figure, same rule as numbers()
+  const text = pct(m.p);
+  if (within(m) || text === pct(m.p - m.diff)) return text; // m.p - m.diff: today's figure, same rule as numbers()
   return `<strong class="${m.diff > 0 ? "good" : "bad"}">${text} ${arrow(m.diff > 0)}</strong>`;
 };
 
@@ -232,10 +225,17 @@ function table(res, current, hasSupport, hasRefused) {
   const sorted = [...res].sort((a, b) => b.score.p - a.score.p);
   const head = `<tr><th>Vote</th>${hasRefused ? `<th class='num'>Chances d'éviter ${refusedNames()}, sur 100</th>` : ""}${hasSupport ? `<th class='num'>${supportChance()}, sur 100</th>` : ""}</tr>`;
   const body = sorted.map((r) => `<tr${r.option === current ? " class='better'" : ""}><td>${r.option === ABSTAIN ? "blanc ou abstention" : nameOfIdx(r.option)}${r.option === current ? ` (${mine(current)})` : ""}</td>` +
-    (hasRefused ? `<td class="num">${r.option === current ? pct1(1 - base.unacc.p) : cell(avoid(r.unacc))}</td>` : "") +
-    (hasSupport ? `<td class="num">${r.option === current ? pct1(base.support.p) : cell(r.support)}</td>` : "") + `</tr>`).join("");
+    (hasRefused ? `<td class="num">${r.option === current ? pct(1 - base.unacc.p) : cell(avoid(r.unacc))}</td>` : "") +
+    (hasSupport ? `<td class="num">${r.option === current ? pct(base.support.p) : cell(r.support)}</td>` : "") + `</tr>`).join("");
+  // the votes left out are named, with why: a candidate missing from « tous les votes » read as an error (user tests, Dec 2026)
+  const shown = new Set(res.map((r) => r.option));
+  const idx = (c) => sc().candidates.indexOf(c);
+  const rare = alpha().filter((c) => !shown.has(idx(c)) && groupOf(c.id) !== UNACCEPTABLE).map((c) => c.name);
+  const out = (rare.length ? `<p class="small muted">Pas dans le tableau : ${listNames(rare, `${rare.slice(0, -1).join(", ")} et ${rare.at(-1)}`)}, ` +
+      `qui ne vont presque jamais au second tour d'après les sondages. Voter pour ${rare.length > 1 ? "eux" : "ce candidat"} a le même effet que voter blanc.</p>` : "") +
+    (hasRefused ? `<p class="small muted">Les candidats inacceptables pour vous n'y sont pas non plus : l'outil ne les conseille jamais.</p>` : "");
   return `<details class="help"><summary>Comparer tous les votes</summary><p class="small muted">Chances sur 100 avec chaque vote. ▲ ou ▼ : plus ou moins qu'avec ${mine(current)}. ` +
-    `Du meilleur au moins bon pour vous.</p><div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody></table></div></details>`;
+    `Du meilleur au moins bon pour vous.</p><div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>${out}</details>`;
 }
 
 
@@ -266,6 +266,15 @@ const shareText = (m) => nb(`${m} ${ASK}`);
 // ponytail: « phone » = a share menu and a touch screen; a touch laptop counts as a phone, which is fine.
 const PHONE = !!navigator.share && matchMedia("(pointer: coarse)").matches;
 const link = (href, label) => `<a class="btn" href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+// The networks by their logo, as on every other site (a written « X » read as « close » to older readers); the name
+// stays for screen readers and in the tooltip. Paths from Simple Icons (CC0), simpleicons.org.
+const LOGOS = {
+  WhatsApp: "M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z",
+  Facebook: "M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z",
+  X: "M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z",
+};
+const logoLink = (href, name) => `<a class="btn logo" href="${href}" target="_blank" rel="noopener noreferrer" aria-label="Partager sur ${name}" title="Partager sur ${name}">` +
+  `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${LOGOS[name]}"/></svg></a>`;
 
 // Plain links, so no network's script loads and nothing is sent before the visitor clicks. The picture is the link's
 // own preview (og.png), which the apps show under the message.
@@ -274,10 +283,10 @@ function sharePanel() {
   if (PHONE) return `<button type="button" class="btn primary" data-act="share">Partager le test</button>`;
   // most used in France first; Facebook takes only the link (it ignores any text); « Copier » reaches Messenger, texts, mail
   return `<div class="share-links">` +
-    link(`https://wa.me/?text=${e(`${text} ${url}`)}`, "WhatsApp") +
-    link(`https://www.facebook.com/sharer/sharer.php?u=${e(url)}`, "Facebook") +
-    `<button type="button" class="btn" data-act="copy">Copier le message</button>` +
-    link(`https://twitter.com/intent/tweet?text=${e(text)}&url=${e(url)}`, "X") + `</div>`;
+    logoLink(`https://wa.me/?text=${e(`${text} ${url}`)}`, "WhatsApp") +
+    logoLink(`https://www.facebook.com/sharer/sharer.php?u=${e(url)}`, "Facebook") +
+    logoLink(`https://twitter.com/intent/tweet?text=${e(text)}&url=${e(url)}`, "X") +
+    `<button type="button" class="btn" data-act="copy">Copier le message</button></div>`;
 }
 
 // A reminder to take the test again with the last polls, in the visitor's own calendar: the calendar sends it, so no
@@ -289,6 +298,9 @@ function sharePanel() {
 function reminderPanel() {
   const at = Date.parse(summary.constants.blackout[0][0]) - 23 * 3600e3;
   if (Date.now() >= at) return "";
+  // the date before the buttons, so nobody has to add the event to find out when it rings
+  const paris = (o) => new Date(at).toLocaleString("fr-FR", { ...o, timeZone: "Europe/Paris" });
+  const when = `<p class="small share-note">Un rappel le ${paris({ weekday: "long", day: "numeric", month: "long" })} à ${paris({ hour: "numeric" })}, dans votre agenda :</p>`;
   const utc = (t) => new Date(t).toISOString().replace(/[-:]|\.\d{3}/g, "");
   const google = "https://calendar.google.com/calendar/render?action=TEMPLATE" +
     `&text=${encodeURIComponent("Refaire le test : votre vote peut-il changer l'élection ?")}` +
@@ -297,17 +309,16 @@ function reminderPanel() {
   const ua = navigator.userAgent, label = "Ajouter à mon agenda";
   const own = !PHONE ? null : /Android/.test(ua) ? `<a class="btn primary" href="${google}" target="_blank" rel="noopener noreferrer">${label}</a>`
     : /iPhone|iPad|Macintosh/.test(ua) ? `<a class="btn primary" href="rappel.ics">${label}</a>` : null;
-  return own ?? `<div class="share-links">${link(google, "Google Agenda")}<a class="btn" href="rappel.ics">Apple, Outlook</a></div>`;
+  // each button says what it does: « Google Agenda / Apple, Outlook » alone read as brand names (user tests, Dec 2026)
+  return when + (own ?? `<div class="share-links">${link(google, "Ajouter à Google Agenda")}<a class="btn" href="rappel.ics">Ajouter à Apple, Outlook ou un autre agenda</a></div>`);
 }
 
 // ---------- after the result: share, then the calendar, then the main page ----------
 
-// The way on: the next screen, or the main page at the end of the track (which a shared link skips). It starts as a
-// quiet « Passer », so the screen's own ask stands out, and turns into the gold button once the visitor has used the
-// panel: guided, never walled (a disabled button would read as broken, and the site cannot know a message was sent).
-const nextWay = (to, label) => (to === "home"
-  ? `<a class="btn quiet next" href="index.html" data-label="${label}">${fwd("Passer")}</a>`
-  : `<button type="button" class="btn quiet next" data-go="${to}" data-label="${label}">${fwd("Passer")}</button>`);
+// The way on: the next screen, or the closing one. It starts as a quiet « Passer », so the screen's own ask stands
+// out, and turns into the gold button once the visitor has used the panel: guided, never walled (a disabled button
+// would read as broken, and the site cannot know a message was sent).
+const nextWay = (to, label) => `<button type="button" class="btn quiet next" data-go="${to}" data-label="${label}">${fwd("Passer")}</button>`;
 
 // one ask per screen: its buttons in the panel, then « Retour » on the left and the way on on the right
 function track(title, note, body, next) {
@@ -328,7 +339,7 @@ function track(title, note, body, next) {
 
 function shareStep() {
   if (!answer) return go("result", { push: false }); // the message is built from the result
-  const next = reminderPanel() ? nextWay("remind", "Suivant") : nextWay("home", "Terminé");
+  const next = reminderPanel() ? nextWay("remind", "Suivant") : nextWay("done", "Terminé");
   // one person in mind, described by their situation (never their views), so it reads the same for every voter
   track("Connaissez-vous quelqu'un qui devrait faire ce test ?",
     "Un proche qui hésite encore, ou qui pense que son vote ne change rien : envoyez-lui le test, il prend moins de 2 minutes.",
@@ -342,7 +353,20 @@ function remindStep() {
   if (!r) return go("share", { push: false });
   track("Refaites le test avant le vote",
     "Pour l'instant, place aux programmes et aux débats. Les sondages vont encore bouger : gardez-les pour la fin, " +
-    "et refaites ce test juste avant l'élection.", r, nextWay("home", "Terminé"));
+    "et refaites ce test juste avant l'élection.", r, nextWay("done", "Terminé"));
+}
+
+// The end of the track, outside the step count. Without it the last « Passer » landed on the main page and its
+// « Faire le test », read as « start again » or « did I do something wrong ? » (user tests, Dec 2026).
+function doneStep() {
+  const tool = document.getElementById("tool");
+  tool.dataset.step = step;
+  tool.innerHTML = nb(`<div class="reveal"><h1 tabindex="-1">Merci d'avoir fait le test</h1>` +
+    `<p class="note">C'est terminé. Vos réponses disparaîtront quand vous fermerez l'onglet.</p></div>`) +
+    `<div class="actions center"><a class="btn primary" href="index.html">Voir où en est l'élection</a>` +
+    `<button type="button" class="btn quiet" data-go="current">Modifier mes réponses</button></div>`;
+  wire(tool);
+  focusHeading();
 }
 
 async function share() {
@@ -439,8 +463,9 @@ async function renderResult() {
   // a switch says what it replaces, so the slip never reads as a confirmation of the planned vote
   const instead = kept || undecided ? "" : `<p class="instead">plutôt ${current === ABSTAIN ? "que blanc ou abstention" : elide("que", nameOfIdx(current))}</p>`;
 
-  // a switch explains itself right under its figures, folded: who reaches the run-off instead of whom, who wins those
-  // duels, then what the figures assume. A surprising advice (vote for an opponent) otherwise reads as a broken tool.
+  // a switch explains itself right under its figures, in the open: who reaches the run-off instead of whom, who wins
+  // those duels, then what the figures assume. A surprising advice (vote for an opponent) otherwise reads as a broken
+  // tool or a biased one, and folded, only the already suspicious opened it (user tests, Dec 2026).
   const ch = !kept && decisiveChange(data, current, o, delta);
   // the group that really moves: about a million, fewer when the planned candidate has fewer voters (a move never
   // takes more votes than a candidate has, see finalists() in vote-logic.js): its average over the simulations
@@ -448,16 +473,17 @@ async function renderResult() {
   if (current !== ABSTAIN) { moved = 0; for (let s = 0; s < data.S; s++) moved += Math.min(delta, data.r1[s * data.K + current]); moved /= data.S; }
   const people = moved * summary.electorate.expressed_r1 * summary.electorate.registered;
   const capped = people < 0.95 * BLOC_SHARE * summary.electorate.registered;
-  const group = capped ? `environ ${(Math.round(people / 1e4) * 1e4).toLocaleString("fr-FR")} électeurs` : "environ un million d'électeurs";
+  const count = (Math.round(people / 1e4) * 1e4).toLocaleString("fr-FR");
+  const group = capped ? `environ ${count} électeurs` : "environ un million d'électeurs";
   const like = `Ces chiffres valent si ${group} qui pensent comme vous font de même.`;
   const dated = `Sondages du ${frDate(summary.asof)}.${early}`;
   // the only place that explains the group, right where its size is given
   const million = `<details class="help"><summary>${capped ? "Pourquoi ce nombre d'électeurs ?" : "Pourquoi un million d'électeurs ?"}</summary>` +
     `<div><p>Une seule voix ne décide presque jamais d'une présidentielle, moins d'une fois sur dix millions. L'outil raisonne ` +
     `donc pour un groupe d'électeurs qui pensent comme vous et feraient le même choix, environ un million de personnes.` +
-    (capped ? ` D'après les sondages, ${nameOfIdx(current)} en a moins : le groupe, ce sont alors tous ses électeurs.` : "") + `</p></div></details>`;
-  const tail = ch ? `<details class="help explain"><summary>Explication</summary><div>${whyText(ch)}<p class="small muted">${dated}</p>` +
-      `<p class="small muted">${like}</p>${million}</div></details>`
+    // the same figure as the line above, so the reader never has to reconcile « 820 000 » with « un million »
+    (capped ? ` D'après les sondages, ${nameOfIdx(current)} en a moins : le groupe, ce sont alors tous ses électeurs, environ ${count}.` : "") + `</p></div></details>`;
+  const tail = ch ? `<div class="explain">${whyText(ch)}<p class="small muted">${like}</p>${million}<p class="small muted">${dated}</p></div>`
     : (kept ? "" : `<p class="small muted">${like}</p>${million}`) + `<p class="small muted">${dated}</p>`;
 
   tool.innerHTML = nb(counter() + `<div class="reveal"><h1 tabindex="-1">${head}</h1>${slip}${instead}` +
@@ -479,8 +505,11 @@ async function renderResult() {
 // Before → after, never the gain alone: « 20 fois sur 100 » on its own read as a total.
 function whyText(ch) {
   const E = nameOfIdx(ch.entered), L = nameOfIdx(ch.left);
+  // « before » is the home page's figure, so the two pages never disagree: the browser's copy of the simulations is
+  // rounded, which moves a few ties (26,49 here against 26,53 there read « 26 » and « 27 »). The gain stays the paired one.
+  const before = sc().candidates[ch.entered].p_qualify, after = before + ch.after - ch.before;
   const first = `<p>Avec ce choix, les chances ${elide("de", E)} d'aller au second tour passeraient ` +
-    `de ${pct(ch.before, ch.after)} à ${pct(ch.after, ch.before)} sur 100, le plus souvent en y prenant la place ${elide("de", L)}.`;
+    `de ${pct(before)} à ${pct(after)} sur 100, le plus souvent en y prenant la place ${elide("de", L)}.`;
   const ids = sc().candidates.map((c) => c.id);
   // P(a wins a vs b) as published on the home page; null when that duel was never polled
   const wins = (a, b) => {
@@ -490,7 +519,7 @@ function whyText(ch) {
   const S = ch.stayed === null ? null : nameOfIdx(ch.stayed);
   const pE = S && wins(ch.stayed, ch.entered), pL = S && wins(ch.stayed, ch.left);
   if (pE === null || pL === null || !S) return first + "</p>";
-  const [a, b] = [pct(pE, -1), pct(pL, -1)];
+  const [a, b] = [pct(pE), pct(pL)];
   const more = a === b ? "autant de" : pE > pL ? "plus de" : "moins de";
   return first + ` D'après les sondages, ${S} a ${more} chances de gagner contre ${E} (${a} fois sur 100)` +
     ` que contre ${L} (${b} fois sur 100).</p>`;
@@ -524,6 +553,7 @@ function render() {
   if (step === "refuse") return pickRefused();
   if (step === "share") return shareStep();
   if (step === "remind") return remindStep();
+  if (step === "done") return doneStep();
   document.getElementById("caveat").innerHTML = caveat(summary);
   renderResult();
 }
