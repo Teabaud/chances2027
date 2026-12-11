@@ -1,15 +1,16 @@
 // Pure decision logic for « Faire le test » (no DOM). Works on the exported simulations:
-// r1: S×K first-round shares, r2: S×P second-round shares of the lower-indexed candidate of each pair.
+// r1: S×K first-round shares, r2: S×P second-round winners, 1 when the lower-indexed candidate of the pair wins.
 // A bloc of N voters "like you" moves from their current intention to another option; second-round
 // preferences are unchanged (same voters, already in the polls). Common random numbers throughout.
 
 export const ABSTAIN = -1;
 export const SUPPORT = 2, ACCEPTABLE = 1, UNACCEPTABLE = 0;
 
-export function makeData(r1u16, r2u16, K, P, pairs) {
+// r2bits: the run-off file, one bit per draw and pair, packed 8 to a byte, lowest bit first (pipeline/model.py)
+export function makeData(r1u16, r2bits, K, P, pairs) {
   const S = r1u16.length / K;
   const r1 = Float64Array.from(r1u16, (v) => v / 10000);
-  const r2 = Float64Array.from(r2u16, (v) => v / 10000);
+  const r2 = Uint8Array.from({ length: S * P }, (_, i) => (r2bits[i >> 3] >> (i & 7)) & 1);
   const pairIndex = new Int32Array(K * K).fill(-1);
   pairs.forEach(([i, j], n) => { pairIndex[i * K + j] = n; pairIndex[j * K + i] = n; });
   return { S, K, P, r1, r2, pairs, pairIndex };
@@ -41,7 +42,7 @@ export function winners(data, from, to, delta) {
   const out = new Int8Array(S);
   for (let s = 0; s < S; s++) {
     const a = top2[2 * s], b = top2[2 * s + 1], n = pairIndex[a * K + b], low = pairs[n][0];
-    out[s] = r2[s * P + n] > 0.5 ? low : (low === a ? b : a);
+    out[s] = r2[s * P + n] ? low : (low === a ? b : a);
   }
   return out;
 }

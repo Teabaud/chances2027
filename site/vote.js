@@ -1,5 +1,7 @@
 import { caveat, elide, firstRoundOver, frDate, getScenario, inBlackout, isEarly, loadSummary, renderStatus, resolveScenario, scenarioTabs } from "./common.js";
-import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, decisiveChange, chanceOf, evaluate, makeData, mostLikely } from "./vote-logic.js";
+import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, decisiveChange, chanceOf, evaluate, makeData, mostLikely } from "./vote-logic.js?r2b";
+// ?r2b: makeData reads the one-bit run-off file; a browser still holding the old vote-logic.js (10 min on GitHub Pages)
+// would misread it, so the new code is fetched under its own address. Change the tag when makeData's input changes.
 
 // « Faire le test »: two questions (the planned vote, then what one thinks of each other candidate), then one answer,
 // then a guided track: share the test, put a reminder in one's calendar, then the main page. Each screen asks one thing and can be skipped.
@@ -28,8 +30,8 @@ const save = () => history.replaceState(snapshot(), "", location.pathname);
 // Cached as a promise, so the download started while the questions are on screen is the one the result waits for.
 function loadData(key) {
   const sc = summary.scenarios[key];
-  dataCache[key] ??= Promise.all(["r1", "r2"].map((r) => fetch(`data/${r}_${key}.bin`, { cache: "no-cache" }).then((x) => x.arrayBuffer())))
-    .then(([b1, b2]) => makeData(new Uint16Array(b1), new Uint16Array(b2), sc.candidates.length, sc.pairs.length, sc.pairs));
+  dataCache[key] ??= Promise.all(["r1", "r2b"].map((r) => fetch(`data/${r}_${key}.bin`, { cache: "no-cache" }).then((x) => x.arrayBuffer())))
+    .then(([b1, b2]) => makeData(new Uint16Array(b1), new Uint8Array(b2), sc.candidates.length, sc.pairs.length, sc.pairs));
   dataCache[key].catch(() => delete dataCache[key]); // a failed download is retried on the next render
   return dataCache[key];
 }
