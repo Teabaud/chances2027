@@ -6,7 +6,8 @@ import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, decisiveChange, cha
 const BLOC_SHARE = 0.02; // the group of voters « like you »: 2 % of registered voters ≈ « un million »
 const SMALL_GAP = 0.01; // expected value gained below this: the answer says the change is small
 const MIN_QUALIFY_OPTION = 0.005;
-const STEPS = ["current", "refuse"];
+// every screen of the track, in order, for « Étape 3 sur 5 »
+const FLOW = ["current", "refuse", "result", "share", "remind"];
 
 const summary = await loadSummary();
 const dataCache = {};
@@ -54,6 +55,14 @@ const refusedLine = () => {
 
 // ---------- the two questions ----------
 
+// Past the reminder's date there is no calendar screen: one step fewer, so the count never promises a screen that
+// does not come.
+function counter() {
+  const n = reminderPanel() ? FLOW.length : FLOW.length - 1, i = FLOW.indexOf(step) + 1;
+  return `<p class="step-count">Étape ${i} sur ${n}</p>` +
+    `<div class="progress" aria-hidden="true"><span style="width:${(100 * i) / n}%"></span></div>`;
+}
+
 // After a step change, the new heading takes the focus (screen readers announce it); the result's heading arrives
 // only once the simulations are loaded, so renderResult takes it then.
 let focusPending = false;
@@ -97,11 +106,9 @@ function slipButton(html, pressed, onclick) {
 }
 
 function question(title, hint) {
-  const i = STEPS.indexOf(step);
   const tool = document.getElementById("tool");
   tool.dataset.step = step;
-  tool.innerHTML = nb(`<p class="step-count">Question ${i + 1} sur ${STEPS.length}</p>` +
-    `<div class="progress" aria-hidden="true"><span style="width:${(100 * (i + 1)) / STEPS.length}%"></span></div>` +
+  tool.innerHTML = nb(counter() +
     `<h1 tabindex="-1">${title}</h1><p class="hint">${hint}</p>`) +
     `<div class="slips" role="group" aria-label="${title}"></div><div class="actions step-actions"></div>`;
   return [tool.querySelector(".slips"), tool.querySelector(".step-actions")];
@@ -259,13 +266,13 @@ function reminderPanel() {
 // ---------- after the result: share, then the calendar, then the main page ----------
 
 // the end of the track: the main page, which a shared link skips
-const HOME = `<a class="btn" href="index.html">Suivre l'élection</a>`;
+const HOME = `<a class="btn" href="index.html">Terminé</a>`;
 
 // one ask per screen: its buttons in the panel, then the way on (which is also the skip), never a wall
 function track(title, note, body, acts) {
   const tool = document.getElementById("tool");
   tool.dataset.step = step;
-  tool.innerHTML = nb(`<div class="reveal"><h1 tabindex="-1">${title}</h1><p class="note">${note}</p></div>`) +
+  tool.innerHTML = nb(counter() + `<div class="reveal"><h1 tabindex="-1">${title}</h1><p class="note">${note}</p></div>`) +
     `<div class="share panel">${body}</div><div class="actions center">${acts}</div>`;
   wire(tool);
   focusHeading();
@@ -402,7 +409,7 @@ async function renderResult() {
       `<p class="small muted">${like}</p>${million}</div></details>`
     : (kept ? "" : `<p class="small muted">${like}</p>${million}`) + `<p class="small muted">${dated}</p>`;
 
-  tool.innerHTML = nb(`<div class="reveal"><h1 tabindex="-1">${head}</h1>${slip}${instead}` +
+  tool.innerHTML = nb(counter() + `<div class="reveal"><h1 tabindex="-1">${head}</h1>${slip}${instead}` +
     (note ? `<p class="note">${note}</p>` : "") + lines + tail + `</div>`) +
     `<div class="actions center"><button type="button" class="btn primary" data-go="share">Suivant</button>${again}</div>`;
 
