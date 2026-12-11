@@ -242,13 +242,8 @@ function sharePanel() {
 // The file opens in every calendar but Google's (Apple, Outlook, Samsung…). A phone gets its own calendar directly:
 // Google on Android, the file on an iPhone or iPad (which says « Macintosh »); anything else gets both.
 // No « download » attribute on the file: on an iPhone it would file the event away instead of offering to add it.
-const reminderAt = () => Date.parse(summary.constants.blackout[0][0]) - 23 * 3600e3;
-// the reminder's own date, so the sentence and the calendar cannot disagree
-const reminderDay = () => new Date(reminderAt())
-  .toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
-
 function reminderPanel() {
-  const at = reminderAt();
+  const at = Date.parse(summary.constants.blackout[0][0]) - 23 * 3600e3;
   if (Date.now() >= at) return "";
   const utc = (t) => new Date(t).toISOString().replace(/[-:]|\.\d{3}/g, "");
   const google = "https://calendar.google.com/calendar/render?action=TEMPLATE" +
@@ -288,8 +283,8 @@ function remindStep() {
   const r = reminderPanel();
   if (!r) return go("share", { push: false });
   track("Refaire le test avant le vote",
-    `D'ici le vote, les sondages vont encore bouger : pour l'instant, place aux programmes et aux débats. ` +
-    `Votre agenda vous rappellera de refaire le test le ${reminderDay()} au soir, juste avant qu'il ferme.`, r, HOME);
+    "D'ici le vote, les sondages vont encore bouger. Pour l'instant, place aux programmes et aux débats. " +
+    "Refaites le test juste avant l'élection.", r, HOME);
 }
 
 async function share() {
