@@ -447,10 +447,11 @@ def export_draws(sim: dict, scen: str) -> None:
     (np.round(sim["r1"] * 10000)).astype("<u2").tofile(OUT / f"r1_{scen}.bin")
     # the run-offs: only who wins each draw, one bit (1: the lower-indexed candidate of the pair), in draw-major order
     # as site/vote-logic.js reads it. The vote share took 2 bytes where the test only asks « above 50 % ? »: 1.3 MB
-    # downloaded for 82 KB of answer. Rounded first, so a bit is exactly what the 2-byte file used to say. A new name
-    # (r2b_, not r2_), so a page still holding the old code in its cache fails to load instead of misreading the bits.
-    won = np.round(sim["r2"] * 10000) > 5000
-    np.packbits(won.ravel(), bitorder="little").tofile(OUT / f"r2b_{scen}.bin")
+    # downloaded for 82 KB of answer. From the exact share, as summarise() counts the published winners, so the test's
+    # run-offs are the home page's (rounding to 2 bytes first gave a few draws in 10 000 to the other candidate).
+    # A new name (r2b_, not r2_): a page still holding the old code fails to load it (an odd-length 404 page) instead
+    # of misreading the bits.
+    np.packbits(sim["r2"].ravel() > 0.5, bitorder="little").tofile(OUT / f"r2b_{scen}.bin")
 
 
 def polls_table(used: pd.DataFrame) -> list[dict]:
