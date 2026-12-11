@@ -1,7 +1,7 @@
 // Run: node tests/vote-logic.test.mjs  (checks the « Mon vote » logic on a toy case and on the real simulations)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, decisiveChange, chanceOf, evaluate, makeData, mostLikely, pctLevel, shownFigures } from "../site/vote-logic.js";
+import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, decisiveChange, chanceOf, evaluate, makeData, measurable, mostLikely, pctLevel } from "../site/vote-logic.js";
 
 // the run-off file as the pipeline writes it: one bit per share, set when the lower-indexed candidate gets over 50 %
 const bits = (shares) => { const b = new Uint8Array(Math.ceil(shares.length / 8)); shares.forEach((v, i) => { if (v > 5000) b[i >> 3] |= 1 << (i & 7); }); return b; };
@@ -108,7 +108,7 @@ function run(key, g, curId) {
 
 // Personas across the spectrum, as the page asks: the planned vote is the favourite, plus refused candidates.
 // Never a refused candidate; the answer is the best score or equal to it within noise; the planned vote is left only
-// when another vote shows a better figure on screen.
+// when another vote is measurably better.
 for (const [label, key, g, curId] of [
   ["abstainer refusing Mélenchon", "lepen", { melenchon: UNACCEPTABLE }, "abstain"],
   ["LFI", "lepen", { melenchon: SUPPORT, "le-pen": UNACCEPTABLE }, "melenchon"],
@@ -132,9 +132,13 @@ for (const [label, key, g, curId] of [
   if (v !== ABSTAIN) assert.notEqual(groups[v], UNACCEPTABLE, `${label}: advised a refused candidate`);
   const best = Math.max(...res.filter((r) => r.option === ABSTAIN || groups[r.option] !== UNACCEPTABLE).map((r) => r.score.p));
   assert.ok(best - row(v).score.p < 0.02, `${label}: ${N(v)} is far from the best score`);
-  // a vote is called better only when a figure on screen shows it: never « ne change pas » everywhere under the advice
-  const shown = (o) => shownFigures(row(o), row(cur), groups).total;
-  if (v !== cur && (cur === ABSTAIN || groups[cur] !== UNACCEPTABLE)) assert.ok(shown(v) > shown(cur), `${label}: advised a vote whose figures read the same`);
+  // the planned vote is left only for a measurable gain, and then for the best of the measurably better votes
+  const allowed = (o) => o === ABSTAIN || groups[o] !== UNACCEPTABLE;
+  if (allowed(cur)) {
+    const better = res.filter((r) => allowed(r.option) && r.option !== cur && r.score.diff > 0 && measurable(r.score));
+    const want = better.length ? better.reduce((a, b) => (b.score.p > a.score.p ? b : a)).option : cur;
+    assert.equal(v, want, `${label}: not the exact best of the measurably better votes`);
+  }
   // ponytail: no expected names here, the real simulations change daily; fixed outcomes live in the toy cases above
   console.log(`  ${label}: → ${N(v)}`);
 }

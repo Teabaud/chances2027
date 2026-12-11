@@ -1,5 +1,5 @@
 import { caveat, elide, firstRoundOver, frDate, getScenario, inBlackout, isEarly, loadSummary, pctShort, renderStatus, resolveScenario, scenarioTabs } from "./common.js";
-import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, avoid, decisiveChange, chanceOf, evaluate, makeData, mostLikely, pctLevel, rankVotes, shownLevel } from "./vote-logic.js";
+import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, avoid, decisiveChange, chanceOf, evaluate, makeData, measurable, mostLikely, pctLevel, rankVotes } from "./vote-logic.js";
 
 // « Faire le test »: two questions (the planned vote, then what one thinks of each other candidate), then one answer,
 // then a guided track: share the test, put a reminder in one's calendar, then the main page. Each screen asks one thing and can be skipped.
@@ -86,6 +86,9 @@ const back = (s) => (from === s ? history.back() : go(s));
 
 function go(s, { push = true } = {}) {
   if (push && s !== step) { history.pushState(snapshot(), "", location.pathname); from = step; }
+  // left open, the scenario panel pushed every later question below the fold; a scenario change (restart) keeps it
+  // open, so the second choice can still be made
+  if (push && s !== step) document.getElementById("lineup").open = false;
   step = s;
   focusPending = true;
   render();
@@ -178,9 +181,8 @@ function pickRefused() {
 
 // ---------- the result ----------
 
-// Whole numbers, rounded as on the main page (pctLevel). Every comparison on this page is made on the figures as written
-// (shownLevel: the current vote's figure when the change is within the noise), so two figures that read the same always
-// say « ne change pas », and an arrow always sits next to a figure that differs.
+// Whole numbers, rounded as on the main page (pctLevel): presentation only. The advice and every ▲ ▼ come from the exact
+// figures, compared draw by draw: an arrow marks a measurable change, « ne change pas » one within the noise.
 const pct = (p) => pctShort(p, { words: true });
 const lvl = (n) => pct(n / 100);
 
@@ -192,14 +194,17 @@ const arrow = (up) => `<span aria-hidden="true">${up ? "▲" : "▼"}</span><spa
 // `extra`: a candidate to show on its own line, or null (the likely winner when no other line covers them).
 function numbers(row, base, hasSupport, hasRefused, extra) {
   const line = (label, m, b, neutral = false) => {
-    const was = pctLevel(b.p), now = shownLevel(m, b);
+    const was = pctLevel(b.p), now = pctLevel(m.p), up = m.diff > 0;
     const one = `<span class="fig">${lvl(was)} <small>sur 100</small></span></li>`;
     if (row === base) return `<li><span class="what">${label}</span>${one}`;
-    // nothing changes on screen: one figure, never « 3 → 3 »
-    if (now === was) return `<li><span class="what">${label} <span class="dir same">ne change pas</span></span>${one}`;
+    // within the noise: one figure, never « 3 → 3 »
+    if (!measurable(m)) return `<li><span class="what">${label} <span class="dir same">ne change pas</span></span>${one}`;
     // an acceptable candidate's chances going up or down is neither good nor bad news for the visitor: no colour
-    const cls = neutral ? "" : now > was ? "good" : "bad";
-    return `<li><span class="what">${label} <span class="dir ${cls}">${arrow(now > was)}</span></span>` +
+    const cls = neutral ? "" : up ? "good" : "bad";
+    // measurable, but too small to move the whole number
+    if (now === was) return `<li><span class="what">${label} <span class="dir ${cls}"><span aria-hidden="true">${up ? "▲" : "▼"}</span> ` +
+      `${up ? "augmente" : "baisse"} un peu</span></span>${one}`;
+    return `<li><span class="what">${label} <span class="dir ${cls}">${arrow(up)}</span></span>` +
       `<span class="fig">${lvl(was)} → <span class="${cls}">${lvl(now)}</span> <small>sur 100</small></span></li>`;
   };
   const items = [];
@@ -213,19 +218,19 @@ function numbers(row, base, hasSupport, hasRefused, extra) {
 // what the votes are compared with: the favourite, or blank when there is none
 const mine = (current) => (current === ABSTAIN ? "votre choix actuel" : "votre candidat préféré");
 
-// only the figure with this vote, compared with the current vote's row (b): « 98 → 97 » in every row confused readers
-const cell = (m, b) => {
-  const was = pctLevel(b.p), now = shownLevel(m, b);
-  return now === was ? lvl(now) : `<strong class="${now > was ? "good" : "bad"}">${lvl(now)} ${arrow(now > was)}</strong>`;
-};
+// only the figure with this vote: today's is on the current vote's row, « 98 → 97 » in every row confused readers.
+// The arrow marks a measurable change, so a figure can differ by rounding alone without one, or keep its figure with one.
+// Only in the rows of votes that differ measurably as a whole (`row`): a lone ▲ on a vote listed after the current one,
+// because its other figure drops a little, read as a better vote the tool had passed over.
+const cell = (m, row) => (row && measurable(m) ? `<strong class="${m.diff > 0 ? "good" : "bad"}">${lvl(pctLevel(m.p))} ${arrow(m.diff > 0)}</strong>` : lvl(pctLevel(m.p)));
 
 function table(res, current, groups, hasSupport, hasRefused) {
   const base = res.find((r) => r.option === current);
-  const sorted = rankVotes(res, current, groups); // the advice's own order: the advised vote is the first one allowed
+  const sorted = rankVotes(res, current); // the advice's own order: the advised vote is the first one allowed
   const head = `<tr><th>Vote</th>${hasRefused ? `<th class='num'>Chances d'éviter ${refusedNames()}, sur 100</th>` : ""}${hasSupport ? `<th class='num'>${supportChance()}, sur 100</th>` : ""}</tr>`;
   const body = sorted.map((r) => `<tr${r.option === current ? " class='better'" : ""}><td>${r.option === ABSTAIN ? "blanc ou abstention" : nameOfIdx(r.option)}${r.option === current ? ` (${mine(current)})` : ""}</td>` +
-    (hasRefused ? `<td class="num">${cell(avoid(r.unacc), avoid(base.unacc))}</td>` : "") +
-    (hasSupport ? `<td class="num">${cell(r.support, base.support)}</td>` : "") + `</tr>`).join("");
+    (hasRefused ? `<td class="num">${cell(avoid(r.unacc), measurable(r.score))}</td>` : "") +
+    (hasSupport ? `<td class="num">${cell(r.support, measurable(r.score))}</td>` : "") + `</tr>`).join("");
   // the votes left out are named, with why: a candidate missing from « tous les votes » read as an error (user tests, Dec 2026)
   const shown = new Set(res.map((r) => r.option));
   const idx = (c) => sc().candidates.indexOf(c);
@@ -238,7 +243,7 @@ function table(res, current, groups, hasSupport, hasRefused) {
       `l'outil ne conseille jamais un candidat inacceptable.</p>`
       : refused.length ? `<p class="small muted">Les candidats inacceptables pour vous ${also ? "n'y sont pas non plus" : "ne sont pas dans le tableau"} : ` +
       `l'outil ne les conseille jamais.</p>` : "");
-  return `<details class="help"><summary>Comparer tous les votes</summary><p class="small muted">Chances sur 100 avec chaque vote. ▲ ou ▼ : plus ou moins qu'avec ${mine(current)}. ` +
+  return `<details class="help"><summary>Comparer tous les votes</summary><p class="small muted">Chances sur 100 avec chaque vote. ▲ ou ▼ : différence mesurable, en plus ou en moins, avec ${mine(current)}, pour les votes qui changent nettement le résultat pour vous. ` +
     `Du meilleur au moins bon pour vous.</p><div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>${out}</details>`;
 }
 
@@ -438,7 +443,10 @@ async function renderResult() {
   const row = (x) => res.find((r) => r.option === x);
   const base = row(current);
   const kept = o === current;
-  const small = !kept && row(o).score.diff < SMALL_GAP;
+  // firm only for a gain worth the name that also shows: a figure on screen moves, not only « augmente un peu »
+  const moves = (m, b) => measurable(m) && pctLevel(m.p) !== pctLevel(b.p);
+  const visible = (hasRefused && moves(avoid(row(o).unacc), avoid(base.unacc))) || (hasSupport && moves(row(o).support, base.support));
+  const small = !kept && (row(o).score.diff < SMALL_GAP || !visible);
   answer = { current, kept, small };
 
   let head, note = "";
@@ -566,7 +574,6 @@ function render() {
   renderStatus(summary);
   scenarioTabs(document.getElementById("scenarios"), summary, scen, restart);
   if (step !== "result") document.getElementById("detail").hidden = true;
-  document.getElementById("lineup").open = false; // left open, it pushed every later question below the fold
   if (step === "current") return pickCurrent();
   if (step === "refuse") return pickRefused();
   if (step === "share") return shareStep();
@@ -590,6 +597,7 @@ if (firstRoundOver(summary)) {
   addEventListener("popstate", (e) => {
     step = e.state?.step ?? "current";
     from = e.state?.from ?? null;
+    document.getElementById("lineup").open = false;
     focusPending = true;
     render();
     window.scrollTo(0, 0);
