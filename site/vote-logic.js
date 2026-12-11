@@ -134,11 +134,11 @@ export const avoid = (m) => ({ p: 1 - m.p, diff: -m.diff, se: m.se }); // « év
 
 // The votes that do better than the current one: measurably on the whole (expected value) and on at least one figure
 // the page shows (a supported candidate wins more often, or a refused one less often), so the table never lists a vote
-// above the current one without a ▲.
-function betterVotes(res, current, groups) {
-  const up = (r) => (groups.includes(SUPPORT) && r.support.diff > 0 && measurable(r.support)) ||
-    (groups.includes(UNACCEPTABLE) && r.unacc.diff < 0 && measurable(r.unacc));
-  return res.filter((r) => r.option !== current && r.score.diff > 0 && measurable(r.score) && up(r));
+// above the current one without a ▲. sign -1: the votes that do worse, the same way (a ▼ on screen).
+function betterVotes(res, current, groups, sign = 1) {
+  const up = (r) => (groups.includes(SUPPORT) && sign * r.support.diff > 0 && measurable(r.support)) ||
+    (groups.includes(UNACCEPTABLE) && sign * r.unacc.diff < 0 && measurable(r.unacc));
+  return res.filter((r) => r.option !== current && sign * r.score.diff > 0 && measurable(r.score) && up(r));
 }
 
 // Among the better votes, those as good as the best one within the noise (compared draw by draw): a near-tie the day's
@@ -166,11 +166,13 @@ export function advise(res, current, groups) {
 
 // The votes from best to worst for the visitor, as the comparison table lists them: the advice, then the other votes
 // that do better, by exact value; then the current vote; then the others, by exact value. Without a favourite, blank
-// is only the point of comparison, never a choice: it goes after every vote not measurably worse than it.
+// is only the point of comparison, never a choice: it goes after every vote except those that do worse (betterVotes
+// with sign -1, so with a ▼ on screen), and never heads votes that show the same figures.
 export function rankVotes(res, current, groups) {
-  const better = new Set(betterVotes(res, current, groups)), first = advise(res, current, groups);
+  const better = new Set(betterVotes(res, current, groups)), worse = new Set(betterVotes(res, current, groups, -1));
+  const first = advise(res, current, groups);
   const key = (r) => (r.option === first && r.option !== current ? 4 : better.has(r) ? 3
-    : current === ABSTAIN ? (r.option === current ? 1 : r.score.diff < 0 && measurable(r.score) ? 0 : 2)
+    : current === ABSTAIN ? (r.option === current ? 1 : worse.has(r) ? 0 : 2)
       : r.option === current ? 2 : 0);
   return [...res].sort((a, b) => key(b) - key(a) || b.score.p - a.score.p);
 }
