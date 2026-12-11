@@ -281,7 +281,9 @@ function track(title, note, body, acts) {
 function shareStep() {
   if (!answer) return go("result", { push: false }); // the message is built from the result
   const next = reminderPanel() ? `<button type="button" class="btn" data-go="remind">Suivant</button>` : HOME;
-  track("Faites passer le test", "Ce test est fait par un particulier, sans pub ni budget. Il ne circule que si vous le partagez.",
+  // one person in mind, described by their situation (never their views), so it reads the same for every voter
+  track("Connaissez-vous quelqu'un qui devrait faire ce test ?",
+    "Un proche qui hésite encore, ou qui pense que son vote ne change rien : envoyez-lui le test, il suffit d'une minute.",
     sharePanel(), next + `<button type="button" class="btn quiet" data-go="current">Refaire le test</button>`);
 }
 
