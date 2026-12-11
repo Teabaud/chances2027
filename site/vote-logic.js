@@ -60,7 +60,7 @@ function paired(winOpt, winBase, good) {
 }
 
 // groups[c] ∈ {SUPPORT, ACCEPTABLE, UNACCEPTABLE}; current ∈ candidate index or ABSTAIN.
-// The group codes are also the value of each outcome: a candidate you vote for wins = 2, an acceptable one = 1, one you
+// The group codes are also the value of each outcome: a candidate you support wins = 2, an acceptable one = 1, one you
 // refuse = 0. Per option: P(a supported candidate wins), P(a refused one wins), the expected value (score), paired with
 // the current vote.
 export function evaluate(data, groups, current, delta, options) {

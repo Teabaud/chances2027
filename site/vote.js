@@ -1,8 +1,8 @@
 import { caveat, elide, firstRoundOver, frDate, getScenario, inBlackout, isEarly, loadSummary, renderStatus, resolveScenario, scenarioTabs } from "./common.js";
 import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, decisiveChange, chanceOf, evaluate, makeData, mostLikely } from "./vote-logic.js";
 
-// « Faire le test »: two questions (the planned vote, the refused candidates), then one answer, then a guided track:
-// share the test, put a reminder in one's calendar, then the main page. Each screen asks one thing and can be skipped.
+// « Faire le test »: two questions (the planned vote, then what one thinks of each other candidate), then one answer,
+// then a guided track: share the test, put a reminder in one's calendar, then the main page. Each screen asks one thing and can be skipped.
 const BLOC_SHARE = 0.02; // the group of voters « like you »: 2 % of registered voters ≈ « un million »
 const SMALL_GAP = 0.01; // expected value gained below this: the answer says the change is small
 const MIN_QUALIFY_OPTION = 0.005;
@@ -43,15 +43,21 @@ const fmt = (p) => (100 * p).toLocaleString("fr-FR", { minimumFractionDigits: 1,
 const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; };
 const isCandidate = (id) => sc().candidates.some((c) => c.id === id);
 const plannedId = () => (NO_CANDIDATE.includes(state.current) || isCandidate(state.current) ? state.current : "");
+const namesIn = (g) => alpha().filter((c) => groupOf(c.id) === g).map((c) => c.name);
 // « A », « A et B », then « les candidats inacceptables pour vous »
 const listNames = (names, many) => (names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} et ${names[1]}` : many);
-const refusedNames = () => listNames(alpha().filter((c) => groupOf(c.id) === UNACCEPTABLE).map((c) => c.name),
-  "les candidats inacceptables pour vous");
-// from three refused on, the text says « les candidats inacceptables pour vous »: the detail lists them, so it can be checked
-const refusedLine = () => {
-  const n = alpha().filter((c) => groupOf(c.id) === UNACCEPTABLE).map((c) => c.name);
-  return n.length < 3 ? "" : `<p class="small muted">Candidats inacceptables pour vous : ${n.slice(0, -1).join(", ")} et ${n.at(-1)}.</p>`;
+const refusedNames = () => listNames(namesIn(UNACCEPTABLE), "les candidats inacceptables pour vous");
+// « Chances que A gagne », « que A ou B gagne », then « qu'un candidat que vous soutenez gagne »
+const supportChance = () => {
+  const n = namesIn(SUPPORT);
+  return n.length === 1 ? `Chances ${elide("que", n[0])} gagne` : n.length === 2 ? `Chances ${elide("que", n[0])} ou ${n[1]} gagne`
+    : "Chances qu'un candidat que vous soutenez gagne";
 };
+// from three names on, the text says « les candidats … »: the detail lists them, so it can be checked
+const listedLines = () => [[SUPPORT, "Candidats que vous soutenez"], [UNACCEPTABLE, "Candidats inacceptables pour vous"]].map(([g, what]) => {
+  const n = namesIn(g);
+  return n.length < 3 ? "" : `<p class="small muted">${what} : ${n.slice(0, -1).join(", ")} et ${n.at(-1)}.</p>`;
+}).join("");
 
 // ---------- the two questions ----------
 
@@ -110,40 +116,59 @@ function slipButton(html, pressed, onclick) {
   return b;
 }
 
-function question(title, hint) {
+function question(title, hint, { box = "slips", privacy = false } = {}) {
   const tool = document.getElementById("tool");
   tool.dataset.step = step;
   tool.innerHTML = nb(counter() +
-    `<h1 tabindex="-1">${title}</h1><p class="hint">${hint}</p>`) +
-    `<div class="slips" role="group" aria-label="${title}"></div><div class="actions step-actions nav"></div>`;
-  return [tool.querySelector(".slips"), tool.querySelector(".step-actions")];
+    `<h1 tabindex="-1">${title}</h1><p class="hint">${hint}</p>` +
+    // said where the test starts: a shared link lands here, and nothing else on this screen says it
+    (privacy ? `<p class="privacy">Aucune donnée n'est envoyée en ligne. Vos réponses ne quittent jamais votre appareil et disparaissent quand vous fermez l'onglet.</p>` : "")) +
+    `<div class="${box}" role="group" aria-label="${title}"></div><div class="actions step-actions nav"></div>`;
+  return [tool.querySelector(`.${box}`), tool.querySelector(".step-actions")];
 }
 
-// Q1: one tap answers and moves on. The planned vote is the candidate the voter wants to win (value 2).
+// Q1: one tap answers and moves on. The favourite, not the planned vote: a planned vote may already be a tactical one,
+// and the result compares every vote with voting for the favourite. In the code it stays « current » / « planned ».
 function pickCurrent() {
-  const [slips] = question("Pour qui comptez-vous voter au premier tour ?", "Choisissez un nom. Vous pourrez changer d'avis ensuite.");
+  const [slips] = question("Quel est votre candidat préféré ?", "Celui que vous aimeriez le plus voir gagner, quelles que soient ses chances.",
+    { privacy: true });
   const cur = plannedId();
   const choose = (id) => () => {
-    for (const [k, g] of Object.entries(state.groups)) if (g === SUPPORT) delete state.groups[k];
+    // the previous planned vote was supported because it was chosen here: it goes back to the default with that choice
+    if (isCandidate(cur)) delete state.groups[cur];
     if (!NO_CANDIDATE.includes(id)) state.groups[id] = SUPPORT;
     state.current = id;
     go("refuse");
   };
   for (const c of alpha()) slips.append(slipButton(slipInner(c.name), cur === c.id, choose(c.id)));
-  for (const [id, label] of [["undecided", "Je ne sais pas encore"], ["abstain", "Blanc ou abstention"]]) {
+  for (const [id, label] of [["undecided", "Pas encore de préféré"], ["abstain", "Aucun : blanc ou abstention"]]) {
     const b = slipButton(`<span class="last">${label}</span>`, cur === id, choose(id));
     b.classList.add("blank", "wide");
     slips.append(b);
   }
 }
 
-// Q2: several candidates, or none. The planned vote stays visible but cannot be refused.
+// Q2: every other candidate on a row of three answers, « Acceptable » until changed. Several can be supported (they
+// count as much as the favourite) or refused. The favourite is not listed: it is already supported.
+const GROUP_LABELS = [[SUPPORT, "Je soutiens"], [ACCEPTABLE, "Acceptable"], [UNACCEPTABLE, "Inacceptable"]];
 function pickRefused() {
-  const [slips, act] = question("Pour vous, quels candidats sont inacceptables ?", "Un ou plusieurs noms, ou aucun.");
-  // the planned vote is not on this grid: it cannot be unacceptable, and a slip that does nothing reads as a bug
+  const others = NO_CANDIDATE.includes(plannedId()) ? "Que pensez-vous des candidats ?" : "Que pensez-vous des autres candidats ?";
+  const [rows, act] = question(others, "Ils sont tous acceptables au départ : changez seulement ceux qui comptent pour vous.", { box: "rows" });
   for (const c of alpha().filter((x) => x.id !== plannedId())) {
-    slips.append(slipButton(slipInner(c.name), groupOf(c.id) === UNACCEPTABLE,
-      () => { state.groups[c.id] = groupOf(c.id) === UNACCEPTABLE ? ACCEPTABLE : UNACCEPTABLE; render(); }));
+    const row = el(`<div class="cand-row"><span class="name">${slipInner(c.name)}</span><div class="seg" role="group" aria-label="${c.name}"></div></div>`);
+    const seg = row.querySelector(".seg");
+    for (const [g, label] of GROUP_LABELS) {
+      const b = el(`<button type="button" data-g="${g}">${label}</button>`);
+      b.setAttribute("aria-pressed", String(groupOf(c.id) === g));
+      // nothing else on screen depends on the answer: the row is updated in place, so the focus stays on the button
+      b.onclick = () => {
+        state.groups[c.id] = g;
+        for (const x of seg.children) x.setAttribute("aria-pressed", String(x === b));
+        save();
+      };
+      seg.append(b);
+    }
+    rows.append(row);
   }
   const btn = el(`<button type="button" class="btn primary">${fwd("Voir mon résultat")}</button>`);
   btn.onclick = () => go("result");
@@ -170,7 +195,7 @@ const arrow = (up) => `<span aria-hidden="true">${up ? "▲" : "▼"}</span><spa
 
 // The effects of a vote, under the slip: each on its own line, today → with this vote, the direction as ▲ or ▼ (never colour alone).
 // `extra`: a candidate to show on its own line, or null (the likely winner when no other line covers them).
-function numbers(row, base, planned, hasRefused, extra) {
+function numbers(row, base, hasSupport, hasRefused, extra) {
   const line = (label, m, b, neutral = false) => {
     const one = `<span class="fig">${pct(b.p, -1)} <small>sur 100</small></span></li>`;
     if (row === base) return `<li><span class="what">${label}</span>${one}`;
@@ -184,11 +209,14 @@ function numbers(row, base, planned, hasRefused, extra) {
   };
   const items = [];
   if (hasRefused) items.push(line(`Chances d'éviter ${refusedNames()}`, avoid(row.unacc), avoid(base.unacc)));
-  if (planned !== null) items.push(line(`Chances ${elide("que", nameOfIdx(planned))} gagne`, row.support, base.support));
+  if (hasSupport) items.push(line(supportChance(), row.support, base.support));
   if (extra !== null) items.push(line(`Chances ${elide("que", nameOfIdx(extra))} gagne`,
     chanceOf(row.winners, base.winners, extra), chanceOf(base.winners, base.winners, extra), true));
   return `<ul class="numbers">${items.join("")}</ul>`;
 }
+
+// what the votes are compared with: the favourite, or blank when there is none
+const mine = (current) => (current === ABSTAIN ? "votre choix actuel" : "votre candidat préféré");
 
 // the table: one decimal everywhere, so a column never mixes « 6 » and « 6,4 »
 const pct1 = (p) => (p < 0.005 ? "moins de 1" : p > 0.995 ? "plus de 99" : (100 * p).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
@@ -199,14 +227,14 @@ const cell = (m) => {
   return `<strong class="${m.diff > 0 ? "good" : "bad"}">${text} ${arrow(m.diff > 0)}</strong>`;
 };
 
-function table(res, current, planned, hasRefused) {
+function table(res, current, hasSupport, hasRefused) {
   const base = res.find((r) => r.option === current);
   const sorted = [...res].sort((a, b) => b.score.p - a.score.p);
-  const head = `<tr><th>Vote</th>${hasRefused ? `<th class='num'>Chances d'éviter ${refusedNames()}, sur 100</th>` : ""}${planned !== null ? `<th class='num'>Chances ${elide("que", nameOfIdx(planned))} gagne, sur 100</th>` : ""}</tr>`;
-  const body = sorted.map((r) => `<tr${r.option === current ? " class='better'" : ""}><td>${r.option === ABSTAIN ? "blanc ou abstention" : nameOfIdx(r.option)}${r.option === current ? " (votre choix actuel)" : ""}</td>` +
+  const head = `<tr><th>Vote</th>${hasRefused ? `<th class='num'>Chances d'éviter ${refusedNames()}, sur 100</th>` : ""}${hasSupport ? `<th class='num'>${supportChance()}, sur 100</th>` : ""}</tr>`;
+  const body = sorted.map((r) => `<tr${r.option === current ? " class='better'" : ""}><td>${r.option === ABSTAIN ? "blanc ou abstention" : nameOfIdx(r.option)}${r.option === current ? ` (${mine(current)})` : ""}</td>` +
     (hasRefused ? `<td class="num">${r.option === current ? pct1(1 - base.unacc.p) : cell(avoid(r.unacc))}</td>` : "") +
-    (planned !== null ? `<td class="num">${r.option === current ? pct1(base.support.p) : cell(r.support)}</td>` : "") + `</tr>`).join("");
-  return `<details class="help"><summary>Comparer tous les votes</summary><p class="small muted">Chances sur 100 avec chaque vote. ▲ ou ▼ : plus ou moins qu'avec votre choix actuel. ` +
+    (hasSupport ? `<td class="num">${r.option === current ? pct1(base.support.p) : cell(r.support)}</td>` : "") + `</tr>`).join("");
+  return `<details class="help"><summary>Comparer tous les votes</summary><p class="small muted">Chances sur 100 avec chaque vote. ▲ ou ▼ : plus ou moins qu'avec ${mine(current)}. ` +
     `Du meilleur au moins bon pour vous.</p><div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody></table></div></details>`;
 }
 
@@ -286,7 +314,7 @@ function track(title, note, body, next) {
   const tool = document.getElementById("tool");
   tool.dataset.step = step;
   tool.innerHTML = nb(counter() + `<div class="reveal"><h1 tabindex="-1">${title}</h1><p class="note">${note}</p></div>`) +
-    `<div class="share panel">${body}</div><div class="actions nav">` +
+    `<div class="share panel">${body}</div><div class="actions nav step-actions">` +
     `<button type="button" class="btn quiet" data-go="${FLOW[FLOW.indexOf(step) - 1]}">${BACK}</button>${next}</div>`;
   wire(tool);
   const way = tool.querySelector(".next");
@@ -304,7 +332,8 @@ function shareStep() {
   // one person in mind, described by their situation (never their views), so it reads the same for every voter
   track("Connaissez-vous quelqu'un qui devrait faire ce test ?",
     "Un proche qui hésite encore, ou qui pense que son vote ne change rien : envoyez-lui le test, il suffit d'une minute.",
-    sharePanel(), next);
+    // the worry at this moment is « will they see my answers? »: answered right under the buttons
+    sharePanel() + `<p class="small muted share-note">Le lien envoyé ne contient pas vos réponses.</p>`, next);
 }
 
 // past the reminder's date there is nothing to add: the share screen then leads home directly
@@ -353,17 +382,17 @@ async function renderResult() {
   const groups = ids.map(groupOf);
   const undecided = plannedId() === "undecided";
   const current = NO_CANDIDATE.includes(plannedId()) ? ABSTAIN : ids.indexOf(plannedId());
-  const planned = current !== ABSTAIN && groups[current] === SUPPORT ? current : null;
+  const hasSupport = groups.includes(SUPPORT);
   const hasRefused = groups.includes(UNACCEPTABLE);
   const again = `<button type="button" class="btn quiet" data-go="current">Modifier mes réponses</button>`;
   tool.dataset.step = "result";
 
   const allRefused = groups.every((g) => g === UNACCEPTABLE);
-  if (allRefused || (planned === null && !hasRefused)) {
+  if (groups.every((g) => g === groups[0])) {
     const why = allRefused ? "Tous les candidats vous sont inacceptables : quel que soit le gagnant, le résultat est le même pour vous."
-      : "Vous n'avez choisi ni candidat ni candidat inacceptable : tous les résultats se valent pour vous. Indiquez les candidats inacceptables pour voir l'effet de votre vote.";
+      : "Vous avez mis tous les candidats dans le même groupe : tous les résultats se valent pour vous. Dites ce que vous pensez des candidats pour voir l'effet de votre vote.";
     tool.innerHTML = nb(`<div class="reveal"><h1 tabindex="-1">Aucun vote ne change le résultat pour vous</h1><p class="note">${why}</p></div>`) +
-      `<div class="actions center">${allRefused ? "" : `<button type="button" class="btn primary" data-go="refuse">Indiquer les candidats inacceptables</button>`}${again}</div>`;
+      `<div class="actions center">${allRefused ? "" : `<button type="button" class="btn primary" data-go="refuse">Donner mon avis sur les candidats</button>`}${again}</div>`;
     detail.hidden = true;
     wire(tool);
     return focusHeading();
@@ -389,21 +418,21 @@ async function renderResult() {
     note = undecided ? "D'après les sondages, aucun vote ne change nettement le second tour pour vous : votez selon vos convictions."
       : "D'après les sondages, aucun vote ne fait mieux, de façon mesurable, que voter blanc ou vous abstenir.";
   } else if (kept) {
-    head = "Gardez votre vote";
+    head = "Votre meilleur vote : votre candidat préféré";
     note = "Aucun autre vote ne fait mieux pour vous de façon mesurable.";
   } else if (small) {
     head = o === ABSTAIN ? "Voter blanc ferait à peine mieux pour vous" : `Voter ${nameOfIdx(o)} ferait à peine mieux pour vous`;
-    note = undecided ? "L'écart avec les autres votes est faible : à vous de voir." : "L'écart avec votre choix actuel est faible : à vous de voir.";
+    note = undecided ? "L'écart avec les autres votes est faible : à vous de voir." : `L'écart avec ${mine(current)} est faible : à vous de voir.`;
   } else {
     head = o === ABSTAIN ? "Votre meilleur vote au premier tour : blanc" : "Votre meilleur vote au premier tour";
   }
   // a switch shows its effects right under the slip: label, direction in words and colour, today → with this vote
   // the consequences of the vote, kept or not, as today → with this vote. The likely winner gets a line of their own only
-  // when no other line covers them (neither the visitor's candidate nor a refused one): an end-state sentence such as
+  // when no other line covers them (neither a supported candidate nor a refused one): an end-state sentence such as
   // « X gagnerait le plus souvent » read as « your vote changes nothing » right under figures showing that it helps.
   const { winner } = mostLikely(row(o).winners);
-  const extra = winner === planned || groups[winner] === UNACCEPTABLE ? null : winner;
-  const lines = numbers(row(o), base, planned, hasRefused, extra);
+  const extra = groups[winner] === SUPPORT || groups[winner] === UNACCEPTABLE ? null : winner;
+  const lines = numbers(row(o), base, hasSupport, hasRefused, extra);
   const showSlip = !(kept && current === ABSTAIN);
   const slip = showSlip ? `<div class="slip result-slip${o === ABSTAIN ? " blank" : ""}">${o === ABSTAIN ? `<span class="last">Vote blanc</span>` : slipInner(nameOfIdx(o))}</div>` : "";
   const early = isEarly(summary) ? " Les sondages évolueront d'ici le vote." : "";
@@ -433,12 +462,15 @@ async function renderResult() {
 
   tool.innerHTML = nb(counter() + `<div class="reveal"><h1 tabindex="-1">${head}</h1>${slip}${instead}` +
     (note ? `<p class="note">${note}</p>` : "") + lines + tail + `</div>`) +
-    `<div class="actions nav"><button type="button" class="btn quiet" data-go="refuse">${BACK}</button>` +
+    `<div class="actions nav step-actions"><button type="button" class="btn quiet" data-go="refuse">${BACK}</button>` +
     `<button type="button" class="btn primary" data-go="share">${fwd("Suivant")}</button></div>`;
 
-  document.getElementById("detail-body").innerHTML = nb(refusedLine() + table(res, current, planned, hasRefused));
+  document.getElementById("detail-body").innerHTML = nb(listedLines() + table(res, current, hasSupport, hasRefused));
   detail.hidden = false;
   wire(tool);
+  // the strip goes under « Voir le détail », so it stays pinned at the bottom while the detail is read too, and
+  // « Suivant » is right there at its end (render() takes it away again)
+  detail.after(tool.querySelector(".step-actions"));
   focusHeading();
 }
 
@@ -484,6 +516,7 @@ function restart(s) {
 
 function render() {
   save();
+  document.querySelector("main > .step-actions")?.remove(); // the result's strip, moved out of #tool
   renderStatus(summary);
   scenarioTabs(document.getElementById("scenarios"), summary, scen, restart);
   if (step !== "result") document.getElementById("detail").hidden = true;
