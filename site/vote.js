@@ -244,11 +244,12 @@ function reminderPanel() {
     `&text=${encodeURIComponent("Refaire le test : votre vote peut-il changer l'élection ?")}` +
     `&dates=${utc(at)}/${utc(at + 15 * 6e4)}&details=${encodeURIComponent(`Les sondages bougent jusqu'au bout. ${toolUrl()}`)}`;
   // one button carries its section's meaning in its own words; a title only heads a choice of several (the same rule
-  // for every section of this panel)
-  const ua = navigator.userAgent, label = "Me rappeler de refaire le test";
+  // for every section of this panel); the date is the reminder's own, so the two cannot disagree
+  const day = new Date(at).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
+  const ua = navigator.userAgent, label = `Refaire le test le ${day}`;
   const own = !PHONE ? null : /Android/.test(ua) ? `<a class="btn primary" href="${google}" target="_blank" rel="noopener noreferrer">${label}</a>`
     : /iPhone|iPad|Macintosh/.test(ua) ? `<a class="btn primary" href="rappel.ics">${label}</a>` : null;
-  return `<div class="remind">` + (own ?? `<p class="share-title">Refaire le test avant le vote</p>` +
+  return `<div class="remind">` + (own ?? `<p class="share-title">${label}</p>` +
     `<div class="share-links">${link(google, "Google Agenda")}<a class="btn" href="rappel.ics">Apple, Outlook</a></div>`) + `</div>`;
 }
 
