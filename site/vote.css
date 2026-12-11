@@ -27,6 +27,9 @@
 .share-links .btn { border-color: var(--kraft); }
 .share-links { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .actions.center { justify-content: center; }
+.actions.nav { justify-content: space-between; } /* back at the left edge, forward at the right */
+/* an inline-block arrow escapes the quiet link's underline: only the word is underlined */
+.btn span[aria-hidden="true"] { display: inline-block; }
 
 /* the detail, folded */
 details.detail { margin-top: 28px; border-top: 1px solid var(--rule); padding-top: 8px; }

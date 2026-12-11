@@ -71,6 +71,11 @@ const focusHeading = () => {
   if (focusPending && h) { h.focus(); focusPending = false; }
 };
 
+// Back at the left edge, forward at the right, each with its arrow, as in most step-by-step forms. The arrows are
+// hidden from screen readers, which would read « flèche » before every label.
+const BACK = `<span aria-hidden="true">←</span> Retour`;
+const fwd = (label) => `${label} <span aria-hidden="true">→</span>`;
+
 // « Retour » to the step just before is the browser's back, so the two never disagree
 const back = (s) => (from === s ? history.back() : go(s));
 
@@ -110,7 +115,7 @@ function question(title, hint) {
   tool.dataset.step = step;
   tool.innerHTML = nb(counter() +
     `<h1 tabindex="-1">${title}</h1><p class="hint">${hint}</p>`) +
-    `<div class="slips" role="group" aria-label="${title}"></div><div class="actions step-actions"></div>`;
+    `<div class="slips" role="group" aria-label="${title}"></div><div class="actions step-actions nav"></div>`;
   return [tool.querySelector(".slips"), tool.querySelector(".step-actions")];
 }
 
@@ -140,9 +145,9 @@ function pickRefused() {
     slips.append(slipButton(slipInner(c.name), groupOf(c.id) === UNACCEPTABLE,
       () => { state.groups[c.id] = groupOf(c.id) === UNACCEPTABLE ? ACCEPTABLE : UNACCEPTABLE; render(); }));
   }
-  const btn = el(`<button type="button" class="btn primary">Voir mon résultat</button>`);
+  const btn = el(`<button type="button" class="btn primary">${fwd("Voir mon résultat")}</button>`);
   btn.onclick = () => go("result");
-  const ret = el(`<button type="button" class="btn quiet">Retour</button>`);
+  const ret = el(`<button type="button" class="btn quiet">${BACK}</button>`);
   ret.onclick = () => back("current");
   act.append(ret, btn); // back on the left, forward on the right, on every screen
 }
@@ -269,22 +274,22 @@ function reminderPanel() {
 // quiet « Passer », so the screen's own ask stands out, and turns into the gold button once the visitor has used the
 // panel: guided, never walled (a disabled button would read as broken, and the site cannot know a message was sent).
 const nextWay = (to, label) => (to === "home"
-  ? `<a class="btn quiet next" href="index.html" data-label="${label}">Passer</a>`
-  : `<button type="button" class="btn quiet next" data-go="${to}" data-label="${label}">Passer</button>`);
+  ? `<a class="btn quiet next" href="index.html" data-label="${label}">${fwd("Passer")}</a>`
+  : `<button type="button" class="btn quiet next" data-go="${to}" data-label="${label}">${fwd("Passer")}</button>`);
 
 // one ask per screen: its buttons in the panel, then « Retour » on the left and the way on on the right
 function track(title, note, body, next) {
   const tool = document.getElementById("tool");
   tool.dataset.step = step;
   tool.innerHTML = nb(counter() + `<div class="reveal"><h1 tabindex="-1">${title}</h1><p class="note">${note}</p></div>`) +
-    `<div class="share panel">${body}</div><div class="actions center">` +
-    `<button type="button" class="btn quiet" data-go="${FLOW[FLOW.indexOf(step) - 1]}">Retour</button>${next}</div>`;
+    `<div class="share panel">${body}</div><div class="actions nav">` +
+    `<button type="button" class="btn quiet" data-go="${FLOW[FLOW.indexOf(step) - 1]}">${BACK}</button>${next}</div>`;
   wire(tool);
   const way = tool.querySelector(".next");
   tool.querySelector(".share").addEventListener("click", (e) => {
     if (!e.target.closest("a, button")) return;
     way.className = "btn primary next";
-    way.textContent = way.dataset.label;
+    way.innerHTML = fwd(way.dataset.label);
   });
   focusHeading();
 }
@@ -424,8 +429,8 @@ async function renderResult() {
 
   tool.innerHTML = nb(counter() + `<div class="reveal"><h1 tabindex="-1">${head}</h1>${slip}${instead}` +
     (note ? `<p class="note">${note}</p>` : "") + lines + tail + `</div>`) +
-    `<div class="actions center"><button type="button" class="btn quiet" data-go="refuse">Retour</button>` +
-    `<button type="button" class="btn primary" data-go="share">Suivant</button></div>`;
+    `<div class="actions nav"><button type="button" class="btn quiet" data-go="refuse">${BACK}</button>` +
+    `<button type="button" class="btn primary" data-go="share">${fwd("Suivant")}</button></div>`;
 
   document.getElementById("detail-body").innerHTML = nb(refusedLine() + table(res, current, planned, hasRefused));
   detail.hidden = false;
