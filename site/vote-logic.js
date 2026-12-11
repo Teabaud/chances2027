@@ -132,18 +132,45 @@ export const pctLevel = (p) => (p < 0.01 ? 0 : p > 0.99 ? 100 : Math.round(100 *
 export const measurable = (m) => Math.abs(m.diff) > 2 * m.se;
 export const avoid = (m) => ({ p: 1 - m.p, diff: -m.diff, se: m.se }); // « éviter » goes up when things improve
 
-// The votes from best to worst for the visitor (res = evaluate(...)), as the comparison table lists them: first the
-// votes measurably better than the current one, by exact expected value; then the current vote; then all the others,
-// by exact expected value. A vote that is not measurably better never comes before the current one.
-export function rankVotes(res, current) {
-  const better = (r) => r.option !== current && r.score.diff > 0 && measurable(r.score);
-  const key = (r) => (better(r) ? 2 : r.option === current ? 1 : 0);
-  return [...res].sort((a, b) => key(b) - key(a) || b.score.p - a.score.p);
+// The votes that do better than the current one: measurably on the whole (expected value) and on at least one figure
+// the page shows (a supported candidate wins more often, or a refused one less often), so the table never lists a vote
+// above the current one without a ▲.
+function betterVotes(res, current, groups) {
+  const up = (r) => (groups.includes(SUPPORT) && r.support.diff > 0 && measurable(r.support)) ||
+    (groups.includes(UNACCEPTABLE) && r.unacc.diff < 0 && measurable(r.unacc));
+  return res.filter((r) => r.option !== current && r.score.diff > 0 && measurable(r.score) && up(r));
 }
 
-// The advice: the first vote of that order that is not a refused candidate (even the planned one): the exact best
-// among the votes measurably better than the current one, else the current one. One objective, so one answer: no
-// trade-off left to the voter. The size of the gain is for the wording, not here. Returns an option index or ABSTAIN.
+// Among the better votes, those as good as the best one within the noise (compared draw by draw): a near-tie the day's
+// simulations cannot settle. It is settled by the visitor: a candidate they support, then an acceptable one, then
+// blank, then the exact value. Returns them in that order (the advice first), or [] when no vote does better.
+export function nearBest(res, current, groups) {
+  const better = betterVotes(res, current, groups).filter((r) => r.option === ABSTAIN || groups[r.option] !== UNACCEPTABLE);
+  if (!better.length) return [];
+  const top = better.reduce((a, b) => (b.score.p > a.score.p ? b : a)), value = Int8Array.from(groups);
+  const close = better.filter((r) => r === top || !measurable(paired(top.winners, r.winners, value)));
+  const rank = (o) => (o === ABSTAIN ? 0.5 : groups[o]);
+  return close.sort((a, b) => rank(b.option) - rank(a.option) || b.score.p - a.score.p);
+}
+
+// The advice (res = evaluate(...)): the current vote unless another does better (betterVotes), the visitor's pick of
+// the near-best ones if so (nearBest). A refused current vote is always left: for the best other vote, blank included.
+// One objective, so one answer: no trade-off left to the voter. The size of the gain is for the wording, not here.
+// Returns an option index or ABSTAIN.
 export function advise(res, current, groups) {
-  return rankVotes(res, current).find((r) => r.option === ABSTAIN || groups[r.option] !== UNACCEPTABLE).option;
+  const near = nearBest(res, current, groups);
+  if (near.length) return near[0].option;
+  if (current === ABSTAIN || groups[current] !== UNACCEPTABLE) return current;
+  return res.filter((r) => r.option === ABSTAIN || groups[r.option] !== UNACCEPTABLE).reduce((a, b) => (b.score.p > a.score.p ? b : a)).option;
+}
+
+// The votes from best to worst for the visitor, as the comparison table lists them: the advice, then the other votes
+// that do better, by exact value; then the current vote; then the others, by exact value. Without a favourite, blank
+// is only the point of comparison, never a choice: it goes after every vote not measurably worse than it.
+export function rankVotes(res, current, groups) {
+  const better = new Set(betterVotes(res, current, groups)), first = advise(res, current, groups);
+  const key = (r) => (r.option === first && r.option !== current ? 4 : better.has(r) ? 3
+    : current === ABSTAIN ? (r.option === current ? 1 : r.score.diff < 0 && measurable(r.score) ? 0 : 2)
+      : r.option === current ? 2 : 0);
+  return [...res].sort((a, b) => key(b) - key(a) || b.score.p - a.score.p);
 }

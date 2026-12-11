@@ -1,5 +1,5 @@
 import { caveat, elide, firstRoundOver, frDate, getScenario, inBlackout, isEarly, loadSummary, pctShort, renderStatus, resolveScenario, scenarioTabs } from "./common.js";
-import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, avoid, decisiveChange, chanceOf, evaluate, makeData, measurable, mostLikely, pctLevel, rankVotes } from "./vote-logic.js";
+import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, avoid, decisiveChange, chanceOf, evaluate, makeData, measurable, mostLikely, nearBest, pctLevel, rankVotes } from "./vote-logic.js";
 
 // « Faire le test »: two questions (the planned vote, then what one thinks of each other candidate), then one answer,
 // then a guided track: share the test, put a reminder in one's calendar, then the main page. Each screen asks one thing and can be skipped.
@@ -216,21 +216,24 @@ function numbers(row, base, hasSupport, hasRefused, extra) {
 }
 
 // what the votes are compared with: the favourite, or blank when there is none
-const mine = (current) => (current === ABSTAIN ? "votre choix actuel" : "votre candidat préféré");
+// Without a favourite, blank is the point of comparison, not a choice the visitor made.
+const mine = (current) => (current === ABSTAIN ? "un vote blanc ou une abstention" : "votre candidat préféré");
 
 // only the figure with this vote: today's is on the current vote's row, « 98 → 97 » in every row confused readers.
 // The arrow marks a measurable change, so a figure can differ by rounding alone without one, or keep its figure with one.
 // Only in the rows of votes that differ measurably as a whole (`row`): a lone ▲ on a vote listed after the current one,
 // because its other figure drops a little, read as a better vote the tool had passed over.
-const cell = (m, row) => (row && measurable(m) ? `<strong class="${m.diff > 0 ? "good" : "bad"}">${lvl(pctLevel(m.p))} ${arrow(m.diff > 0)}</strong>` : lvl(pctLevel(m.p)));
+// Within the noise, today's figure, as on the result's own lines (« ne change pas »).
+const cell = (m, b, row) => (!measurable(m) ? lvl(pctLevel(b.p))
+  : row ? `<strong class="${m.diff > 0 ? "good" : "bad"}">${lvl(pctLevel(m.p))} ${arrow(m.diff > 0)}</strong>` : lvl(pctLevel(m.p)));
 
 function table(res, current, groups, hasSupport, hasRefused) {
   const base = res.find((r) => r.option === current);
-  const sorted = rankVotes(res, current); // the advice's own order: the advised vote is the first one allowed
+  const sorted = rankVotes(res, current, groups); // the advice's own order: the advised vote comes first
   const head = `<tr><th>Vote</th>${hasRefused ? `<th class='num'>Chances d'éviter ${refusedNames()}, sur 100</th>` : ""}${hasSupport ? `<th class='num'>${supportChance()}, sur 100</th>` : ""}</tr>`;
-  const body = sorted.map((r) => `<tr${r.option === current ? " class='better'" : ""}><td>${r.option === ABSTAIN ? "blanc ou abstention" : nameOfIdx(r.option)}${r.option === current ? ` (${mine(current)})` : ""}</td>` +
-    (hasRefused ? `<td class="num">${cell(avoid(r.unacc), measurable(r.score))}</td>` : "") +
-    (hasSupport ? `<td class="num">${cell(r.support, measurable(r.score))}</td>` : "") + `</tr>`).join("");
+  const body = sorted.map((r) => `<tr${r.option === current ? " class='better'" : ""}><td>${r.option === ABSTAIN ? "blanc ou abstention" : nameOfIdx(r.option)}${r.option === current ? ` (${current === ABSTAIN ? "point de comparaison" : mine(current)})` : ""}</td>` +
+    (hasRefused ? `<td class="num">${cell(avoid(r.unacc), avoid(base.unacc), measurable(r.score))}</td>` : "") +
+    (hasSupport ? `<td class="num">${cell(r.support, base.support, measurable(r.score))}</td>` : "") + `</tr>`).join("");
   // the votes left out are named, with why: a candidate missing from « tous les votes » read as an error (user tests, Dec 2026)
   const shown = new Set(res.map((r) => r.option));
   const idx = (c) => sc().candidates.indexOf(c);
@@ -446,14 +449,15 @@ async function renderResult() {
   // firm only for a gain worth the name that also shows: a figure on screen moves, not only « augmente un peu »
   const moves = (m, b) => measurable(m) && pctLevel(m.p) !== pctLevel(b.p);
   const visible = (hasRefused && moves(avoid(row(o).unacc), avoid(base.unacc))) || (hasSupport && moves(row(o).support, base.support));
-  const small = !kept && (row(o).score.diff < SMALL_GAP || !visible);
+  // and never when another vote does about as well: the day's simulations cannot tell them apart
+  const small = !kept && (row(o).score.diff < SMALL_GAP || !visible || nearBest(res, current, groups).length > 1);
   answer = { current, kept, small };
 
   let head, note = "";
   if (kept && current === ABSTAIN) {
     head = undecided ? "Aucun vote ne change nettement l'issue pour vous" : "Aucun vote ne change nettement le résultat";
     note = undecided ? "D'après les sondages, aucun vote ne change nettement le second tour pour vous : votez selon vos convictions."
-      : "D'après les sondages, aucun vote ne fait mieux, de façon mesurable, que voter blanc ou vous abstenir.";
+      : "D'après les sondages, aucun vote ne change de façon mesurable le résultat pour vous.";
   } else if (kept) {
     head = "Votre meilleur vote : votre candidat préféré";
     note = "Aucun autre vote ne fait mieux pour vous de façon mesurable.";

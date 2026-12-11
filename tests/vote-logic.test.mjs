@@ -132,12 +132,17 @@ for (const [label, key, g, curId] of [
   if (v !== ABSTAIN) assert.notEqual(groups[v], UNACCEPTABLE, `${label}: advised a refused candidate`);
   const best = Math.max(...res.filter((r) => r.option === ABSTAIN || groups[r.option] !== UNACCEPTABLE).map((r) => r.score.p));
   assert.ok(best - row(v).score.p < 0.02, `${label}: ${N(v)} is far from the best score`);
-  // the planned vote is left only for a measurable gain, and then for the best of the measurably better votes
+  // the planned vote is left only for a measurable gain; then for the exact best of the better votes, or for one the
+  // visitor likes more that the simulations cannot tell apart from it (a near-tie)
   const allowed = (o) => o === ABSTAIN || groups[o] !== UNACCEPTABLE;
   if (allowed(cur)) {
     const better = res.filter((r) => allowed(r.option) && r.option !== cur && r.score.diff > 0 && measurable(r.score));
-    const want = better.length ? better.reduce((a, b) => (b.score.p > a.score.p ? b : a)).option : cur;
-    assert.equal(v, want, `${label}: not the exact best of the measurably better votes`);
+    if (!better.length) assert.equal(v, cur, `${label}: left the planned vote without a measurable gain`);
+    else {
+      const best = better.reduce((a, b) => (b.score.p > a.score.p ? b : a)).option, g = (o) => (o === ABSTAIN ? 0.5 : groups[o]);
+      assert.ok(better.some((r) => r.option === v), `${label}: advised a vote that is not measurably better`);
+      assert.ok(v === best || g(v) > g(best), `${label}: left the exact best for a vote the visitor does not prefer`);
+    }
   }
   // ponytail: no expected names here, the real simulations change daily; fixed outcomes live in the toy cases above
   console.log(`  ${label}: → ${N(v)}`);
