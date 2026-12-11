@@ -229,7 +229,14 @@ const cell = (m, b, row) => (!measurable(m) ? lvl(pctLevel(b.p))
 
 function table(res, current, groups, hasSupport, hasRefused) {
   const base = res.find((r) => r.option === current);
-  const sorted = rankVotes(res, current, groups); // the advice's own order: the advised vote comes first
+  let sorted = rankVotes(res, current, groups); // the advice's own order: the advised vote comes first
+  // Without a favourite and with no vote measurably better, the votes above blank are as good as it: no « best » to
+  // put first, so they are listed neutrally (supported, then acceptable, then as on the ballots) under no ranking phrase.
+  const neutral = current === ABSTAIN && !nearBest(res, current, groups).length;
+  if (neutral) {
+    const at = sorted.findIndex((r) => r.option === ABSTAIN), ballot = (o) => alpha().indexOf(sc().candidates[o]);
+    sorted = [...sorted.slice(0, at).sort((a, b) => groups[b.option] - groups[a.option] || ballot(a.option) - ballot(b.option)), ...sorted.slice(at)];
+  }
   const head = `<tr><th>Vote</th>${hasRefused ? `<th class='num'>Chances d'éviter ${refusedNames()}, sur 100</th>` : ""}${hasSupport ? `<th class='num'>${supportChance()}, sur 100</th>` : ""}</tr>`;
   const body = sorted.map((r) => `<tr${r.option === current ? " class='better'" : ""}><td>${r.option === ABSTAIN ? "blanc ou abstention" : nameOfIdx(r.option)}${r.option === current ? ` (${current === ABSTAIN ? "point de comparaison" : mine(current)})` : ""}</td>` +
     (hasRefused ? `<td class="num">${cell(avoid(r.unacc), avoid(base.unacc), measurable(r.score))}</td>` : "") +
@@ -247,7 +254,7 @@ function table(res, current, groups, hasSupport, hasRefused) {
       : refused.length ? `<p class="small muted">Les candidats inacceptables pour vous ${also ? "n'y sont pas non plus" : "ne sont pas dans le tableau"} : ` +
       `l'outil ne les conseille jamais.</p>` : "");
   return `<details class="help"><summary>Comparer tous les votes</summary><p class="small muted">Chances sur 100 avec chaque vote. ▲ ou ▼ : différence mesurable, en plus ou en moins, avec ${mine(current)}, pour les votes qui changent nettement le résultat pour vous. ` +
-    `Du meilleur au moins bon pour vous.</p><div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>${out}</details>`;
+    `${neutral ? "" : "Du meilleur au moins bon pour vous."}</p><div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>${out}</details>`;
 }
 
 
@@ -450,7 +457,11 @@ async function renderResult() {
   const moves = (m, b) => measurable(m) && pctLevel(m.p) !== pctLevel(b.p);
   const visible = (hasRefused && moves(avoid(row(o).unacc), avoid(base.unacc))) || (hasSupport && moves(row(o).support, base.support));
   // and never when another vote does about as well: the day's simulations cannot tell them apart
-  const small = !kept && (row(o).score.diff < SMALL_GAP || !visible || nearBest(res, current, groups).length > 1);
+  const small = !kept && (row(o).score.diff < SMALL_GAP || !visible);
+  // A near-tie is a fact about the two best votes, not about the gain: its own line, never the « à peine » wording.
+  const runner = kept ? null : nearBest(res, current, groups).find((r) => r.option !== o) ?? null;
+  const tie = runner && `<p class="small muted">${runner.option === ABSTAIN ? "Voter blanc" : nameOfIdx(runner.option)} ferait presque aussi bien : ` +
+    `le calcul ne permet pas de les départager. Le conseil va ${runner.option === ABSTAIN || groups[o] > groups[runner.option] ? "au vote que vous préférez" : "au meilleur des deux"}.</p>`;
   answer = { current, kept, small };
 
   let head, note = "";
@@ -506,7 +517,7 @@ async function renderResult() {
     : (kept ? "" : `<p class="small muted">${like}</p>${million}`) + `<p class="small muted">${dated}</p>`;
 
   tool.innerHTML = nb(counter() + `<div class="reveal"><h1 tabindex="-1">${head}</h1>${slip}${instead}` +
-    (note ? `<p class="note">${note}</p>` : "") + lines + tail + `</div>`) +
+    (note ? `<p class="note">${note}</p>` : "") + lines + (tie || "") + tail + `</div>`) +
     `<div class="actions nav step-actions"><button type="button" class="btn quiet" data-go="refuse">${BACK}</button>` +
     `<button type="button" class="btn primary" data-go="share">${fwd("Suivant")}</button></div>`;
 
