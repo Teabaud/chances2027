@@ -136,8 +136,8 @@ function pickCurrent() {
     { privacy: true });
   const cur = plannedId();
   const choose = (id) => () => {
-    // the previous planned vote was supported because it was chosen here: it goes back to the default with that choice
-    if (isCandidate(cur)) delete state.groups[cur];
+    // the previous favourite counted as supported: it stays « Je soutiens » (shown, and changeable, on the next screen)
+    // rather than dropping silently to « Acceptable », which hid the torn voter's real view (Dec 2026)
     if (!NO_CANDIDATE.includes(id)) state.groups[id] = SUPPORT;
     state.current = id;
     go("refuse");
