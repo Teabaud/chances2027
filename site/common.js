@@ -126,9 +126,21 @@ export function scenarioTabs(el, summary, current, onChange) {
       `corrigés de l'écart mesuré dans ${cur.delta_polls} sondages qui ont testé les deux noms.`;
     el.append(note);
   }
-  // folded, the summary still says which list the page uses
+  // folded, the summary says which scenario the page uses and that it can be changed: « Liste de candidats : Marine
+  // Le Pen, Attal + Philippe » read as a list of three candidates, and nobody looking for Bardella opened it (Dec 2026)
   const label = el.closest("details")?.querySelector("summary");
-  if (label) label.textContent = `Liste de candidats : ${[...el.querySelectorAll("input:checked + span")].map((x) => x.textContent).join(", ")}`;
+  // Each choice says what it rules out too: « avec Marine Le Pen et Philippe » still read as a list of two.
+  if (label) {
+    const and = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} et ${xs.at(-1)}` : xs[0]);
+    const parts = [...el.querySelectorAll(".choice")].map((g) => {
+      const on = g.querySelector("input:checked + span").textContent;
+      if (g.querySelector("input").name === "scen-rn") return `${on} plutôt que ${g.querySelector("input:not(:checked) + span").textContent}`;
+      const ins = on.split(" + "), outs = alts.map(surname).filter((n) => !ins.includes(n));
+      return outs.length ? `${and(ins)} sans ${and(outs)}` : `${and(ins)} ${ins.length === 2 ? "tous les deux" : "tous"} candidats`;
+    });
+    label.textContent = `Scénario : ${parts.join(", ")} `;
+    label.insertAdjacentHTML("beforeend", `<span class="change">(changer de scénario)</span>`);
+  }
 }
 
 // What a choice is saved as (preference, links): the reference scenarios by meaning, since their ids change when
@@ -195,7 +207,7 @@ function swapSentence(summary) {
   if (!k) return "";
   const [inRef, swapped] = summary.scenarios[k].swap;
   return ` Pour ${nameOf(summary, k, swapped)} à la place ${elide("de", nameOf(summary, summary.reference, inRef))}, ` +
-    `choisissez « ${nameOf(summary, k, swapped)} » dans la liste de candidats.`;
+    `choisissez « ${nameOf(summary, k, swapped)} » sous « Scénario ».`;
 }
 
 // One-line caveat that opens on click. Far from the vote: « ces chiffres bougeront encore ». Closer: « pas un sondage ».
