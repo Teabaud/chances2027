@@ -1,7 +1,8 @@
 import { caveat, elide, firstRoundOver, frDate, getScenario, inBlackout, isEarly, loadSummary, renderStatus, resolveScenario, scenarioTabs } from "./common.js";
 import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, decisiveChange, evaluate, makeData } from "./vote-logic.js";
 
-// « Faire le test »: two questions (the planned vote, the refused candidates), then one answer.
+// « Faire le test »: two questions (the planned vote, the refused candidates), then one answer, then a guided track:
+// share the test, put a reminder in one's calendar, then the main page. Each screen asks one thing and can be skipped.
 const BLOC_SHARE = 0.02; // the group of voters « like you »: 2 % of registered voters ≈ « un million »
 const SMALL_GAP = 0.01; // expected value gained below this: the answer says the change is small
 const MIN_QUALIFY_OPTION = 0.005;
@@ -18,9 +19,9 @@ let step = saved.step ?? "current";
 let from = saved.from ?? null; // the step this history entry was reached from
 let scen = resolveScenario(summary, getScenario());
 let renderId = 0; // the result is computed asynchronously: only the latest render may write
-let answer = null; // what the result screen shows, for the share buttons
+let answer = saved.answer ?? null; // what the result screen shows, for the share message (kept for a reload)
 
-const snapshot = () => ({ groups: { ...state.groups }, current: state.current, step, from });
+const snapshot = () => ({ groups: { ...state.groups }, current: state.current, step, from, answer });
 const save = () => history.replaceState(snapshot(), "", location.pathname);
 
 // Cached as a promise, so the download started while the questions are on screen is the one the result waits for.
@@ -223,7 +224,7 @@ function sharePanel() {
   const text = shareText(message()), url = toolUrl(), e = encodeURIComponent;
   if (PHONE) return `<button type="button" class="btn primary" data-act="share">Partager le test</button>`;
   // most used in France first; Facebook takes only the link (it ignores any text); « Copier » reaches Messenger, texts, mail
-  return `<p class="share-title">Partager le test</p><div class="share-links">` +
+  return `<div class="share-links">` +
     link(`https://wa.me/?text=${e(`${text} ${url}`)}`, "WhatsApp") +
     link(`https://www.facebook.com/sharer/sharer.php?u=${e(url)}`, "Facebook") +
     `<button type="button" class="btn" data-act="copy">Copier le message</button>` +
@@ -246,15 +247,40 @@ function reminderPanel() {
   const ua = navigator.userAgent, label = "Ajouter à mon agenda";
   const own = !PHONE ? null : /Android/.test(ua) ? `<a class="btn primary" href="${google}" target="_blank" rel="noopener noreferrer">${label}</a>`
     : /iPhone|iPad|Macintosh/.test(ua) ? `<a class="btn primary" href="rappel.ics">${label}</a>` : null;
-  return `<div class="remind"><p class="share-title">Refaire le test avant le vote</p>` +
-    (own ?? `<div class="share-links">${link(google, "Google Agenda")}<a class="btn" href="rappel.ics">Apple, Outlook</a></div>`) + `</div>`;
+  return own ?? `<div class="share-links">${link(google, "Google Agenda")}<a class="btn" href="rappel.ics">Apple, Outlook</a></div>`;
+}
+const reminderDay = () => new Date(Date.parse(summary.constants.blackout[0][0]) - 23 * 3600e3)
+  .toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
+
+// ---------- after the result: share, then the calendar, then the main page ----------
+
+// the end of the track: the main page, which a shared link skips
+const HOME = `<a class="btn" href="index.html">Voir où en est la course</a>`;
+
+// one ask per screen: its buttons in the panel, then the way on (which is also the skip), never a wall
+function track(title, note, body, acts) {
+  const tool = document.getElementById("tool");
+  tool.dataset.step = step;
+  tool.innerHTML = nb(`<div class="reveal"><h1 tabindex="-1">${title}</h1><p class="note">${note}</p></div>`) +
+    `<div class="share panel">${body}</div><div class="actions center">${acts}</div>`;
+  wire(tool);
+  focusHeading();
 }
 
-// the way back to the main page, which a shared link skips: a section like the two above, its button styled like
-// theirs (a phone's single gold button, a computer's outlined one)
-const followPanel = `<div class="follow"><p class="share-title">Suivre l'élection</p>` + (PHONE
-  ? `<a class="btn primary" href="index.html">Voir où en est la course</a></div>`
-  : `<div class="share-links"><a class="btn" href="index.html">Voir où en est la course</a></div></div>`);
+function shareStep() {
+  if (!answer) return go("result", { push: false }); // the message is built from the result
+  const next = reminderPanel() ? `<button type="button" class="btn" data-go="remind">Suivant</button>` : HOME;
+  track("Faites passer le test", "Ce test est fait par un particulier, sans pub ni budget. Il ne circule que si vous le partagez.",
+    sharePanel(), next + `<button type="button" class="btn quiet" data-go="current">Refaire le test</button>`);
+}
+
+// past the reminder's date there is nothing to add: the share screen then leads home directly
+function remindStep() {
+  const r = reminderPanel();
+  if (!r) return go("share", { push: false });
+  track("Refaire le test avant le vote",
+    `Les sondages bougent jusqu'au bout. Votre agenda vous le rappellera le ${reminderDay()} au soir, avant que le test ferme.`, r, HOME);
+}
 
 async function share() {
   try { await navigator.share({ text: shareText(message()), url: toolUrl() }); } catch { /* menu closed */ }
@@ -355,7 +381,7 @@ async function renderResult() {
 
   tool.innerHTML = nb(`<div class="reveal"><h1 tabindex="-1">${head}</h1>${slip}${instead}` +
     (note ? `<p class="note">${note}</p>` : "") + lines + tail + `</div>`) +
-    `<div class="share panel">${reminderPanel()}${sharePanel()}${followPanel}<div class="actions">${again}</div></div>`;
+    `<div class="actions center"><button type="button" class="btn primary" data-go="share">Suivant</button>${again}</div>`;
 
   document.getElementById("detail-body").innerHTML = nb(refusedLine() + table(res, current, planned, hasRefused));
   detail.hidden = false;
@@ -409,6 +435,8 @@ function render() {
   if (step !== "result") document.getElementById("detail").hidden = true;
   if (step === "current") return pickCurrent();
   if (step === "refuse") return pickRefused();
+  if (step === "share") return shareStep();
+  if (step === "remind") return remindStep();
   document.getElementById("caveat").innerHTML = caveat(summary);
   renderResult();
 }
