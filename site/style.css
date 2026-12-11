@@ -102,10 +102,10 @@ header nav a.btn { color: var(--kraft-ink); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 header nav .btn { min-height: 44px; padding: 8px 14px; font-size: 0.92rem; }
 @media (max-width: 520px) {
-  header nav { gap: 10px; padding-left: 16px; padding-right: 16px; } /* brand, « La course » and the button on one line down to 360px */
+  header nav { gap: 10px; padding-left: 16px; padding-right: 16px; } /* brand, « L'élection » and the button on one line down to 360px */
   header nav a { font-size: 0.92rem; }
   header nav .btn { padding: 8px 10px; }
-  header nav a[href="methode.html"] { display: none; } /* in the footer; « La course » stays: the brand alone did not read as the way home */
+  header nav a[href="methode.html"] { display: none; } /* in the footer; « L'élection » stays: the brand alone did not read as the way home */
   header nav .brand { font-size: 0.95rem; }
 }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 20px 0; }
