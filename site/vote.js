@@ -248,16 +248,19 @@ function reminderPanel() {
   const google = "https://calendar.google.com/calendar/render?action=TEMPLATE" +
     `&text=${encodeURIComponent("Refaire le test : votre vote peut-il changer l'élection ?")}` +
     `&dates=${utc(at)}/${utc(at + 15 * 6e4)}&details=${encodeURIComponent(`Les sondages bougent jusqu'au bout. ${toolUrl()}`)}`;
-  const ua = navigator.userAgent, label = "Ajouter à mon agenda";
+  // one button carries its section's meaning in its own words; a title only heads a choice of several (the same rule
+  // for every section of this panel); the date is the reminder's own, so the two cannot disagree
+  const day = new Date(at).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
+  const ua = navigator.userAgent, label = `Refaire le test le ${day}`;
   const own = !PHONE ? null : /Android/.test(ua) ? `<a class="btn primary" href="${google}" target="_blank" rel="noopener noreferrer">${label}</a>`
     : /iPhone|iPad|Macintosh/.test(ua) ? `<a class="btn primary" href="rappel.ics">${label}</a>` : null;
-  return `<div class="remind"><p class="share-title">Refaire le test avant le vote</p>` +
-    (own ?? `<div class="share-links">${link(google, "Google Agenda")}<a class="btn" href="rappel.ics">Apple, Outlook</a></div>`) + `</div>`;
+  return `<div class="remind">` + (own ?? `<p class="share-title">${label}</p>` +
+    `<div class="share-links">${link(google, "Google Agenda")}<a class="btn" href="rappel.ics">Apple, Outlook</a></div>`) + `</div>`;
 }
 
-// the way back to the main page, which a shared link skips: a section like the two above, its button styled like
-// theirs (a phone's single gold button, a computer's outlined one)
-const followPanel = `<div class="follow"><p class="share-title">Suivre l'élection</p>` + (PHONE
+// the way back to the main page, which a shared link skips: one button, so no title (see reminderPanel), styled like
+// its neighbours (a phone's single gold button, a computer's outlined one)
+const followPanel = `<div class="follow">` + (PHONE
   ? `<a class="btn primary" href="index.html">Voir où en est la course</a></div>`
   : `<div class="share-links"><a class="btn" href="index.html">Voir où en est la course</a></div></div>`);
 
@@ -367,14 +370,14 @@ async function renderResult() {
   const group = capped ? `environ ${(Math.round(people / 1e4) * 1e4).toLocaleString("fr-FR")} électeurs` : "environ un million d'électeurs";
   const like = `Ces chiffres valent si ${group} qui pensent comme vous font de même.`;
   const dated = `Sondages du ${frDate(summary.asof)}.${early}`;
-  // ponytail: the first paragraph of « Voir le détail »'s fold again, here where the question arises; edit both
+  // the only place that explains the group, right where its size is given
   const million = `<details class="help"><summary>${capped ? "Pourquoi ce nombre d'électeurs ?" : "Pourquoi un million d'électeurs ?"}</summary>` +
     `<div><p>Une seule voix ne décide presque jamais d'une présidentielle, moins d'une fois sur dix millions. L'outil raisonne ` +
     `donc pour un groupe d'électeurs qui pensent comme vous et feraient le même choix, environ un million de personnes.` +
     (capped ? ` D'après les sondages, ${nameOfIdx(current)} en a moins : le groupe, ce sont alors tous ses électeurs.` : "") + `</p></div></details>`;
   const tail = ch ? `<details class="help explain"><summary>Explication</summary><div>${whyText(ch)}<p class="small muted">${dated}</p>` +
       `<p class="small muted">${like}</p>${million}</div></details>`
-    : (kept ? "" : `<p class="small muted">${like}</p>`) + `<p class="small muted">${dated}</p>`;
+    : (kept ? "" : `<p class="small muted">${like}</p>${million}`) + `<p class="small muted">${dated}</p>`;
 
   tool.innerHTML = nb(`<div class="reveal"><h1 tabindex="-1">${head}</h1>${slip}${instead}` +
     (note ? `<p class="note">${note}</p>` : "") + lines + tail + `</div>`) +

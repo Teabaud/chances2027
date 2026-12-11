@@ -30,7 +30,7 @@
 .remind { margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--rule); }
 .remind > .share-links { margin-top: 12px; }
 .follow { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--rule); }
-.remind > .btn.primary, .follow > .btn.primary { margin-top: 12px; }
+.follow > .share-links { margin-top: 0; } /* a lone button, no title above it */
 .share-links .btn { border-color: var(--kraft); }
 .share-links { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 14px 0 0; }
 .actions.center { justify-content: center; }
