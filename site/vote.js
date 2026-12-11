@@ -231,7 +231,7 @@ function table(res, current, groups, hasSupport, hasRefused) {
   const base = res.find((r) => r.option === current);
   let sorted = rankVotes(res, current, groups); // the advice's own order: the advised vote comes first
   // Without a favourite and with no vote measurably better, the votes above blank are as good as it: no « best » to
-  // put first, so they are listed neutrally (supported, then acceptable, then as on the ballots) under no ranking phrase.
+  // put first, so they are listed neutrally (supported, then acceptable, then by surname) under no ranking phrase.
   const neutral = current === ABSTAIN && !nearBest(res, current, groups).length;
   if (neutral) {
     const at = sorted.findIndex((r) => r.option === ABSTAIN), ballot = (o) => alpha().indexOf(sc().candidates[o]);
@@ -456,12 +456,20 @@ async function renderResult() {
   // firm only for a gain worth the name that also shows: a figure on screen moves, not only « augmente un peu »
   const moves = (m, b) => measurable(m) && pctLevel(m.p) !== pctLevel(b.p);
   const visible = (hasRefused && moves(avoid(row(o).unacc), avoid(base.unacc))) || (hasSupport && moves(row(o).support, base.support));
-  // and never when another vote does about as well: the day's simulations cannot tell them apart
   const small = !kept && (row(o).score.diff < SMALL_GAP || !visible);
-  // A near-tie is a fact about the two best votes, not about the gain: its own line, never the « à peine » wording.
-  const runner = kept ? null : nearBest(res, current, groups).find((r) => r.option !== o) ?? null;
-  const tie = runner && `<p class="small muted">${runner.option === ABSTAIN ? "Voter blanc" : nameOfIdx(runner.option)} ferait presque aussi bien : ` +
-    `le calcul ne permet pas de les départager. Le conseil va ${runner.option === ABSTAIN || groups[o] > groups[runner.option] ? "au vote que vous préférez" : "au meilleur des deux"}.</p>`;
+  // A near-tie is a fact about the best votes, not about the gain: its own line, never the « à peine » wording. It names
+  // every vote the day's simulations cannot tell from the best, and gives the reason that is true for this advice:
+  // the visitor's preference, or, between votes they like equally, the score's very slight lead.
+  const close = kept ? [] : nearBest(res, current, groups).filter((r) => r.option !== o).map((r) => r.option);
+  const pref = (x) => (x === ABSTAIN ? 0.5 : groups[x]);
+  const below = close.filter((x) => pref(x) < pref(o)).length;
+  const why = below === close.length ? "au vote que vous préférez"
+    : below ? "au vote que vous préférez et, à préférence égale, à celui que le calcul place très légèrement devant"
+      : "à celui que le calcul place très légèrement devant";
+  const named = close.map((x) => (x === ABSTAIN ? "un vote blanc" : nameOfIdx(x)));
+  const list = named.length > 1 ? `${named.slice(0, -1).join(", ")} et ${named.at(-1)}` : named[0];
+  const tie = close.length > 0 && `<p class="small muted">${list[0].toUpperCase() + list.slice(1)} ${close.length > 1 ? "feraient" : "ferait"} ` +
+    `à peu près aussi bien : le calcul ne permet pas de les départager. Le conseil va ${why}.</p>`;
   answer = { current, kept, small };
 
   let head, note = "";
