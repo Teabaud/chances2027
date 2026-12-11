@@ -291,9 +291,9 @@ function shareStep() {
 function remindStep() {
   const r = reminderPanel();
   if (!r) return go("share", { push: false });
-  track("Refaire le test avant le vote",
+  track("Refaites le test avant le vote",
     "D'ici le vote, les sondages vont encore bouger. Pour l'instant, place aux programmes et aux débats. " +
-    "Refaites le test juste avant l'élection.", r, HOME);
+    "Refaites ce test juste avant l'élection.", r, HOME);
 }
 
 async function share() {
