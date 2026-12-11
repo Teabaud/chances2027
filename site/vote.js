@@ -256,7 +256,7 @@ function message() {
       : "mon meilleur vote au premier tour n'est pas mon candidat préféré.");
 }
 
-const ASK = "Fais le test en moins d'1 minute !";
+const ASK = "Fais le test en moins de 2 minutes !";
 const shareText = (m) => nb(`${m} ${ASK}`);
 
 // A phone shares through its own menu: people know it, and it shows their apps and recent conversations (texts and
@@ -331,7 +331,7 @@ function shareStep() {
   const next = reminderPanel() ? nextWay("remind", "Suivant") : nextWay("home", "Terminé");
   // one person in mind, described by their situation (never their views), so it reads the same for every voter
   track("Connaissez-vous quelqu'un qui devrait faire ce test ?",
-    "Un proche qui hésite encore, ou qui pense que son vote ne change rien : envoyez-lui le test, il suffit d'une minute.",
+    "Un proche qui hésite encore, ou qui pense que son vote ne change rien : envoyez-lui le test, il prend moins de 2 minutes.",
     // the worry at this moment is « will they see my answers? »: answered right under the buttons
     sharePanel() + `<p class="small muted share-note">Le lien envoyé ne contient pas vos réponses.</p>`, next);
 }
