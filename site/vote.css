@@ -22,18 +22,14 @@
 .result-slip .last { font-size: 1.5rem; }
 .reveal .note { margin: 0 auto 6px; max-width: 32em; font-size: 1.06rem; }
 .share { text-align: center; margin-top: 20px; }
-.share > .btn.primary, .remind > .btn.primary, .follow > .btn.primary { width: 100%; max-width: 360px; } /* a phone's single buttons */
-.share .actions { justify-content: center; margin: 12px 0 0; }
-.share-title { margin: 0; font-weight: 700; }
-/* reminder first, then sharing. On a computer all six choices look alike, outlined in gold so they read as buttons on
-   the dark panel without one part outshouting the other; a phone's two single buttons stay gold */
-.remind { margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--rule); }
-.remind > .share-links { margin-top: 12px; }
-.follow { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--rule); }
-.follow > .share-links { margin-top: 0; } /* a lone button, no title above it */
+.share > .btn.primary { width: 100%; max-width: 360px; } /* a phone's single button */
+/* on a computer the choices look alike, outlined in gold so they read as buttons on the dark panel */
 .share-links .btn { border-color: var(--kraft); }
-.share-links { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 14px 0 0; }
+.share-links { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .actions.center { justify-content: center; }
+.actions.nav { justify-content: space-between; } /* back at the left edge, forward at the right */
+/* an inline-block arrow escapes the quiet link's underline: only the word is underlined */
+.btn span[aria-hidden="true"] { display: inline-block; }
 
 /* the detail, folded */
 details.detail { margin-top: 28px; border-top: 1px solid var(--rule); padding-top: 8px; }
@@ -61,5 +57,9 @@ details.detail > summary { padding: 8px 0; }
 .share label { min-height: 44px; }
 /* the effects of the advised vote, right under the slip: bigger than in a table, the new figure coloured + ▲/▼ */
 .reveal .numbers { max-width: 26em; margin: 8px auto 2px; text-align: left; }
-.reveal .numbers .fig { font-size: 1.6rem; }
+/* every line the same two rows: the label with its direction right after it, then the figures, left-aligned under it
+   (beside the label when they fit, under it when not, read as figures jumping around) */
+.reveal .numbers li { display: block; }
+.reveal .numbers .dir { display: inline; margin-left: 4px; white-space: nowrap; }
+.reveal .numbers .fig { display: block; margin: 2px 0 0; font-size: 1.6rem; }
 .reveal .numbers + .small { margin: 0 auto 8px; }

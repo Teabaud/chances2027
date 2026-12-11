@@ -1,11 +1,13 @@
 import { caveat, elide, firstRoundOver, frDate, getScenario, inBlackout, isEarly, loadSummary, renderStatus, resolveScenario, scenarioTabs } from "./common.js";
 import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, decisiveChange, chanceOf, evaluate, makeData, mostLikely } from "./vote-logic.js";
 
-// « Faire le test »: two questions (the planned vote, the refused candidates), then one answer.
+// « Faire le test »: two questions (the planned vote, the refused candidates), then one answer, then a guided track:
+// share the test, put a reminder in one's calendar, then the main page. Each screen asks one thing and can be skipped.
 const BLOC_SHARE = 0.02; // the group of voters « like you »: 2 % of registered voters ≈ « un million »
 const SMALL_GAP = 0.01; // expected value gained below this: the answer says the change is small
 const MIN_QUALIFY_OPTION = 0.005;
-const STEPS = ["current", "refuse"];
+// every screen of the track, in order, for « Étape 3 sur 5 »
+const FLOW = ["current", "refuse", "result", "share", "remind"];
 
 const summary = await loadSummary();
 const dataCache = {};
@@ -18,9 +20,9 @@ let step = saved.step ?? "current";
 let from = saved.from ?? null; // the step this history entry was reached from
 let scen = resolveScenario(summary, getScenario());
 let renderId = 0; // the result is computed asynchronously: only the latest render may write
-let answer = null; // what the result screen shows, for the share buttons
+let answer = saved.answer ?? null; // what the result screen shows, for the share message (kept for a reload)
 
-const snapshot = () => ({ groups: { ...state.groups }, current: state.current, step, from });
+const snapshot = () => ({ groups: { ...state.groups }, current: state.current, step, from, answer });
 const save = () => history.replaceState(snapshot(), "", location.pathname);
 
 // Cached as a promise, so the download started while the questions are on screen is the one the result waits for.
@@ -53,6 +55,14 @@ const refusedLine = () => {
 
 // ---------- the two questions ----------
 
+// Past the reminder's date there is no calendar screen: one step fewer, so the count never promises a screen that
+// does not come.
+function counter() {
+  const n = reminderPanel() ? FLOW.length : FLOW.length - 1, i = FLOW.indexOf(step) + 1;
+  return `<p class="step-count">Étape ${i} sur ${n}</p>` +
+    `<div class="progress" aria-hidden="true"><span style="width:${(100 * i) / n}%"></span></div>`;
+}
+
 // After a step change, the new heading takes the focus (screen readers announce it); the result's heading arrives
 // only once the simulations are loaded, so renderResult takes it then.
 let focusPending = false;
@@ -60,6 +70,11 @@ const focusHeading = () => {
   const h = document.querySelector("#tool h1");
   if (focusPending && h) { h.focus(); focusPending = false; }
 };
+
+// Back at the left edge, forward at the right, each with its arrow, as in most step-by-step forms. The arrows are
+// hidden from screen readers, which would read « flèche » before every label.
+const BACK = `<span aria-hidden="true">←</span> Retour`;
+const fwd = (label) => `${label} <span aria-hidden="true">→</span>`;
 
 // « Retour » to the step just before is the browser's back, so the two never disagree
 const back = (s) => (from === s ? history.back() : go(s));
@@ -96,13 +111,11 @@ function slipButton(html, pressed, onclick) {
 }
 
 function question(title, hint) {
-  const i = STEPS.indexOf(step);
   const tool = document.getElementById("tool");
   tool.dataset.step = step;
-  tool.innerHTML = nb(`<p class="step-count">Question ${i + 1} sur ${STEPS.length}</p>` +
-    `<div class="progress" aria-hidden="true"><span style="width:${(100 * (i + 1)) / STEPS.length}%"></span></div>` +
+  tool.innerHTML = nb(counter() +
     `<h1 tabindex="-1">${title}</h1><p class="hint">${hint}</p>`) +
-    `<div class="slips" role="group" aria-label="${title}"></div><div class="actions step-actions"></div>`;
+    `<div class="slips" role="group" aria-label="${title}"></div><div class="actions step-actions nav"></div>`;
   return [tool.querySelector(".slips"), tool.querySelector(".step-actions")];
 }
 
@@ -132,11 +145,11 @@ function pickRefused() {
     slips.append(slipButton(slipInner(c.name), groupOf(c.id) === UNACCEPTABLE,
       () => { state.groups[c.id] = groupOf(c.id) === UNACCEPTABLE ? ACCEPTABLE : UNACCEPTABLE; render(); }));
   }
-  const btn = el(`<button type="button" class="btn primary">Voir mon résultat</button>`);
+  const btn = el(`<button type="button" class="btn primary">${fwd("Voir mon résultat")}</button>`);
   btn.onclick = () => go("result");
-  const ret = el(`<button type="button" class="btn quiet">Retour</button>`);
+  const ret = el(`<button type="button" class="btn quiet">${BACK}</button>`);
   ret.onclick = () => back("current");
-  act.append(btn, ret);
+  act.append(ret, btn); // back on the left, forward on the right, on every screen
 }
 
 // ---------- the result ----------
@@ -151,7 +164,11 @@ const pct = (p, other) => {
 const avoid = (m) => ({ p: 1 - m.p, diff: -m.diff, se: m.se }); // « éviter » goes up when things improve
 const within = (m) => Math.abs(m.diff) <= 2 * m.se; // inside the simulation noise: « ne change pas »
 
-// The effects of a vote, under the slip: each on its own line, today → with this vote, the direction in words (never colour alone).
+// ▲ or ▼ alone on screen (the shape, not only the colour, says which way); read aloud as a word, since screen readers
+// say « triangle noir pointant vers le haut », or nothing
+const arrow = (up) => `<span aria-hidden="true">${up ? "▲" : "▼"}</span><span class="sr-only">${up ? "augmente" : "baisse"}</span>`;
+
+// The effects of a vote, under the slip: each on its own line, today → with this vote, the direction as ▲ or ▼ (never colour alone).
 // `extra`: a candidate to show on its own line, or null (the likely winner when no other line covers them).
 function numbers(row, base, planned, hasRefused, extra) {
   const line = (label, m, b, neutral = false) => {
@@ -159,10 +176,10 @@ function numbers(row, base, planned, hasRefused, extra) {
     if (row === base) return `<li><span class="what">${label}</span>${one}`;
     // nothing changes: one figure, never « 3 → 3 ». Also when both figures read the same once written (« moins de 1 »,
     // « plus de 99 »): an arrow between two identical figures says something changed that the reader cannot see.
-    if (within(m) || pct(m.p, b.p) === pct(b.p, m.p)) return `<li><span class="what">${label}<span class="dir same">ne change pas</span></span>${one}`;
+    if (within(m) || pct(m.p, b.p) === pct(b.p, m.p)) return `<li><span class="what">${label} <span class="dir same">ne change pas</span></span>${one}`;
     // an acceptable candidate's chances going up or down is neither good nor bad news for the visitor: no colour
     const cls = neutral ? "" : m.diff > 0 ? "good" : "bad";
-    return `<li><span class="what">${label}<span class="dir ${cls}">${m.diff > 0 ? "▲ augmente" : "▼ baisse"}</span></span>` +
+    return `<li><span class="what">${label} <span class="dir ${cls}">${arrow(m.diff > 0)}</span></span>` +
       `<span class="fig">${pct(b.p, m.p)} → <span class="${cls}">${pct(m.p, b.p)}</span> <small>sur 100</small></span></li>`;
   };
   const items = [];
@@ -179,7 +196,7 @@ const pct1 = (p) => (p < 0.005 ? "moins de 1" : p > 0.995 ? "plus de 99" : (100 
 const cell = (m) => {
   const text = pct1(m.p);
   if (within(m) || text === pct1(m.p - m.diff)) return text; // m.p - m.diff: today's figure, same rule as numbers()
-  return `<strong class="${m.diff > 0 ? "good" : "bad"}">${text} ${m.diff > 0 ? "▲" : "▼"}</strong>`;
+  return `<strong class="${m.diff > 0 ? "good" : "bad"}">${text} ${arrow(m.diff > 0)}</strong>`;
 };
 
 function table(res, current, planned, hasRefused) {
@@ -228,7 +245,7 @@ function sharePanel() {
   const text = shareText(message()), url = toolUrl(), e = encodeURIComponent;
   if (PHONE) return `<button type="button" class="btn primary" data-act="share">Partager le test</button>`;
   // most used in France first; Facebook takes only the link (it ignores any text); « Copier » reaches Messenger, texts, mail
-  return `<p class="share-title">Partager le test</p><div class="share-links">` +
+  return `<div class="share-links">` +
     link(`https://wa.me/?text=${e(`${text} ${url}`)}`, "WhatsApp") +
     link(`https://www.facebook.com/sharer/sharer.php?u=${e(url)}`, "Facebook") +
     `<button type="button" class="btn" data-act="copy">Copier le message</button>` +
@@ -248,21 +265,56 @@ function reminderPanel() {
   const google = "https://calendar.google.com/calendar/render?action=TEMPLATE" +
     `&text=${encodeURIComponent("Refaire le test : votre vote peut-il changer l'élection ?")}` +
     `&dates=${utc(at)}/${utc(at + 15 * 6e4)}&details=${encodeURIComponent(`Les sondages bougent jusqu'au bout. ${toolUrl()}`)}`;
-  // one button carries its section's meaning in its own words; a title only heads a choice of several (the same rule
-  // for every section of this panel); the date is the reminder's own, so the two cannot disagree
-  const day = new Date(at).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
-  const ua = navigator.userAgent, label = `Refaire le test le ${day}`;
+  // the screen's heading says what the reminder is for, so the phone's single button says what it does
+  const ua = navigator.userAgent, label = "Ajouter à mon agenda";
   const own = !PHONE ? null : /Android/.test(ua) ? `<a class="btn primary" href="${google}" target="_blank" rel="noopener noreferrer">${label}</a>`
     : /iPhone|iPad|Macintosh/.test(ua) ? `<a class="btn primary" href="rappel.ics">${label}</a>` : null;
-  return `<div class="remind">` + (own ?? `<p class="share-title">${label}</p>` +
-    `<div class="share-links">${link(google, "Google Agenda")}<a class="btn" href="rappel.ics">Apple, Outlook</a></div>`) + `</div>`;
+  return own ?? `<div class="share-links">${link(google, "Google Agenda")}<a class="btn" href="rappel.ics">Apple, Outlook</a></div>`;
 }
 
-// the way back to the main page, which a shared link skips: one button, so no title (see reminderPanel), styled like
-// its neighbours (a phone's single gold button, a computer's outlined one)
-const followPanel = `<div class="follow">` + (PHONE
-  ? `<a class="btn primary" href="index.html">Suivre l'élection</a></div>`
-  : `<div class="share-links"><a class="btn" href="index.html">Suivre l'élection</a></div></div>`);
+// ---------- after the result: share, then the calendar, then the main page ----------
+
+// The way on: the next screen, or the main page at the end of the track (which a shared link skips). It starts as a
+// quiet « Passer », so the screen's own ask stands out, and turns into the gold button once the visitor has used the
+// panel: guided, never walled (a disabled button would read as broken, and the site cannot know a message was sent).
+const nextWay = (to, label) => (to === "home"
+  ? `<a class="btn quiet next" href="index.html" data-label="${label}">${fwd("Passer")}</a>`
+  : `<button type="button" class="btn quiet next" data-go="${to}" data-label="${label}">${fwd("Passer")}</button>`);
+
+// one ask per screen: its buttons in the panel, then « Retour » on the left and the way on on the right
+function track(title, note, body, next) {
+  const tool = document.getElementById("tool");
+  tool.dataset.step = step;
+  tool.innerHTML = nb(counter() + `<div class="reveal"><h1 tabindex="-1">${title}</h1><p class="note">${note}</p></div>`) +
+    `<div class="share panel">${body}</div><div class="actions nav">` +
+    `<button type="button" class="btn quiet" data-go="${FLOW[FLOW.indexOf(step) - 1]}">${BACK}</button>${next}</div>`;
+  wire(tool);
+  const way = tool.querySelector(".next");
+  tool.querySelector(".share").addEventListener("click", (e) => {
+    if (!e.target.closest("a, button")) return;
+    way.className = "btn primary next";
+    way.innerHTML = fwd(way.dataset.label);
+  });
+  focusHeading();
+}
+
+function shareStep() {
+  if (!answer) return go("result", { push: false }); // the message is built from the result
+  const next = reminderPanel() ? nextWay("remind", "Suivant") : nextWay("home", "Terminé");
+  // one person in mind, described by their situation (never their views), so it reads the same for every voter
+  track("Connaissez-vous quelqu'un qui devrait faire ce test ?",
+    "Un proche qui hésite encore, ou qui pense que son vote ne change rien : envoyez-lui le test, il suffit d'une minute.",
+    sharePanel(), next);
+}
+
+// past the reminder's date there is nothing to add: the share screen then leads home directly
+function remindStep() {
+  const r = reminderPanel();
+  if (!r) return go("share", { push: false });
+  track("Refaites le test avant le vote",
+    "Pour l'instant, place aux programmes et aux débats. Les sondages vont encore bouger : gardez-les pour la fin, " +
+    "et refaites ce test juste avant l'élection.", r, nextWay("home", "Terminé"));
+}
 
 async function share() {
   try { await navigator.share({ text: shareText(message()), url: toolUrl() }); } catch { /* menu closed */ }
@@ -379,9 +431,10 @@ async function renderResult() {
       `<p class="small muted">${like}</p>${million}</div></details>`
     : (kept ? "" : `<p class="small muted">${like}</p>${million}`) + `<p class="small muted">${dated}</p>`;
 
-  tool.innerHTML = nb(`<div class="reveal"><h1 tabindex="-1">${head}</h1>${slip}${instead}` +
+  tool.innerHTML = nb(counter() + `<div class="reveal"><h1 tabindex="-1">${head}</h1>${slip}${instead}` +
     (note ? `<p class="note">${note}</p>` : "") + lines + tail + `</div>`) +
-    `<div class="share panel">${reminderPanel()}${sharePanel()}${followPanel}<div class="actions">${again}</div></div>`;
+    `<div class="actions nav"><button type="button" class="btn quiet" data-go="refuse">${BACK}</button>` +
+    `<button type="button" class="btn primary" data-go="share">${fwd("Suivant")}</button></div>`;
 
   document.getElementById("detail-body").innerHTML = nb(refusedLine() + table(res, current, planned, hasRefused));
   detail.hidden = false;
@@ -436,6 +489,8 @@ function render() {
   if (step !== "result") document.getElementById("detail").hidden = true;
   if (step === "current") return pickCurrent();
   if (step === "refuse") return pickRefused();
+  if (step === "share") return shareStep();
+  if (step === "remind") return remindStep();
   document.getElementById("caveat").innerHTML = caveat(summary);
   renderResult();
 }
