@@ -157,8 +157,9 @@ function numbers(row, base, planned, hasRefused, extra) {
   const line = (label, m, b, neutral = false) => {
     const one = `<span class="fig">${pct(b.p, -1)} <small>sur 100</small></span></li>`;
     if (row === base) return `<li><span class="what">${label}</span>${one}`;
-    // nothing changes: one figure, never « 3 → 3 »
-    if (within(m)) return `<li><span class="what">${label}<span class="dir same">ne change pas</span></span>${one}`;
+    // nothing changes: one figure, never « 3 → 3 ». Also when both figures read the same once written (« moins de 1 »,
+    // « plus de 99 »): an arrow between two identical figures says something changed that the reader cannot see.
+    if (within(m) || pct(m.p, b.p) === pct(b.p, m.p)) return `<li><span class="what">${label}<span class="dir same">ne change pas</span></span>${one}`;
     // an acceptable candidate's chances going up or down is neither good nor bad news for the visitor: no colour
     const cls = neutral ? "" : m.diff > 0 ? "good" : "bad";
     return `<li><span class="what">${label}<span class="dir ${cls}">${m.diff > 0 ? "▲ augmente" : "▼ baisse"}</span></span>` +
@@ -177,7 +178,7 @@ const pct1 = (p) => (p < 0.005 ? "moins de 1" : p > 0.995 ? "plus de 99" : (100 
 // only the figure with this vote: today's is on the « votre choix actuel » row, a « 98,1 → 97,9 » in every row confused readers
 const cell = (m) => {
   const text = pct1(m.p);
-  if (within(m)) return text;
+  if (within(m) || text === pct1(m.p - m.diff)) return text; // m.p - m.diff: today's figure, same rule as numbers()
   return `<strong class="${m.diff > 0 ? "good" : "bad"}">${text} ${m.diff > 0 ? "▲" : "▼"}</strong>`;
 };
 
