@@ -1,4 +1,4 @@
-import { frDate, loadSummary } from "./common.js";
+import { loadSummary } from "./common.js";
 
 const [summary, bt] = await Promise.all([loadSummary(), fetch("data/backtest.json", { cache: "no-cache" }).then((r) => r.json())]);
 const sc = summary.scenarios[summary.reference];
@@ -13,13 +13,17 @@ const fr = (x, d) => x.toLocaleString("fr-FR", { minimumFractionDigits: d, maxim
 
 document.getElementById("lineup").textContent = sc.candidates.map((c) => c.name).sort((a, b) => a.localeCompare(b, "fr")).join(", ");
 
-document.getElementById("polls").innerHTML = `<thead><tr><th>Institut</th><th>Commanditaire</th><th>Terrain</th><th class="num">Échantillon</th><th>Notice</th></tr></thead><tbody>` +
-  summary.polls_used.map((p) => `<tr><td>${POLLSTERS[p.pollster] ?? p.pollster}</td><td>${p.sponsor ?? "non indiqué"}</td><td>du ${frDate(p.start)} au ${frDate(p.end)}</td>` +
-    `<td class="num">${p.n?.toLocaleString("fr-FR") ?? "non indiqué"}</td><td class="small">${String(p.ref).startsWith("http") ? `<a href="${p.ref}">notice</a>` : `n° ${String(p.ref).split("-")[0]}`}</td></tr>`).join("") + `</tbody>`;
+// tables that fit a phone: short months (« novembre » set a column's width), the notice under the pollster's name and
+// the sample under the dates instead of their own columns
+const short = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+document.getElementById("polls").innerHTML = `<thead><tr><th>Institut</th><th>Commanditaire</th><th>Terrain</th></tr></thead><tbody>` +
+  summary.polls_used.map((p) => `<tr><td>${POLLSTERS[p.pollster] ?? p.pollster}<br><span class="small">${String(p.ref).startsWith("http") ? `<a href="${p.ref}">notice</a>` : `notice n° ${String(p.ref).split("-")[0]}`}</span></td>` +
+    `<td>${p.sponsor ?? "non indiqué"}</td><td>du ${short(p.start)} au ${short(p.end)}<br><span class="small">${p.n ? `${p.n.toLocaleString("fr-FR")} personnes` : "échantillon non indiqué"}</span></td></tr>`).join("") + `</tbody>`;
 
 const horizons = Object.entries(bt.mae_by_horizon);
-document.getElementById("mae").innerHTML = `<thead><tr><th>Jours avant le 1er tour</th>${horizons.map(([d]) => `<th class="num">${d}</th>`).join("")}</tr></thead>` +
-  `<tbody><tr><td>Erreur moyenne par candidat (points)</td>${horizons.map(([, v]) => `<td class="num">${fr(v, 1)}</td>`).join("")}</tr></tbody>`;
+// one row per horizon: nine columns side by side made the table wider than a phone
+document.getElementById("mae").innerHTML = `<thead><tr><th>Jours avant le 1er tour</th><th class="num">Erreur moyenne par candidat, en points</th></tr></thead>` +
+  `<tbody>${horizons.map(([d, v]) => `<tr><td>${d}</td><td class="num">${fr(v, 1)}</td></tr>`).join("")}</tbody>`;
 document.getElementById("nu").textContent = bt.nu;
 
 const hits = (x) => `${Math.round(100 * x)} fois sur 100`;
@@ -38,5 +42,5 @@ document.getElementById("r2polled").innerHTML = `<thead><tr><th>Duel sondé</th>
     const flip = rank(r.b) < rank(r.a);
     const [x, y] = flip ? [r.b, r.a] : [r.a, r.b];
     const a = 100 / (1 + Math.exp(flip ? r.logit_a : -r.logit_a));
-    return `<tr><td>${name(x)} – ${name(y)}</td><td class="num">${a.toFixed(0)} – ${(100 - a).toFixed(0)}</td><td class="num">${r.n_polls}</td><td>${frDate(r.last)}</td></tr>`;
+    return `<tr><td>${name(x)} – ${name(y)}</td><td class="num">${a.toFixed(0)} – ${(100 - a).toFixed(0)}</td><td class="num">${r.n_polls}</td><td>${short(r.last)}</td></tr>`;
   }).join("") + `</tbody>`;
