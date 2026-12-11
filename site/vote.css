@@ -7,24 +7,44 @@
 .flow h1:focus { outline: none; }
 .flow .hint { color: var(--ink-2); margin: 0 0 4px; }
 .slip.wide { grid-column: 1 / -1; aspect-ratio: auto; min-height: 64px; }
-/* unacceptable: the name struck through and an « Inacceptable » label under it, not a mark that reads as « remove » */
-[data-step="refuse"] .slip[aria-pressed="true"]::after { content: "Inacceptable"; position: static; margin-top: 4px; padding: 1px 8px; font-size: 0.75rem; font-weight: 700; background: var(--paper-ink); color: var(--paper); }
-[data-step="refuse"] .slip[aria-pressed="true"] .last { text-decoration: line-through; text-decoration-thickness: 2px; }
-/* Continue / Back stay in reach on a phone while the slips scroll under them */
+.flow .privacy { margin: 10px 0 0; padding: 8px 12px; border-left: 3px solid var(--good); background: var(--slip); font-size: 0.92rem; }
+/* Q2: one row per candidate, the name then three answers. « Acceptable », the default, is only outlined so the screen
+   is not a wall of dark buttons; « Je soutiens » is gold like the way on, « Inacceptable » dark like the ink. */
+.rows { margin: 16px 0; }
+.cand-row { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.cand-row .name .first { display: block; font-size: 0.82rem; color: var(--ink-2); }
+.cand-row .name .last { font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+.seg { display: inline-flex; border: 1px solid var(--slip-edge); border-radius: 8px; overflow: hidden; background: var(--slip); }
+.seg button { font: inherit; font-size: 0.9rem; min-height: 44px; padding: 6px 12px; border: 0; background: none; color: var(--ink); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--slip-edge); }
+.seg button[aria-pressed="true"] { font-weight: 700; background: var(--page); box-shadow: inset 0 0 0 2px var(--ink-3); }
+.seg button[data-g="2"][aria-pressed="true"] { background: var(--kraft); color: var(--kraft-ink); box-shadow: none; }
+.seg button[data-g="0"][aria-pressed="true"] { background: var(--ink); color: var(--page); box-shadow: none; }
+.seg button:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+@media (max-width: 520px) {
+  .cand-row { grid-template-columns: 1fr; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .seg button { padding: 6px 4px; font-size: 0.85rem; }
+}
+/* Back and the way on stay in reach on a phone, on every screen, while the content scrolls under them */
 .step-actions { position: sticky; bottom: 0; margin: 0; padding: 18px 0 20px; background: linear-gradient(transparent, var(--page) 35%); }
 
 /* the result: the answer, the slip, one sentence, then sharing */
 .reveal { text-align: center; }
 .reveal h1 { margin: 28px auto 18px; max-width: 20ch; }
 .reveal h1:focus { outline: none; }
-.result-slip { width: min(300px, 80%); margin: 0 auto 18px; }
+/* the slip keeps its look but not its ballot proportions: at full height it pushed the figures and « Suivant » below
+   the fold of a small phone or a laptop */
+.result-slip { width: min(300px, 80%); aspect-ratio: auto; padding: 14px 8px; margin: 0 auto 12px; }
 .result-slip .first { font-size: 1rem; }
 .result-slip .last { font-size: 1.5rem; }
+@media (max-width: 520px) { .reveal h1 { margin-top: 20px; } }
 .reveal .note { margin: 0 auto 6px; max-width: 32em; font-size: 1.06rem; }
 .share { text-align: center; margin-top: 20px; }
 .share > .btn.primary { width: 100%; max-width: 360px; } /* a phone's single button */
 /* on a computer the choices look alike, outlined in gold so they read as buttons on the dark panel */
 .share-links .btn { border-color: var(--kraft); }
+.share-note { margin: 12px 0 0; }
 .share-links { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .actions.center { justify-content: center; }
 .actions.nav { justify-content: space-between; } /* back at the left edge, forward at the right */
