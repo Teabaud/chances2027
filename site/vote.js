@@ -261,8 +261,8 @@ function reminderPanel() {
 // the way back to the main page, which a shared link skips: one button, so no title (see reminderPanel), styled like
 // its neighbours (a phone's single gold button, a computer's outlined one)
 const followPanel = `<div class="follow">` + (PHONE
-  ? `<a class="btn primary" href="index.html">Voir où en est la course</a></div>`
-  : `<div class="share-links"><a class="btn" href="index.html">Voir où en est la course</a></div></div>`);
+  ? `<a class="btn primary" href="index.html">Suivre l'élection</a></div>`
+  : `<div class="share-links"><a class="btn" href="index.html">Suivre l'élection</a></div></div>`);
 
 async function share() {
   try { await navigator.share({ text: shareText(message()), url: toolUrl() }); } catch { /* menu closed */ }
