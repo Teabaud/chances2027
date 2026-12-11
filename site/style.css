@@ -221,3 +221,6 @@ footer { border-top: 1px solid var(--rule); margin-top: 56px; padding-top: 16px;
 /* blank or abstain: the slip with no name */
 .slip.blank .last { color: var(--paper-ink-2); font-weight: 400; text-transform: none; letter-spacing: 0; }
 .history .chart { min-height: 240px; }
+
+/* read by screen readers, never shown */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

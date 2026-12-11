@@ -164,7 +164,11 @@ const pct = (p, other) => {
 const avoid = (m) => ({ p: 1 - m.p, diff: -m.diff, se: m.se }); // « éviter » goes up when things improve
 const within = (m) => Math.abs(m.diff) <= 2 * m.se; // inside the simulation noise: « ne change pas »
 
-// The effects of a vote, under the slip: each on its own line, today → with this vote, the direction in words (never colour alone).
+// ▲ or ▼ alone on screen (the shape, not only the colour, says which way); read aloud as a word, since screen readers
+// say « triangle noir pointant vers le haut », or nothing
+const arrow = (up) => `<span aria-hidden="true">${up ? "▲" : "▼"}</span><span class="sr-only">${up ? "augmente" : "baisse"}</span>`;
+
+// The effects of a vote, under the slip: each on its own line, today → with this vote, the direction as ▲ or ▼ (never colour alone).
 // `extra`: a candidate to show on its own line, or null (the likely winner when no other line covers them).
 function numbers(row, base, planned, hasRefused, extra) {
   const line = (label, m, b, neutral = false) => {
@@ -175,7 +179,7 @@ function numbers(row, base, planned, hasRefused, extra) {
     if (within(m) || pct(m.p, b.p) === pct(b.p, m.p)) return `<li><span class="what">${label} <span class="dir same">ne change pas</span></span>${one}`;
     // an acceptable candidate's chances going up or down is neither good nor bad news for the visitor: no colour
     const cls = neutral ? "" : m.diff > 0 ? "good" : "bad";
-    return `<li><span class="what">${label} <span class="dir ${cls}">${m.diff > 0 ? "▲ augmente" : "▼ baisse"}</span></span>` +
+    return `<li><span class="what">${label} <span class="dir ${cls}">${arrow(m.diff > 0)}</span></span>` +
       `<span class="fig">${pct(b.p, m.p)} → <span class="${cls}">${pct(m.p, b.p)}</span> <small>sur 100</small></span></li>`;
   };
   const items = [];
@@ -192,7 +196,7 @@ const pct1 = (p) => (p < 0.005 ? "moins de 1" : p > 0.995 ? "plus de 99" : (100 
 const cell = (m) => {
   const text = pct1(m.p);
   if (within(m) || text === pct1(m.p - m.diff)) return text; // m.p - m.diff: today's figure, same rule as numbers()
-  return `<strong class="${m.diff > 0 ? "good" : "bad"}">${text} ${m.diff > 0 ? "▲" : "▼"}</strong>`;
+  return `<strong class="${m.diff > 0 ? "good" : "bad"}">${text} ${arrow(m.diff > 0)}</strong>`;
 };
 
 function table(res, current, planned, hasRefused) {
