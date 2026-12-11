@@ -1,5 +1,5 @@
 import { caveat, elide, firstRoundOver, frDate, getScenario, inBlackout, isEarly, loadSummary, pctShort, renderStatus, resolveScenario, scenarioTabs } from "./common.js";
-import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, avoid, decisiveChange, chanceOf, evaluate, makeData, measurable, mostLikely, nearBest, pctLevel, rankVotes } from "./vote-logic.js";
+import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, avoid, decisiveChange, chanceOf, evaluate, makeData, measurable, mostLikely, nearBest, pctLevel, rankKey, rankVotes } from "./vote-logic.js";
 
 // « Faire le test »: two questions (the planned vote, then what one thinks of each other candidate), then one answer,
 // then a guided track: share the test, put a reminder in one's calendar, then the main page. Each screen asks one thing and can be skipped.
@@ -229,14 +229,23 @@ const cell = (m, b, row) => (!measurable(m) ? lvl(pctLevel(b.p))
 
 function table(res, current, groups, hasSupport, hasRefused) {
   const base = res.find((r) => r.option === current);
-  let sorted = rankVotes(res, current, groups); // the advice's own order: the advised vote comes first
-  // Without a favourite and with no vote measurably better, the votes above blank are as good as it: no « best » to
-  // put first, so they are listed neutrally (supported, then acceptable, then by surname) under no ranking phrase.
-  const neutral = current === ABSTAIN && !nearBest(res, current, groups).length;
-  if (neutral) {
-    const at = sorted.findIndex((r) => r.option === ABSTAIN), ballot = (o) => alpha().indexOf(sc().candidates[o]);
-    sorted = [...sorted.slice(0, at).sort((a, b) => groups[b.option] - groups[a.option] || ballot(a.option) - ballot(b.option)), ...sorted.slice(at)];
-  }
+  // groups that the advice measured, listed neutrally inside (supported, then acceptable, then by surname, blank last)
+  const sorted = rankVotes(res, current, groups, (o) => (o === ABSTAIN ? Infinity : alpha().indexOf(sc().candidates[o])));
+  const key = rankKey(res, current, groups), count = (k) => sorted.filter((r) => key(r) === k).length;
+  // the legend says what the order is, group by group, in the order they appear
+  const parts = [[4, "le vote conseillé"], [3, "les autres votes qui font mieux pour vous"],
+    [2, count(2) === 1 ? (current === ABSTAIN ? "le vote blanc" : "le vôtre")
+      : current === ABSTAIN ? "les votes qui ne font ni nettement mieux ni nettement moins bien, et le vote blanc"
+        : "le vôtre et les votes qui ne font ni nettement mieux ni nettement moins bien"],
+    [0, "les votes qui font moins bien"]]
+    .filter(([k]) => count(k)).map(([, s]) => s);
+  // The groups compare each vote with the current one on its value, which is exactly the sum of the figures shown
+  // (2·supported + 1·acceptable = support + 1 − refused): said so, two neighbours whose rounded figures look the other
+  // way round no longer read as an error.
+  const on = hasSupport && hasRefused ? "la somme des deux chiffres" : "ce chiffre";
+  const order = (parts.length > 1 ? `De haut en bas, comparés ${current === ABSTAIN ? "au vote blanc" : "au vôtre"} sur ${on} avant arrondi : ` +
+    `${parts.join(", puis ")}. ` : "") +
+    ([0, 1, 2, 3, 4].some((k) => count(k) > 1) ? `${parts.length > 1 ? "Dans chaque groupe, pas" : "Pas"} de classement : ${current === ABSTAIN ? "" : "votre candidat préféré, puis "}les candidats que vous soutenez, puis les autres par ordre alphabétique.` : "");
   const head = `<tr><th>Vote</th>${hasRefused ? `<th class='num'>Chances d'éviter ${refusedNames()}, sur 100</th>` : ""}${hasSupport ? `<th class='num'>${supportChance()}, sur 100</th>` : ""}</tr>`;
   const body = sorted.map((r) => `<tr${r.option === current ? " class='better'" : ""}><td>${r.option === ABSTAIN ? "blanc ou abstention" : nameOfIdx(r.option)}${r.option === current ? ` (${current === ABSTAIN ? "point de comparaison" : mine(current)})` : ""}</td>` +
     (hasRefused ? `<td class="num">${cell(avoid(r.unacc), avoid(base.unacc), measurable(r.score))}</td>` : "") +
@@ -253,8 +262,8 @@ function table(res, current, groups, hasSupport, hasRefused) {
       `l'outil ne conseille jamais un candidat inacceptable.</p>`
       : refused.length ? `<p class="small muted">Les candidats inacceptables pour vous ${also ? "n'y sont pas non plus" : "ne sont pas dans le tableau"} : ` +
       `l'outil ne les conseille jamais.</p>` : "");
-  return `<details class="help"><summary>Comparer tous les votes</summary><p class="small muted">Chances sur 100 avec chaque vote. ▲ ou ▼ : différence mesurable, en plus ou en moins, avec ${mine(current)}, pour les votes qui changent nettement le résultat pour vous. ` +
-    `${neutral ? "" : "Du meilleur au moins bon pour vous."}</p><div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>${out}</details>`;
+  return `<details class="help"><summary>Comparer tous les votes</summary><p class="small muted">Chances sur 100 avec chaque vote. ▲ ou ▼ : différence mesurable, en plus ou en moins, avec ${mine(current)}, ` +
+    `même quand le chiffre arrondi ne bouge pas, pour les votes qui changent nettement le résultat pour vous. ${order}</p><div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>${out}</details>`;
 }
 
 

@@ -164,15 +164,23 @@ export function advise(res, current, groups) {
   return res.filter((r) => r.option === ABSTAIN || groups[r.option] !== UNACCEPTABLE).reduce((a, b) => (b.score.p > a.score.p ? b : a)).option;
 }
 
-// The votes from best to worst for the visitor, as the comparison table lists them: the advice, then the other votes
-// that do better, by exact value; then the current vote; then the others, by exact value. Without a favourite, blank
-// is only the point of comparison, never a choice: it goes after every vote except those that do worse (betterVotes
-// with sign -1, so with a ▼ on screen), and never heads votes that show the same figures.
-export function rankVotes(res, current, groups) {
+// The comparison table's groups, top to bottom: 4 the advice, 3 the other votes that do better, 2 the votes that do
+// neither clearly better nor clearly worse, 0 those that do worse (betterVotes with sign -1, so with a ▼ on screen).
+// The groups compare each vote with the current one, as the arrows do, never two other votes with each other. A
+// vote within the noise of the current one shares its group: a group lower, its figures, a point higher by rounding,
+// read as a contradiction (user tests, Dec 2026). A favourite heads its group; without a favourite, blank is only the
+// point of comparison, never a choice: it comes last in it, so it never heads votes that show the same figures.
+export function rankKey(res, current, groups) {
   const better = new Set(betterVotes(res, current, groups)), worse = new Set(betterVotes(res, current, groups, -1));
   const first = advise(res, current, groups);
-  const key = (r) => (r.option === first && r.option !== current ? 4 : better.has(r) ? 3
-    : current === ABSTAIN ? (r.option === current ? 1 : worse.has(r) ? 0 : 2)
-      : r.option === current ? 2 : 0);
-  return [...res].sort((a, b) => key(b) - key(a) || b.score.p - a.score.p);
+  return (r) => (r.option === first && r.option !== current ? 4 : better.has(r) ? 3
+    : worse.has(r) ? 0 : 2);
+}
+// Only the groups are an order: inside one, two votes are often within the noise of each other, or apart by less than
+// the rounding, and an order by exact value read as a contradiction of the figures on screen (user tests, Dec 2026). So
+// inside a group: the favourite, supported candidates, acceptable, blank, then `order` (the table's alphabetical one);
+// blank as the point of comparison last.
+export function rankVotes(res, current, groups, order = (o) => o) {
+  const key = rankKey(res, current, groups), pref = (o) => (o === current ? (o === ABSTAIN ? -1 : 3) : o === ABSTAIN ? 0.5 : groups[o]);
+  return [...res].sort((a, b) => key(b) - key(a) || pref(b.option) - pref(a.option) || order(a.option) - order(b.option));
 }
