@@ -36,7 +36,9 @@ function loadData(key) {
 
 const sc = () => summary.scenarios[scen];
 const alpha = () => [...sc().candidates].sort((a, b) => a.id.localeCompare(b.id, "fr"));
-const groupOf = (id) => state.groups[id] ?? ACCEPTABLE;
+// state.groups holds the answers to question 2 only; the favourite counts as supported here, never written there, so
+// changing the favourite never overwrites an answer: a former favourite shows its last answer, or « Acceptable ».
+const groupOf = (id) => (id === state.current ? SUPPORT : state.groups[id] ?? ACCEPTABLE);
 const NO_CANDIDATE = ["abstain", "undecided"];
 const nameOfIdx = (i) => sc().candidates[i].name;
 const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; };
@@ -136,9 +138,6 @@ function pickCurrent() {
     { privacy: true });
   const cur = plannedId();
   const choose = (id) => () => {
-    // the previous favourite counted as supported: it stays « Je soutiens » (shown, and changeable, on the next screen)
-    // rather than dropping silently to « Acceptable », which hid the torn voter's real view (Dec 2026)
-    if (!NO_CANDIDATE.includes(id)) state.groups[id] = SUPPORT;
     state.current = id;
     go("refuse");
   };
@@ -232,20 +231,19 @@ function table(res, current, groups, hasSupport, hasRefused) {
   // groups that the advice measured, listed neutrally inside (supported, then acceptable, then by surname, blank last)
   const sorted = rankVotes(res, current, groups, (o) => (o === ABSTAIN ? Infinity : alpha().indexOf(sc().candidates[o])));
   const key = rankKey(res, current, groups), count = (k) => sorted.filter((r) => key(r) === k).length;
-  // the legend says what the order is, group by group, in the order they appear
-  const parts = [[4, "le vote conseillé"], [3, "les autres votes qui font mieux pour vous"],
-    [2, count(2) === 1 ? (current === ABSTAIN ? "le vote blanc" : "le vôtre")
-      : current === ABSTAIN ? "les votes qui ne font ni nettement mieux ni nettement moins bien, et le vote blanc"
-        : "le vôtre et les votes qui ne font ni nettement mieux ni nettement moins bien"],
-    [0, "les votes qui font moins bien"]]
-    .filter(([k]) => count(k)).map(([, s]) => s);
-  // The groups compare each vote with the current one on its value, which is exactly the sum of the figures shown
-  // (2·supported + 1·acceptable = support + 1 − refused): said so, two neighbours whose rounded figures look the other
-  // way round no longer read as an error.
-  const on = hasSupport && hasRefused ? "la somme des deux chiffres" : "ce chiffre";
-  const order = (parts.length > 1 ? `De haut en bas, comparés ${current === ABSTAIN ? "au vote blanc" : "au vôtre"} sur ${on} avant arrondi : ` +
-    `${parts.join(", puis ")}. ` : "") +
-    ([0, 1, 2, 3, 4].some((k) => count(k) > 1) ? `${parts.length > 1 ? "Dans chaque groupe, pas" : "Pas"} de classement : ${current === ABSTAIN ? "" : "votre candidat préféré, puis "}les candidats que vous soutenez, puis les autres par ordre alphabétique.` : "");
+  // The legend says only what the reader can check on screen: the top rows all have a ▲, the middle ones no arrow,
+  // the bottom ones a ▼ (the groups compare each vote with the current one, as the arrows do). A row with both is
+  // placed by its value, which is exactly the sum of the two figures (2·supported + 1·acceptable = support + 1 − refused).
+  const blank = "blanc ou abstention", noFav = current === ABSTAIN;
+  const top = count(4) ? `le vote conseillé${count(3) ? " et les votes qui font mieux" : ""}` : "";
+  const mid = noFav ? (count(2) > 1 ? `les votes sans ▲ ni ▼ et, en dernier, ${blank}` : blank) : `le vôtre${count(2) > 1 ? " et les votes sans ▲ ni ▼" : ""}`;
+  const bottom = count(0) ? "ceux qui font moins bien" : "";
+  const parts = [top, mid, bottom].filter(Boolean);
+  const where = parts.length === 3 ? ["En haut", "au milieu", "en bas"] : ["En haut", "en bas"];
+  const order = (parts.length > 1 ? `${parts.map((x, i) => `${where[i]}, ${x}`).join(" ; ")}. ` : "") +
+    (hasSupport && hasRefused ? "Quand un vote a ▲ et ▼, c'est le total des deux chiffres qui compte. " : "") +
+    `${parts.length > 1 ? "Dans chaque groupe" : "Ordre"} : ${hasSupport ? "vos candidats d'abord, puis l'ordre alphabétique" : "l'ordre alphabétique"}` +
+    `${noFav && parts.length > 1 ? "" : `, ${blank} en dernier`}.`; // said once: in the middle group, or here
   const head = `<tr><th>Vote</th>${hasRefused ? `<th class='num'>Chances d'éviter ${refusedNames()}, sur 100</th>` : ""}${hasSupport ? `<th class='num'>${supportChance()}, sur 100</th>` : ""}</tr>`;
   const body = sorted.map((r) => `<tr${r.option === current ? " class='better'" : ""}><td>${r.option === ABSTAIN ? "blanc ou abstention" : nameOfIdx(r.option)}${r.option === current ? ` (${current === ABSTAIN ? "point de comparaison" : mine(current)})` : ""}</td>` +
     (hasRefused ? `<td class="num">${cell(avoid(r.unacc), avoid(base.unacc), measurable(r.score))}</td>` : "") +
@@ -262,8 +260,8 @@ function table(res, current, groups, hasSupport, hasRefused) {
       `l'outil ne conseille jamais un candidat inacceptable.</p>`
       : refused.length ? `<p class="small muted">Les candidats inacceptables pour vous ${also ? "n'y sont pas non plus" : "ne sont pas dans le tableau"} : ` +
       `l'outil ne les conseille jamais.</p>` : "");
-  return `<details class="help"><summary>Comparer tous les votes</summary><p class="small muted">Chances sur 100 avec chaque vote. ▲ ou ▼ : différence mesurable, en plus ou en moins, avec ${mine(current)}, ` +
-    `même quand le chiffre arrondi ne bouge pas, pour les votes qui changent nettement le résultat pour vous. ${order}</p><div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>${out}</details>`;
+  return `<details class="help"><summary>Comparer tous les votes</summary><p class="small muted">Chances sur 100 avec chaque vote, comparées à ${mine(current)}. ` +
+    `▲ ▼ : plus ou moins, de façon mesurable, même si le chiffre arrondi ne bouge pas ; seulement pour les votes qui font nettement mieux ou moins bien. ${order}</p><div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>${out}</details>`;
 }
 
 
