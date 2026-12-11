@@ -144,7 +144,7 @@ function pickRefused() {
   btn.onclick = () => go("result");
   const ret = el(`<button type="button" class="btn quiet">Retour</button>`);
   ret.onclick = () => back("current");
-  act.append(btn, ret);
+  act.append(ret, btn); // back on the left, forward on the right, on every screen
 }
 
 // ---------- the result ----------
@@ -265,26 +265,37 @@ function reminderPanel() {
 
 // ---------- after the result: share, then the calendar, then the main page ----------
 
-// the end of the track: the main page, which a shared link skips
-const HOME = `<a class="btn" href="index.html">Terminé</a>`;
+// The way on: the next screen, or the main page at the end of the track (which a shared link skips). It starts as a
+// quiet « Passer », so the screen's own ask stands out, and turns into the gold button once the visitor has used the
+// panel: guided, never walled (a disabled button would read as broken, and the site cannot know a message was sent).
+const nextWay = (to, label) => (to === "home"
+  ? `<a class="btn quiet next" href="index.html" data-label="${label}">Passer</a>`
+  : `<button type="button" class="btn quiet next" data-go="${to}" data-label="${label}">Passer</button>`);
 
-// one ask per screen: its buttons in the panel, then the way on (which is also the skip), never a wall
-function track(title, note, body, acts) {
+// one ask per screen: its buttons in the panel, then « Retour » on the left and the way on on the right
+function track(title, note, body, next) {
   const tool = document.getElementById("tool");
   tool.dataset.step = step;
   tool.innerHTML = nb(counter() + `<div class="reveal"><h1 tabindex="-1">${title}</h1><p class="note">${note}</p></div>`) +
-    `<div class="share panel">${body}</div><div class="actions center">${acts}</div>`;
+    `<div class="share panel">${body}</div><div class="actions center">` +
+    `<button type="button" class="btn quiet" data-go="${FLOW[FLOW.indexOf(step) - 1]}">Retour</button>${next}</div>`;
   wire(tool);
+  const way = tool.querySelector(".next");
+  tool.querySelector(".share").addEventListener("click", (e) => {
+    if (!e.target.closest("a, button")) return;
+    way.className = "btn primary next";
+    way.textContent = way.dataset.label;
+  });
   focusHeading();
 }
 
 function shareStep() {
   if (!answer) return go("result", { push: false }); // the message is built from the result
-  const next = reminderPanel() ? `<button type="button" class="btn" data-go="remind">Suivant</button>` : HOME;
+  const next = reminderPanel() ? nextWay("remind", "Suivant") : nextWay("home", "Terminé");
   // one person in mind, described by their situation (never their views), so it reads the same for every voter
   track("Connaissez-vous quelqu'un qui devrait faire ce test ?",
     "Un proche qui hésite encore, ou qui pense que son vote ne change rien : envoyez-lui le test, il suffit d'une minute.",
-    sharePanel(), next + `<button type="button" class="btn quiet" data-go="current">Refaire le test</button>`);
+    sharePanel(), next);
 }
 
 // past the reminder's date there is nothing to add: the share screen then leads home directly
@@ -293,7 +304,7 @@ function remindStep() {
   if (!r) return go("share", { push: false });
   track("Refaites le test avant le vote",
     "D'ici le vote, les sondages vont encore bouger. Pour l'instant, place aux programmes et aux débats. " +
-    "Refaites ce test juste avant l'élection.", r, HOME);
+    "Refaites ce test juste avant l'élection.", r, nextWay("home", "Terminé"));
 }
 
 async function share() {
@@ -413,7 +424,8 @@ async function renderResult() {
 
   tool.innerHTML = nb(counter() + `<div class="reveal"><h1 tabindex="-1">${head}</h1>${slip}${instead}` +
     (note ? `<p class="note">${note}</p>` : "") + lines + tail + `</div>`) +
-    `<div class="actions center"><button type="button" class="btn primary" data-go="share">Suivant</button>${again}</div>`;
+    `<div class="actions center"><button type="button" class="btn quiet" data-go="refuse">Retour</button>` +
+    `<button type="button" class="btn primary" data-go="share">Suivant</button></div>`;
 
   document.getElementById("detail-body").innerHTML = nb(refusedLine() + table(res, current, planned, hasRefused));
   detail.hidden = false;
