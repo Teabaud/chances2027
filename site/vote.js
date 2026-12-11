@@ -1,5 +1,5 @@
 import { caveat, elide, firstRoundOver, frDate, getScenario, inBlackout, isEarly, loadSummary, renderStatus, resolveScenario, scenarioTabs } from "./common.js";
-import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, decisiveChange, evaluate, makeData } from "./vote-logic.js";
+import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, decisiveChange, chanceOf, evaluate, makeData, mostLikely } from "./vote-logic.js";
 
 // « Faire le test »: two questions (the planned vote, the refused candidates), then one answer, then a guided track:
 // share the test, put a reminder in one's calendar, then the main page. Each screen asks one thing and can be skipped.
@@ -153,19 +153,24 @@ const avoid = (m) => ({ p: 1 - m.p, diff: -m.diff, se: m.se }); // « éviter »
 const within = (m) => Math.abs(m.diff) <= 2 * m.se; // inside the simulation noise: « ne change pas »
 
 // The effects of a vote, under the slip: each on its own line, today → with this vote, the direction in words (never colour alone).
-function numbers(row, base, planned, hasRefused) {
-  const line = (label, m, b) => {
+// `extra`: a candidate to show on its own line, or null (the likely winner when no other line covers them).
+function numbers(row, base, planned, hasRefused, extra) {
+  const line = (label, m, b, neutral = false) => {
     const one = `<span class="fig">${pct(b.p, -1)} <small>sur 100</small></span></li>`;
     if (row === base) return `<li><span class="what">${label}</span>${one}`;
-    // nothing changes: one figure, never « 3 → 3 »
-    if (within(m)) return `<li><span class="what">${label}<span class="dir same">ne change pas</span></span>${one}`;
-    const cls = m.diff > 0 ? "good" : "bad";
+    // nothing changes: one figure, never « 3 → 3 ». Also when both figures read the same once written (« moins de 1 »,
+    // « plus de 99 »): an arrow between two identical figures says something changed that the reader cannot see.
+    if (within(m) || pct(m.p, b.p) === pct(b.p, m.p)) return `<li><span class="what">${label}<span class="dir same">ne change pas</span></span>${one}`;
+    // an acceptable candidate's chances going up or down is neither good nor bad news for the visitor: no colour
+    const cls = neutral ? "" : m.diff > 0 ? "good" : "bad";
     return `<li><span class="what">${label}<span class="dir ${cls}">${m.diff > 0 ? "▲ augmente" : "▼ baisse"}</span></span>` +
       `<span class="fig">${pct(b.p, m.p)} → <span class="${cls}">${pct(m.p, b.p)}</span> <small>sur 100</small></span></li>`;
   };
   const items = [];
   if (hasRefused) items.push(line(`Chances d'éviter ${refusedNames()}`, avoid(row.unacc), avoid(base.unacc)));
   if (planned !== null) items.push(line(`Chances ${elide("que", nameOfIdx(planned))} gagne`, row.support, base.support));
+  if (extra !== null) items.push(line(`Chances ${elide("que", nameOfIdx(extra))} gagne`,
+    chanceOf(row.winners, base.winners, extra), chanceOf(base.winners, base.winners, extra), true));
   return `<ul class="numbers">${items.join("")}</ul>`;
 }
 
@@ -174,7 +179,7 @@ const pct1 = (p) => (p < 0.005 ? "moins de 1" : p > 0.995 ? "plus de 99" : (100 
 // only the figure with this vote: today's is on the « votre choix actuel » row, a « 98,1 → 97,9 » in every row confused readers
 const cell = (m) => {
   const text = pct1(m.p);
-  if (within(m)) return text;
+  if (within(m) || text === pct1(m.p - m.diff)) return text; // m.p - m.diff: today's figure, same rule as numbers()
   return `<strong class="${m.diff > 0 ? "good" : "bad"}">${text} ${m.diff > 0 ? "▲" : "▼"}</strong>`;
 };
 
@@ -202,9 +207,9 @@ function message() {
   const said = "D'après les sondages, ";
   if (kept && current === ABSTAIN) return `${said}aucun vote ne change nettement le second tour pour moi.`;
   if (current === ABSTAIN) return `${said}pour moi, tous les votes ne se valent pas.`;
-  return said + (kept ? "mon meilleur vote reste mon candidat préféré."
-    : small ? "mon candidat préféré est presque mon meilleur vote."
-      : "mon meilleur vote n'est pas mon candidat préféré.");
+  return said + (kept ? "mon meilleur vote au premier tour reste mon candidat préféré."
+    : small ? "mon candidat préféré est presque mon meilleur vote au premier tour."
+      : "mon meilleur vote au premier tour n'est pas mon candidat préféré.");
 }
 
 const ASK = "Fais le test en moins d'1 minute !";
@@ -237,25 +242,29 @@ function sharePanel() {
 // The file opens in every calendar but Google's (Apple, Outlook, Samsung…). A phone gets its own calendar directly:
 // Google on Android, the file on an iPhone or iPad (which says « Macintosh »); anything else gets both.
 // No « download » attribute on the file: on an iPhone it would file the event away instead of offering to add it.
+const reminderAt = () => Date.parse(summary.constants.blackout[0][0]) - 23 * 3600e3;
+// the reminder's own date, so the sentence and the calendar cannot disagree
+const reminderDay = () => new Date(reminderAt())
+  .toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
+
 function reminderPanel() {
-  const at = Date.parse(summary.constants.blackout[0][0]) - 23 * 3600e3;
+  const at = reminderAt();
   if (Date.now() >= at) return "";
   const utc = (t) => new Date(t).toISOString().replace(/[-:]|\.\d{3}/g, "");
   const google = "https://calendar.google.com/calendar/render?action=TEMPLATE" +
     `&text=${encodeURIComponent("Refaire le test : votre vote peut-il changer l'élection ?")}` +
     `&dates=${utc(at)}/${utc(at + 15 * 6e4)}&details=${encodeURIComponent(`Les sondages bougent jusqu'au bout. ${toolUrl()}`)}`;
+  // the screen's heading says what the reminder is for, so the phone's single button says what it does
   const ua = navigator.userAgent, label = "Ajouter à mon agenda";
   const own = !PHONE ? null : /Android/.test(ua) ? `<a class="btn primary" href="${google}" target="_blank" rel="noopener noreferrer">${label}</a>`
     : /iPhone|iPad|Macintosh/.test(ua) ? `<a class="btn primary" href="rappel.ics">${label}</a>` : null;
   return own ?? `<div class="share-links">${link(google, "Google Agenda")}<a class="btn" href="rappel.ics">Apple, Outlook</a></div>`;
 }
-const reminderDay = () => new Date(Date.parse(summary.constants.blackout[0][0]) - 23 * 3600e3)
-  .toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
 // ---------- after the result: share, then the calendar, then the main page ----------
 
 // the end of the track: the main page, which a shared link skips
-const HOME = `<a class="btn" href="index.html">Voir où en est la course</a>`;
+const HOME = `<a class="btn" href="index.html">Suivre l'élection</a>`;
 
 // one ask per screen: its buttons in the panel, then the way on (which is also the skip), never a wall
 function track(title, note, body, acts) {
@@ -279,7 +288,8 @@ function remindStep() {
   const r = reminderPanel();
   if (!r) return go("share", { push: false });
   track("Refaire le test avant le vote",
-    `Les sondages bougent jusqu'au bout. Votre agenda vous le rappellera le ${reminderDay()} au soir, avant que le test ferme.`, r, HOME);
+    `D'ici le vote, les sondages vont encore bouger : pour l'instant, place aux programmes et aux débats. ` +
+    `Votre agenda vous rappellera de refaire le test le ${reminderDay()} au soir, juste avant qu'il ferme.`, r, HOME);
 }
 
 async function share() {
@@ -361,10 +371,15 @@ async function renderResult() {
     head = o === ABSTAIN ? "Voter blanc ferait à peine mieux pour vous" : `Voter ${nameOfIdx(o)} ferait à peine mieux pour vous`;
     note = undecided ? "L'écart avec les autres votes est faible : à vous de voir." : "L'écart avec votre choix actuel est faible : à vous de voir.";
   } else {
-    head = o === ABSTAIN ? "Votre meilleur vote : blanc" : "Votre meilleur vote";
+    head = o === ABSTAIN ? "Votre meilleur vote au premier tour : blanc" : "Votre meilleur vote au premier tour";
   }
   // a switch shows its effects right under the slip: label, direction in words and colour, today → with this vote
-  const lines = kept ? "" : numbers(row(o), base, planned, hasRefused);
+  // the consequences of the vote, kept or not, as today → with this vote. The likely winner gets a line of their own only
+  // when no other line covers them (neither the visitor's candidate nor a refused one): an end-state sentence such as
+  // « X gagnerait le plus souvent » read as « your vote changes nothing » right under figures showing that it helps.
+  const { winner } = mostLikely(row(o).winners);
+  const extra = winner === planned || groups[winner] === UNACCEPTABLE ? null : winner;
+  const lines = numbers(row(o), base, planned, hasRefused, extra);
   const showSlip = !(kept && current === ABSTAIN);
   const slip = showSlip ? `<div class="slip result-slip${o === ABSTAIN ? " blank" : ""}">${o === ABSTAIN ? `<span class="last">Vote blanc</span>` : slipInner(nameOfIdx(o))}</div>` : "";
   const early = isEarly(summary) ? " Les sondages évolueront d'ici le vote." : "";
@@ -374,10 +389,23 @@ async function renderResult() {
   // a switch explains itself right under its figures, folded: who reaches the run-off instead of whom, who wins those
   // duels, then what the figures assume. A surprising advice (vote for an opponent) otherwise reads as a broken tool.
   const ch = !kept && decisiveChange(data, current, o, delta);
-  const like = "Ces chiffres valent si les électeurs qui pensent comme vous font de même.";
+  // the group that really moves: about a million, fewer when the planned candidate has fewer voters (a move never
+  // takes more votes than a candidate has, see finalists() in vote-logic.js): its average over the simulations
+  let moved = delta;
+  if (current !== ABSTAIN) { moved = 0; for (let s = 0; s < data.S; s++) moved += Math.min(delta, data.r1[s * data.K + current]); moved /= data.S; }
+  const people = moved * summary.electorate.expressed_r1 * summary.electorate.registered;
+  const capped = people < 0.95 * BLOC_SHARE * summary.electorate.registered;
+  const group = capped ? `environ ${(Math.round(people / 1e4) * 1e4).toLocaleString("fr-FR")} électeurs` : "environ un million d'électeurs";
+  const like = `Ces chiffres valent si ${group} qui pensent comme vous font de même.`;
   const dated = `Sondages du ${frDate(summary.asof)}.${early}`;
-  const tail = ch ? `<details class="help explain"><summary>Explication</summary><div>${whyText(ch)}<p class="small muted">${like} ${dated}</p></div></details>`
-    : (kept ? "" : `<p class="small muted">${like}</p>`) + `<p class="small muted">${dated}</p>`;
+  // the only place that explains the group, right where its size is given
+  const million = `<details class="help"><summary>${capped ? "Pourquoi ce nombre d'électeurs ?" : "Pourquoi un million d'électeurs ?"}</summary>` +
+    `<div><p>Une seule voix ne décide presque jamais d'une présidentielle, moins d'une fois sur dix millions. L'outil raisonne ` +
+    `donc pour un groupe d'électeurs qui pensent comme vous et feraient le même choix, environ un million de personnes.` +
+    (capped ? ` D'après les sondages, ${nameOfIdx(current)} en a moins : le groupe, ce sont alors tous ses électeurs.` : "") + `</p></div></details>`;
+  const tail = ch ? `<details class="help explain"><summary>Explication</summary><div>${whyText(ch)}<p class="small muted">${dated}</p>` +
+      `<p class="small muted">${like}</p>${million}</div></details>`
+    : (kept ? "" : `<p class="small muted">${like}</p>${million}`) + `<p class="small muted">${dated}</p>`;
 
   tool.innerHTML = nb(`<div class="reveal"><h1 tabindex="-1">${head}</h1>${slip}${instead}` +
     (note ? `<p class="note">${note}</p>` : "") + lines + tail + `</div>`) +
@@ -389,12 +417,13 @@ async function renderResult() {
   focusHeading();
 }
 
-// Why the advice, in two steps a reader can check on the home page: who reaches the run-off instead of whom, then who
-// wins each of the two duels (the second step only when both duels were polled).
+// Why the advice, in two steps a reader can check on the home page: how the newcomer's run-off chances move and whom
+// they most often push out, then who wins each of the two duels (the second step only when both duels were polled).
+// Before → after, never the gain alone: « 20 fois sur 100 » on its own read as a total.
 function whyText(ch) {
   const E = nameOfIdx(ch.entered), L = nameOfIdx(ch.left);
-  const first = `<p>Avec ce choix, ${E} irait au second tour à la place ${elide("de", L)} ` +
-    `environ ${pct(Math.max(0.01, ch.swapShare), -1)} fois sur 100.`;
+  const first = `<p>Avec ce choix, les chances ${elide("de", E)} d'aller au second tour passeraient ` +
+    `de ${pct(ch.before, ch.after)} à ${pct(ch.after, ch.before)} sur 100, le plus souvent en y prenant la place ${elide("de", L)}.`;
   const ids = sc().candidates.map((c) => c.id);
   // P(a wins a vs b) as published on the home page; null when that duel was never polled
   const wins = (a, b) => {

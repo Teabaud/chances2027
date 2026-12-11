@@ -1,7 +1,7 @@
 // Run: node tests/vote-logic.test.mjs  (checks the « Mon vote » logic on a toy case and on the real simulations)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, decisiveChange, evaluate, makeData } from "../site/vote-logic.js";
+import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, decisiveChange, chanceOf, evaluate, makeData, mostLikely } from "../site/vote-logic.js";
 
 const SHARE = 0.02; // group of voters « like you », as in site/vote.js
 
@@ -22,6 +22,12 @@ const SHARE = 0.02; // group of voters « like you », as in site/vote.js
   const ch = decisiveChange(d, 2, 1, 0.02);
   assert.equal(ch.entered, 1); assert.equal(ch.left, 2); assert.ok(Math.abs(ch.share - 0.5) < 1e-9);
   assert.ok(Math.abs(ch.swapShare - 0.5) < 1e-9); assert.equal(ch.stayed, 0, "A faces B instead of C");
+  const ml = mostLikely(res.find((r) => r.option === 2).winners);
+  const toB = res.find((r) => r.option === 1), baseRow = res.find((r) => r.option === 2);
+  const cA = chanceOf(toB.winners, baseRow.winners, 0);
+  assert.ok(Math.abs(cA.p - 0) < 1e-9 && Math.abs(cA.diff + 0.5) < 1e-9, "moving to B: A wins 50 → 0");
+  assert.equal(ml.winner, 0); assert.ok(Math.abs(ml.p - 0.5) < 1e-9, "planning C: A wins the half of draws where B faces A");
+  assert.ok(Math.abs(ch.before - 0.5) < 1e-9 && Math.abs(ch.after - 1) < 1e-9, "B's run-off chances: 50 → 100");
   // indifferent voter: everything acceptable → every vote scores the same, the planned vote stays
   const flat = [1, 1, 1];
   assert.equal(advise(evaluate(d, flat, 2, 0.02, [1, 2, ABSTAIN]), 2, flat), 2);
@@ -90,7 +96,8 @@ function run(key, g, curId) {
 {
   const { res, I, sc } = run("lepen", { "le-pen": UNACCEPTABLE }, "glucksmann");
   const base = res.find((r) => r.option === I("glucksmann"));
-  assert.ok(Math.abs(base.unacc.p - sc.candidates[I("le-pen")].p_win) < 0.01, "baseline matches published P(win)");
+  assert.ok(Math.abs(base.unacc.p - sc.candidates[I("le-pen")].p_win) < 0.01, "baseline matches published P(win) " +
+    "(site/data/*.bin are git-ignored: if they predate summary.json, run « uv run pipeline/model.py » first)");
 }
 
 // Personas across the spectrum, as the page asks: the planned vote is the favourite, plus refused candidates.
