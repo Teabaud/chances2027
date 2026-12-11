@@ -1,7 +1,7 @@
 // Run: node tests/vote-logic.test.mjs  (checks the « Mon vote » logic on a toy case and on the real simulations)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, decisiveChange, chanceOf, evaluate, makeData, mostLikely } from "../site/vote-logic.js";
+import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, decisiveChange, chanceOf, evaluate, makeData, mostLikely, pctLevel, shownFigures } from "../site/vote-logic.js";
 
 // the run-off file as the pipeline writes it: one bit per share, set when the lower-indexed candidate gets over 50 %
 const bits = (shares) => { const b = new Uint8Array(Math.ceil(shares.length / 8)); shares.forEach((v, i) => { if (v > 5000) b[i >> 3] |= 1 << (i & 7); }); return b; };
@@ -108,7 +108,7 @@ function run(key, g, curId) {
 
 // Personas across the spectrum, as the page asks: the planned vote is the favourite, plus refused candidates.
 // Never a refused candidate; the answer is the best score or equal to it within noise; the planned vote is left only
-// when another vote is measurably better.
+// when another vote shows a better figure on screen.
 for (const [label, key, g, curId] of [
   ["abstainer refusing Mélenchon", "lepen", { melenchon: UNACCEPTABLE }, "abstain"],
   ["LFI", "lepen", { melenchon: SUPPORT, "le-pen": UNACCEPTABLE }, "melenchon"],
@@ -122,6 +122,8 @@ for (const [label, key, g, curId] of [
   ["left voter planning Tondelier (alternative line-up)", "alternative", { tondelier: SUPPORT, "le-pen": UNACCEPTABLE, zemmour: UNACCEPTABLE }, "tondelier"],
   ["older link: several supported", "lepen",
     { glucksmann: SUPPORT, melenchon: SUPPORT, roussel: SUPPORT, tondelier: SUPPORT, "le-pen": UNACCEPTABLE, zemmour: UNACCEPTABLE }, "tondelier"],
+  // review Dec 2026: a supported candidate who changes nothing was advised as « à peine mieux » over no vote at all
+  ["undecided supporting Arthaud (sans Attal)", "sans Attal", { arthaud: SUPPORT }, "abstain"],
 ]) {
   const ran = run(key, g, curId);
   if (!ran) { console.log(`  ${label}: skipped, no ${key} scenario offered today`); continue; }
@@ -130,13 +132,14 @@ for (const [label, key, g, curId] of [
   if (v !== ABSTAIN) assert.notEqual(groups[v], UNACCEPTABLE, `${label}: advised a refused candidate`);
   const best = Math.max(...res.filter((r) => r.option === ABSTAIN || groups[r.option] !== UNACCEPTABLE).map((r) => r.score.p));
   assert.ok(best - row(v).score.p < 0.02, `${label}: ${N(v)} is far from the best score`);
-  if (v !== cur && (cur === ABSTAIN || groups[cur] !== UNACCEPTABLE) && groups[v] !== SUPPORT) {
-    const r = row(v);
-    assert.ok(r.score.diff > 2 * r.score.se, `${label}: left the planned vote within noise`);
-  }
+  // a vote is called better only when a figure on screen shows it: never « ne change pas » everywhere under the advice
+  const shown = (o) => shownFigures(row(o), row(cur), groups).total;
+  if (v !== cur && (cur === ABSTAIN || groups[cur] !== UNACCEPTABLE)) assert.ok(shown(v) > shown(cur), `${label}: advised a vote whose figures read the same`);
   // ponytail: no expected names here, the real simulations change daily; fixed outcomes live in the toy cases above
   console.log(`  ${label}: → ${N(v)}`);
 }
+// one rounding for every page: never « 0 » or « 100 », whatever the float
+assert.deepEqual([0.0049, 0.0099, 0.01, 0.4999, 0.5, 0.99, 0.995, 0.9951].map(pctLevel), [0, 0, 1, 50, 50, 99, 100, 100]);
 console.log("vote-logic tests ok");
 
 // Saved choices and links: the reference scenarios are kept by meaning and follow the reference when it changes.

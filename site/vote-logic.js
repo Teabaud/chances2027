@@ -124,21 +124,42 @@ export function decisiveChange(data, from, to, delta) {
   return { share: changed / data.S, entered, left, swapShare: n / data.S, stayed, before: inBefore / data.S, after: inAfter / data.S };
 }
 
-// The advice: the vote with the best expected value (res = evaluate(...)). One objective, so one answer: no trade-off
-// left to the voter. Options whose score is within the simulation noise of the best (compared draw by draw) count as
-// equally good; among them, the one the user likes most: the planned vote if supported, another supported candidate,
-// the planned vote, an acceptable candidate, then blank/abstention. Never a refused candidate, even the planned one.
-// The size of the gain is for the wording, not here. Returns an option index or ABSTAIN.
+// A chance as every page writes it, on 100: a whole number, « <1 » as 0 and « >99 » as 100 (site/common.js words it).
+// The polls are off by points, so a decimal claims a precision nobody has. Everything the visitor compares is decided
+// on this figure, so nothing on screen contradicts the advice.
+export const pctLevel = (p) => (p < 0.01 ? 0 : p > 0.99 ? 100 : Math.round(100 * p));
+
+// One measure of an option, as shown: the current vote's own figure when the change is within the simulation noise
+// (draw by draw), so a figure that differs on screen is always a measured difference.
+export const shownLevel = (m, base) => pctLevel(Math.abs(m.diff) <= 2 * m.se ? base.p : m.p);
+export const avoid = (m) => ({ p: 1 - m.p, diff: -m.diff, se: m.se }); // « éviter » goes up when things improve
+
+// An option's figures as the page shows them (null: the page has no such line), and their sum: the expected value is
+// 1 + P(a supported candidate wins) − P(a refused one wins), so the sum is that value as written on screen.
+export function shownFigures(r, base, groups) {
+  const support = groups.includes(SUPPORT) ? shownLevel(r.support, base.support) : null;
+  const avoided = groups.includes(UNACCEPTABLE) ? shownLevel(avoid(r.unacc), avoid(base.unacc)) : null;
+  return { support, avoid: avoided, total: (support ?? 0) + (avoided ?? 0) };
+}
+
+// The votes from best to worst for the visitor (res = evaluate(...)), as the comparison table lists them: by the figures
+// shown, then, on equal figures, the current vote first (a vote that changes nothing on screen is never called
+// better), then the one the visitor likes most (another supported candidate, an acceptable one, blank), then the
+// exact value. Rounding can lift a vote that is in fact worse above the current one (+1 on one figure, −0.4 unseen on
+// the other): such a vote is held level with the current one, so it is never called better.
+export function rankVotes(res, current, groups) {
+  const base = res.find((r) => r.option === current), held = shownFigures(base, base, groups).total;
+  const total = new Map(res.map((r) => {
+    const t = shownFigures(r, base, groups).total;
+    return [r, r !== base && r.score.diff <= 0 ? Math.min(t, held) : t];
+  }));
+  const rank = (o) => (o === current ? 4 : o === ABSTAIN ? 0.5 : groups[o]);
+  return [...res].sort((a, b) => total.get(b) - total.get(a) || rank(b.option) - rank(a.option) || b.score.p - a.score.p);
+}
+
+// The advice: the first vote of that order that is not a refused candidate, even the planned one. One objective, so
+// one answer: no trade-off left to the voter. The size of the gain is for the wording, not here. Returns an option
+// index or ABSTAIN.
 export function advise(res, current, groups) {
-  const rank = (o) => (o === current ? (o !== ABSTAIN && groups[o] === SUPPORT ? 3 : 1.5)
-    : o === ABSTAIN ? 0.5 : groups[o]);
-  const allowed = res.filter((r) => r.option === ABSTAIN || groups[r.option] !== UNACCEPTABLE);
-  const value = Int8Array.from(groups);
-  const top = allowed.reduce((a, b) => (b.score.p > a.score.p ? b : a));
-  const equal = allowed.filter((r) => {
-    if (r === top) return true;
-    const d = paired(top.winners, r.winners, value);
-    return Math.abs(d.diff) <= 2 * d.se;
-  });
-  return equal.sort((a, b) => rank(b.option) - rank(a.option) || b.score.p - a.score.p)[0].option;
+  return rankVotes(res, current, groups).find((r) => r.option === ABSTAIN || groups[r.option] !== UNACCEPTABLE).option;
 }

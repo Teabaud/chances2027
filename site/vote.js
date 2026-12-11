@@ -1,7 +1,5 @@
-import { caveat, elide, firstRoundOver, frDate, getScenario, inBlackout, isEarly, loadSummary, renderStatus, resolveScenario, scenarioTabs } from "./common.js";
-import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, decisiveChange, chanceOf, evaluate, makeData, mostLikely } from "./vote-logic.js?r2b";
-// ?r2b: makeData reads the one-bit run-off file; a browser still holding the old vote-logic.js (10 min on GitHub Pages)
-// would misread it, so the new code is fetched under its own address. Change the tag when makeData's input changes.
+import { caveat, elide, firstRoundOver, frDate, getScenario, inBlackout, isEarly, loadSummary, pctShort, renderStatus, resolveScenario, scenarioTabs } from "./common.js";
+import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, avoid, decisiveChange, chanceOf, evaluate, makeData, mostLikely, pctLevel, rankVotes, shownLevel } from "./vote-logic.js";
 
 // « Faire le test »: two questions (the planned vote, then what one thinks of each other candidate), then one answer,
 // then a guided track: share the test, put a reminder in one's calendar, then the main page. Each screen asks one thing and can be skipped.
@@ -80,7 +78,7 @@ const focusHeading = () => {
 
 // Back at the left edge, forward at the right, each with its arrow, as in most step-by-step forms. The arrows are
 // hidden from screen readers, which would read « flèche » before every label.
-const BACK = `<span aria-hidden="true">←</span> Retour`;
+const BACK = `<span aria-hidden="true">←</span> <span class="back-label">Retour</span>`;
 const fwd = (label) => `${label} <span aria-hidden="true">→</span>`;
 
 // « Retour » to the step just before is the browser's back, so the two never disagree
@@ -180,11 +178,11 @@ function pickRefused() {
 
 // ---------- the result ----------
 
-// Whole numbers everywhere: the polls are off by points, so a decimal claims a precision nobody has, and two figures
-// that read the same once rounded say « ne change pas ». A chance is never « 0 » or « 100 ».
-const pct = (p) => (p < 0.005 ? "moins de 1" : p > 0.995 ? "plus de 99" : String(Math.round(100 * p)));
-const avoid = (m) => ({ p: 1 - m.p, diff: -m.diff, se: m.se }); // « éviter » goes up when things improve
-const within = (m) => Math.abs(m.diff) <= 2 * m.se; // inside the simulation noise: « ne change pas »
+// Whole numbers, rounded as on the main page (pctLevel). Every comparison on this page is made on the figures as written
+// (shownLevel: the current vote's figure when the change is within the noise), so two figures that read the same always
+// say « ne change pas », and an arrow always sits next to a figure that differs.
+const pct = (p) => pctShort(p, { words: true });
+const lvl = (n) => pct(n / 100);
 
 // ▲ or ▼ alone on screen (the shape, not only the colour, says which way); read aloud as a word, since screen readers
 // say « triangle noir pointant vers le haut », or nothing
@@ -194,15 +192,15 @@ const arrow = (up) => `<span aria-hidden="true">${up ? "▲" : "▼"}</span><spa
 // `extra`: a candidate to show on its own line, or null (the likely winner when no other line covers them).
 function numbers(row, base, hasSupport, hasRefused, extra) {
   const line = (label, m, b, neutral = false) => {
-    const one = `<span class="fig">${pct(b.p)} <small>sur 100</small></span></li>`;
+    const was = pctLevel(b.p), now = shownLevel(m, b);
+    const one = `<span class="fig">${lvl(was)} <small>sur 100</small></span></li>`;
     if (row === base) return `<li><span class="what">${label}</span>${one}`;
-    // nothing changes: one figure, never « 3 → 3 ». Also when both figures read the same once written (« moins de 1 »,
-    // « plus de 99 »): an arrow between two identical figures says something changed that the reader cannot see.
-    if (within(m) || pct(m.p) === pct(b.p)) return `<li><span class="what">${label} <span class="dir same">ne change pas</span></span>${one}`;
+    // nothing changes on screen: one figure, never « 3 → 3 »
+    if (now === was) return `<li><span class="what">${label} <span class="dir same">ne change pas</span></span>${one}`;
     // an acceptable candidate's chances going up or down is neither good nor bad news for the visitor: no colour
-    const cls = neutral ? "" : m.diff > 0 ? "good" : "bad";
-    return `<li><span class="what">${label} <span class="dir ${cls}">${arrow(m.diff > 0)}</span></span>` +
-      `<span class="fig">${pct(b.p)} → <span class="${cls}">${pct(m.p)}</span> <small>sur 100</small></span></li>`;
+    const cls = neutral ? "" : now > was ? "good" : "bad";
+    return `<li><span class="what">${label} <span class="dir ${cls}">${arrow(now > was)}</span></span>` +
+      `<span class="fig">${lvl(was)} → <span class="${cls}">${lvl(now)}</span> <small>sur 100</small></span></li>`;
   };
   const items = [];
   if (hasRefused) items.push(line(`Chances d'éviter ${refusedNames()}`, avoid(row.unacc), avoid(base.unacc)));
@@ -215,27 +213,31 @@ function numbers(row, base, hasSupport, hasRefused, extra) {
 // what the votes are compared with: the favourite, or blank when there is none
 const mine = (current) => (current === ABSTAIN ? "votre choix actuel" : "votre candidat préféré");
 
-// only the figure with this vote: today's is on the « votre choix actuel » row, a « 98,1 → 97,9 » in every row confused readers
-const cell = (m) => {
-  const text = pct(m.p);
-  if (within(m) || text === pct(m.p - m.diff)) return text; // m.p - m.diff: today's figure, same rule as numbers()
-  return `<strong class="${m.diff > 0 ? "good" : "bad"}">${text} ${arrow(m.diff > 0)}</strong>`;
+// only the figure with this vote, compared with the current vote's row (b): « 98 → 97 » in every row confused readers
+const cell = (m, b) => {
+  const was = pctLevel(b.p), now = shownLevel(m, b);
+  return now === was ? lvl(now) : `<strong class="${now > was ? "good" : "bad"}">${lvl(now)} ${arrow(now > was)}</strong>`;
 };
 
-function table(res, current, hasSupport, hasRefused) {
+function table(res, current, groups, hasSupport, hasRefused) {
   const base = res.find((r) => r.option === current);
-  const sorted = [...res].sort((a, b) => b.score.p - a.score.p);
+  const sorted = rankVotes(res, current, groups); // the advice's own order: the advised vote is the first one allowed
   const head = `<tr><th>Vote</th>${hasRefused ? `<th class='num'>Chances d'éviter ${refusedNames()}, sur 100</th>` : ""}${hasSupport ? `<th class='num'>${supportChance()}, sur 100</th>` : ""}</tr>`;
   const body = sorted.map((r) => `<tr${r.option === current ? " class='better'" : ""}><td>${r.option === ABSTAIN ? "blanc ou abstention" : nameOfIdx(r.option)}${r.option === current ? ` (${mine(current)})` : ""}</td>` +
-    (hasRefused ? `<td class="num">${r.option === current ? pct(1 - base.unacc.p) : cell(avoid(r.unacc))}</td>` : "") +
-    (hasSupport ? `<td class="num">${r.option === current ? pct(base.support.p) : cell(r.support)}</td>` : "") + `</tr>`).join("");
+    (hasRefused ? `<td class="num">${cell(avoid(r.unacc), avoid(base.unacc))}</td>` : "") +
+    (hasSupport ? `<td class="num">${cell(r.support, base.support)}</td>` : "") + `</tr>`).join("");
   // the votes left out are named, with why: a candidate missing from « tous les votes » read as an error (user tests, Dec 2026)
   const shown = new Set(res.map((r) => r.option));
   const idx = (c) => sc().candidates.indexOf(c);
-  const rare = alpha().filter((c) => !shown.has(idx(c)) && groupOf(c.id) !== UNACCEPTABLE).map((c) => c.name);
-  const out = (rare.length ? `<p class="small muted">Pas dans le tableau : ${listNames(rare, `${rare.slice(0, -1).join(", ")} et ${rare.at(-1)}`)}, ` +
-      `qui ne vont presque jamais au second tour d'après les sondages. Voter pour ${rare.length > 1 ? "eux" : "ce candidat"} a le même effet que voter blanc.</p>` : "") +
-    (hasRefused ? `<p class="small muted">Les candidats inacceptables pour vous n'y sont pas non plus : l'outil ne les conseille jamais.</p>` : "");
+  const left = (refused) => alpha().filter((c) => !shown.has(idx(c)) && (groupOf(c.id) === UNACCEPTABLE) === refused).map((c) => c.name);
+  const rare = left(false), refused = left(true), all = (xs) => listNames(xs, `${xs.slice(0, -1).join(", ")} et ${xs.at(-1)}`);
+  const one = rare.length === 1, also = rare.length > 0;
+  const out = (also ? `<p class="small muted">Pas dans le tableau : ${all(rare)}, qui ne ${one ? "va" : "vont"} presque jamais au second tour ` +
+      `d'après les sondages. ${one ? "Ce vote a" : "Ces votes ont"} le même effet que voter blanc.</p>` : "") +
+    (refused.length === 1 ? `<p class="small muted">${refused[0]}, inacceptable pour vous, ${also ? "n'y est pas non plus" : "n'est pas dans le tableau"} : ` +
+      `l'outil ne conseille jamais un candidat inacceptable.</p>`
+      : refused.length ? `<p class="small muted">Les candidats inacceptables pour vous ${also ? "n'y sont pas non plus" : "ne sont pas dans le tableau"} : ` +
+      `l'outil ne les conseille jamais.</p>` : "");
   return `<details class="help"><summary>Comparer tous les votes</summary><p class="small muted">Chances sur 100 avec chaque vote. ▲ ou ▼ : plus ou moins qu'avec ${mine(current)}. ` +
     `Du meilleur au moins bon pour vous.</p><div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>${out}</details>`;
 }
@@ -302,7 +304,8 @@ function reminderPanel() {
   if (Date.now() >= at) return "";
   // the date before the buttons, so nobody has to add the event to find out when it rings
   const paris = (o) => new Date(at).toLocaleString("fr-FR", { ...o, timeZone: "Europe/Paris" });
-  const when = `<p class="small share-note">Un rappel le ${paris({ weekday: "long", day: "numeric", month: "long" })} à ${paris({ hour: "numeric" })}, dans votre agenda :</p>`;
+  const when = `<p class="small share-note">Un rappel le ${paris({ weekday: "long", day: "numeric", month: "long", year: "numeric" })} ` +
+    `à ${paris({ hour: "numeric" })} (heure de Paris), dans votre agenda :</p>`;
   const utc = (t) => new Date(t).toISOString().replace(/[-:]|\.\d{3}/g, "");
   const google = "https://calendar.google.com/calendar/render?action=TEMPLATE" +
     `&text=${encodeURIComponent("Refaire le test : votre vote peut-il changer l'élection ?")}` +
@@ -484,8 +487,10 @@ async function renderResult() {
     `<div><p>Une seule voix ne décide presque jamais d'une présidentielle, moins d'une fois sur dix millions. L'outil raisonne ` +
     `donc pour un groupe d'électeurs qui pensent comme vous et feraient le même choix, environ un million de personnes.` +
     // the same figure as the line above, so the reader never has to reconcile « 820 000 » with « un million »
-    (capped ? ` D'après les sondages, ${nameOfIdx(current)} en a moins : le groupe, ce sont alors tous ses électeurs, environ ${count}.` : "") + `</p></div></details>`;
-  const tail = ch ? `<div class="explain">${whyText(ch)}<p class="small muted">${like}</p>${million}<p class="small muted">${dated}</p></div>`
+    // moved is an average over the simulations: all the candidate's voters where they have fewer, a million elsewhere
+    (capped ? ` D'après les sondages, ${nameOfIdx(current)} n'a pas toujours autant d'électeurs : le groupe compte alors tous les siens. ` +
+      `En moyenne, il compte environ ${count} électeurs.` : "") + `</p></div></details>`;
+  const tail = ch ? `<div class="explain">${whyText(ch, groups)}<p class="small muted">${like}</p>${million}<p class="small muted">${dated}</p></div>`
     : (kept ? "" : `<p class="small muted">${like}</p>${million}`) + `<p class="small muted">${dated}</p>`;
 
   tool.innerHTML = nb(counter() + `<div class="reveal"><h1 tabindex="-1">${head}</h1>${slip}${instead}` +
@@ -493,7 +498,7 @@ async function renderResult() {
     `<div class="actions nav step-actions"><button type="button" class="btn quiet" data-go="refuse">${BACK}</button>` +
     `<button type="button" class="btn primary" data-go="share">${fwd("Suivant")}</button></div>`;
 
-  document.getElementById("detail-body").innerHTML = nb(listedLines() + table(res, current, hasSupport, hasRefused));
+  document.getElementById("detail-body").innerHTML = nb(listedLines() + table(res, current, groups, hasSupport, hasRefused));
   detail.hidden = false;
   wire(tool);
   // the strip goes under « Voir le détail », so it stays pinned at the bottom while the detail is read too, and
@@ -504,27 +509,37 @@ async function renderResult() {
 
 // Why the advice, in two steps a reader can check on the home page: how the newcomer's run-off chances move and whom
 // they most often push out, then who wins each of the two duels (the second step only when both duels were polled).
-// Before → after, never the gain alone: « 20 fois sur 100 » on its own read as a total.
-function whyText(ch) {
-  const E = nameOfIdx(ch.entered), L = nameOfIdx(ch.left);
+// Before → after, never the gain alone: « 20 fois sur 100 » on its own read as a total. Always in the visitor's own
+// terms: a duel is compared only when the comparison argues for the vote, never one whose better side they refuse.
+function whyText(ch, groups) {
+  const E = nameOfIdx(ch.entered), L = nameOfIdx(ch.left), refusedL = groups[ch.left] === UNACCEPTABLE;
   // « before » is the home page's figure, so the two pages never disagree: the browser's copy of the simulations is
   // rounded, which moves a few ties (26,49 here against 26,53 there read « 26 » and « 27 »). The gain stays the paired one.
   const before = sc().candidates[ch.entered].p_qualify, after = before + ch.after - ch.before;
-  const first = `<p>Avec ce choix, les chances ${elide("de", E)} d'aller au second tour passeraient ` +
-    `de ${pct(before)} à ${pct(after)} sur 100, le plus souvent en y prenant la place ${elide("de", L)}.`;
+  const move = pct(before) === pct(after) ? "augmenteraient un peu" : `passeraient de ${pct(before)} à ${pct(after)} sur 100`;
+  const first = `<p>Avec ce choix, les chances ${elide("de", E)} d'aller au second tour ${move}, le plus souvent en y prenant ` +
+    `la place ${elide("de", L)}${refusedL ? ", inacceptable pour vous" : ""}.`;
   const ids = sc().candidates.map((c) => c.id);
   // P(a wins a vs b) as published on the home page; null when that duel was never polled
   const wins = (a, b) => {
     const d = sc().duels.find((x) => (x.a === ids[a] && x.b === ids[b]) || (x.a === ids[b] && x.b === ids[a]));
     return !d || d.unpolled || d.p_a === null ? null : d.a === ids[a] ? d.p_a : 1 - d.p_a;
   };
-  const S = ch.stayed === null ? null : nameOfIdx(ch.stayed);
-  const pE = S && wins(ch.stayed, ch.entered), pL = S && wins(ch.stayed, ch.left);
+  const st = ch.stayed, S = st === null ? null : nameOfIdx(st);
+  const pE = S && wins(st, ch.entered), pL = S && wins(st, ch.left); // how often S wins each duel
   if (pE === null || pL === null || !S) return first + "</p>";
-  const [a, b] = [pct(pE), pct(pL)];
-  const more = a === b ? "autant de" : pE > pL ? "plus de" : "moins de";
-  return first + ` D'après les sondages, ${S} a ${more} chances de gagner contre ${E} (${a} fois sur 100)` +
-    ` que contre ${L} (${b} fois sur 100).</p>`;
+  const said = " D'après les sondages, ";
+  // the refused candidate leaving is the benefit; when the one who stays is refused too, how often the newcomer beats them
+  if (refusedL) return first + (groups[st] === UNACCEPTABLE ? `${said}face à ${S}, ${E} gagnerait ${pct(1 - pE)} fois sur 100.` : "") + "</p>";
+  // the two duels, from the side the visitor cares about, only when the newcomer's duel is the better one for them
+  const value = (x, p) => groups[st] * p + groups[x] * (1 - p);
+  if (value(ch.entered, pE) <= value(ch.left, pL)) return first + "</p>";
+  if (groups[st] < Math.max(groups[ch.entered], groups[ch.left])) {
+    return first + (pct(1 - pE) !== pct(1 - pL) && pE < pL
+      ? `${said}face à ${S}, ${E} gagnerait ${pct(1 - pE)} fois sur 100, et ${L} ${pct(1 - pL)} fois sur 100.` : "") + "</p>";
+  }
+  return first + (pct(pE) !== pct(pL) && pE > pL
+    ? `${said}${S} gagnerait ${pct(pE)} fois sur 100 contre ${E}, et ${pct(pL)} fois sur 100 contre ${L}.` : "") + "</p>";
 }
 
 function wire(box) {
@@ -551,6 +566,7 @@ function render() {
   renderStatus(summary);
   scenarioTabs(document.getElementById("scenarios"), summary, scen, restart);
   if (step !== "result") document.getElementById("detail").hidden = true;
+  document.getElementById("lineup").open = false; // left open, it pushed every later question below the fold
   if (step === "current") return pickCurrent();
   if (step === "refuse") return pickRefused();
   if (step === "share") return shareStep();

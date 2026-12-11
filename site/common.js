@@ -1,4 +1,5 @@
 // Shared helpers: data loading, wording of probabilities, scenario choice, tiny SVG helpers.
+import { pctLevel } from "./vote-logic.js";
 
 // « de » / « que » before a name: « d'Édouard Philippe », « qu'Éric Zemmour »
 export const elide = (word, name) => (/^[aeiouàâéèêîôû]/i.test(name) ? `${word.slice(0, -1)}'${name}` : `${word} ${name}`);
@@ -47,20 +48,17 @@ export async function loadSummary() {
   return res.json();
 }
 
-// « 33 chances sur 100 », never 0 or 100.
+// A chance on 100, the same rounding on every page (pctLevel, in vote-logic.js): a whole number, never 0 or 100.
+// « 33 chances sur 100 »
 export function chances(p) {
-  const pct = 100 * p;
-  if (pct < 1) return "moins de 1 chance sur 100";
-  if (pct > 99) return "plus de 99 chances sur 100";
-  const n = Math.round(pct);
-  return `${n} chance${n > 1 ? "s" : ""} sur 100`;
+  const n = pctLevel(p);
+  return n === 0 ? "moins de 1 chance sur 100" : n === 100 ? "plus de 99 chances sur 100" : `${n} chance${n > 1 ? "s" : ""} sur 100`;
 }
 
-export function pctShort(p) {
-  const pct = 100 * p;
-  if (pct < 1) return "<1";
-  if (pct > 99) return ">99";
-  return String(Math.round(pct));
+// « 33 », « <1 », « >99 » in tables and charts; « moins de 1 », « plus de 99 » in sentences
+export function pctShort(p, { words = false } = {}) {
+  const n = pctLevel(p);
+  return n === 0 ? (words ? "moins de 1" : "<1") : n === 100 ? (words ? "plus de 99" : ">99") : String(n);
 }
 
 export function frDate(iso) {
@@ -128,7 +126,9 @@ export function scenarioTabs(el, summary, current, onChange) {
   }
   // folded, the summary says which scenario the page uses and that it can be changed: « Liste de candidats : Marine
   // Le Pen, Attal + Philippe » read as a list of three candidates, and nobody looking for Bardella opened it (Dec 2026)
-  const label = el.closest("details")?.querySelector("summary");
+  const box = el.closest("details"), label = box?.querySelector("summary");
+  // a single line-up has nothing to choose: no heading that opens on an empty panel
+  if (box) box.hidden = !el.querySelector(".choice");
   // Each choice says what it rules out too: « avec Marine Le Pen et Philippe » still read as a list of two.
   if (label) {
     const and = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} et ${xs.at(-1)}` : xs[0]);
