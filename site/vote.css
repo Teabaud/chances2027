@@ -30,8 +30,27 @@
    thin: the faded strip took a quarter of a small screen with large text, and names showed through it (Dec 2026). */
 .step-actions { position: sticky; bottom: 0; margin: 0; padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); background: var(--page); border-top: 1px solid var(--rule); }
 @media (max-height: 520px) { .step-actions { position: static; } } /* a phone on its side: the bar would hide half the page */
-/* one row down to 320px: wrapped, « Retour » and the way on stacked into a bar twice as tall */
-@media (max-width: 400px) { .step-actions { flex-wrap: nowrap; gap: 8px; } .step-actions .btn { padding: 10px 12px; } }
+.step-actions:empty { display: none; } /* the first question moves on by itself: no empty band */
+/* one row down to 320px: wrapped, « Retour » and the way on stacked into a bar twice as tall. With large text the
+   label wraps inside its button instead of running past the screen's edge. */
+/* Large text on a small phone (the bar under 14 times the text size): « Retour » keeps only its arrow on screen,
+   still read aloud, so the way on fits on two lines instead of three. */
+.step-actions { container-type: inline-size; }
+@container (max-width: 14rem) { .back-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+@media (max-width: 400px) {
+  .step-actions { flex-wrap: nowrap; gap: 8px; }
+  .step-actions .btn { padding: 10px 12px; min-width: 0; text-align: center; }
+  .step-actions .btn.quiet { flex: none; padding-left: 4px; padding-right: 4px; }
+}
+/* the comparison table fits a small phone, large text included: long words in the headings are hyphenated, figures stay whole.
+   Cut off, its last column was never found (user tests, Dec 2026). */
+#detail table { font-size: 0.85rem; }
+#detail th { hyphens: auto; }
+#detail th, #detail td { padding: 6px 4px; }
+#detail th:first-child { width: 34%; } /* names wrap: the figures' columns get the room */
+/* with very large text, where the phone has no hyphenation either, a long heading word breaks rather than cut the table */
+#detail .scroll { container-type: inline-size; }
+@container (max-width: 12rem) { #detail th { overflow-wrap: anywhere; } }
 
 /* the result: the answer, the slip, one sentence, then sharing */
 .reveal { text-align: center; }
