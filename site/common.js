@@ -73,77 +73,49 @@ export function setScenario(s) {
   try { localStorage.setItem(SCENARIO_KEY, s); } catch { /* private mode: not remembered */ }
 }
 
-// Two rows of « pick one » buttons, nothing else to read: « Marine Le Pen · Jordan Bardella » (when a derived
-// scenario exists), then « Attal + Philippe · Attal · Philippe » (the ALTERNATIVES of model.py that each tested
-// line-up keeps; « Avec Philippe · Sans Philippe » when the polls left only one of them in the reference). Every tested line-up has its derived twin, so any button of one row combines with the other row.
+// One row of « pick one » buttons, nothing else to read: « Marine Le Pen · Jordan Bardella », when a derived scenario
+// exists. The other candidates are always the reference line-up's (owner's call, 2026-12-13: no other line-up).
 export function scenarioTabs(el, summary, current, onChange) {
-  const sc = summary.scenarios;
-  const cur = sc[current];
-  const base = cur.base ?? current;
-  const twin = (k) => Object.keys(sc).find((d) => sc[d].base === k);
   const ref = derivedKey(summary);
-  const [inRef, swapped] = ref ? sc[ref].swap : [];
-  const surname = (id) => nameOf(summary, summary.reference, id).split(" ").slice(1).join(" ");
-  // only the alternatives in today's reference: the polls can take one out (Attal, 2026-12-12), and an absent one
-  // has no name to show (an empty button, « et Philippe »)
-  const alts = (summary.constants.alternatives ?? []).filter((id) => sc[summary.reference].lineup.includes(id));
-  const altLabel = (k) => alts.length === 1 ? `${sc[k].lineup.includes(alts[0]) ? "Avec" : "Sans"} ${surname(alts[0])}`
-    : alts.filter((id) => sc[k].lineup.includes(id)).map(surname).join(" + ");
-  // the reference (every alternative) first, then alphabetical: no candidate comes first by our choice
-  const lineups = Object.keys(sc).filter((k) => !sc[k].derived)
-    .sort((a, b) => sc[b].reference - sc[a].reference || altLabel(a).localeCompare(altLabel(b), "fr"));
+  const box = el.closest("details"), label = box?.querySelector("summary");
   el.innerHTML = "";
-  // each row says what it asks: a bare row of names did not say what to click (Dec 2026 feedback)
-  const row = (name, items, question) => {
-    const q = document.createElement("p");
-    q.className = "small muted";
-    q.textContent = question;
-    el.append(q);
-    const wrap = document.createElement("div");
-    wrap.className = "choice";
-    wrap.setAttribute("role", "radiogroup");
-    wrap.setAttribute("aria-label", items.map((x) => x.label).join(" ou "));
-    for (const { key, label } of items) {
-      const opt = document.createElement("label");
-      opt.innerHTML = `<input type="radio" name="${name}"><span></span>`;
-      opt.querySelector("span").textContent = label;
-      const input = opt.querySelector("input");
-      input.checked = key === current;
-      input.onchange = () => { setScenario(scenarioToken(summary, key)); onChange(key); };
-      wrap.append(opt);
-    }
-    el.append(wrap);
-  };
-  if (ref) row("scen-rn", [
-    { key: base, label: nameOf(summary, summary.reference, inRef) },
-    { key: twin(base) ?? ref, label: nameOf(summary, ref, swapped) },
-  ], `Un seul des deux sera candidat\u202f: ${nameOf(summary, summary.reference, inRef)} ou ${nameOf(summary, ref, swapped)}\u202f?`);
-  if (lineups.length > 1 && alts.length) row("scen-lu", lineups.map((k) => ({ key: cur.derived ? twin(k) ?? k : k, label: altLabel(k) })),
-    alts.length === 1 ? `${surname(alts[0])} dans la liste, ou non\u202f?`
-      : `${alts.map(surname).join(" et ")}\u202f: ${alts.length === 2 ? "tous les deux candidats, ou un seul\u202f?" : "tous candidats, ou une partie\u202f?"}`);
-  if (cur.derived) {
+  if (box) box.hidden = !ref; // nothing to choose: no heading that opens on an empty panel
+  if (!ref) return;
+  const [inRef, swapped] = summary.scenarios[ref].swap;
+  const items = [
+    { key: summary.reference, label: nameOf(summary, summary.reference, inRef) },
+    { key: ref, label: nameOf(summary, ref, swapped) },
+  ];
+  // the row says what it asks: a bare row of names did not say what to click (Dec 2026 feedback)
+  const q = document.createElement("p");
+  q.className = "small muted";
+  q.textContent = `Un seul des deux sera candidat : ${items[0].label} ou ${items[1].label} ?`;
+  const wrap = document.createElement("div");
+  wrap.className = "choice";
+  wrap.setAttribute("role", "radiogroup");
+  wrap.setAttribute("aria-label", items.map((x) => x.label).join(" ou "));
+  for (const { key, label } of items) {
+    const opt = document.createElement("label");
+    opt.innerHTML = `<input type="radio" name="scen-rn"><span></span>`;
+    opt.querySelector("span").textContent = label;
+    const input = opt.querySelector("input");
+    input.checked = key === current;
+    input.onchange = () => { setScenario(scenarioToken(summary, key)); onChange(key); };
+    wrap.append(opt);
+  }
+  el.append(q, wrap);
+  if (summary.scenarios[current].derived) {
     const note = document.createElement("p");
     note.className = "small muted";
-    note.textContent = `Chiffres estimés : ils reprennent les sondages faits avec ${nameOf(summary, summary.reference, inRef)}, ` +
-      `corrigés de l'écart mesuré dans ${cur.delta_polls} sondages qui ont testé les deux noms.`;
+    note.textContent = `Chiffres estimés : ils reprennent les sondages faits avec ${items[0].label}, ` +
+      `corrigés de l'écart mesuré dans ${summary.scenarios[current].delta_polls} sondages qui ont testé les deux noms.`;
     el.append(note);
   }
   // folded, the summary says which scenario the page uses and that it can be changed: « Liste de candidats : Marine
-  // Le Pen, Attal + Philippe » read as a list of three candidates, and nobody looking for Bardella opened it (Dec 2026)
-  const box = el.closest("details"), label = box?.querySelector("summary");
-  // a single line-up has nothing to choose: no heading that opens on an empty panel
-  if (box) box.hidden = !el.querySelector(".choice");
-  // Each choice says what it rules out too: « avec Marine Le Pen et Philippe » still read as a list of two.
+  // Le Pen » did not say there was a choice, and nobody looking for Bardella opened it (Dec 2026)
   if (label) {
-    const and = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} et ${xs.at(-1)}` : xs[0]);
-    const parts = [...el.querySelectorAll(".choice")].map((g) => {
-      const on = g.querySelector("input:checked + span").textContent;
-      if (g.querySelector("input").name === "scen-rn") return `${on} plutôt que ${g.querySelector("input:not(:checked) + span").textContent}`;
-      if (alts.length === 1) return on.replace(/^(Avec|Sans) /, (w) => w.toLowerCase()); // « avec / sans Philippe »
-      const ins = on.split(" + "), outs = alts.map(surname).filter((n) => !ins.includes(n));
-      return outs.length ? `${and(ins)} sans ${and(outs)}` : `${and(ins)} ${ins.length === 2 ? "tous les deux" : "tous"} candidats`;
-    });
-    label.textContent = `Scénario : ${parts.join(", ")} `;
+    const [on, off] = summary.scenarios[current].derived ? [items[1], items[0]] : items;
+    label.textContent = `Scénario : ${on.label} plutôt que ${off.label} `;
     label.insertAdjacentHTML("beforeend", `<span class="change">(changer de scénario)</span>`);
   }
 }

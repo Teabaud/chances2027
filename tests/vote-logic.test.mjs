@@ -65,18 +65,10 @@ assert.notEqual(planningA([6000, 6000, 5000]), 0, "a refused planned vote is nev
   assert.equal(advise(evaluate(d, groups, 1, 0.02, [1, 2, ABSTAIN]), 1, groups), 1, "tie → planned vote");
 }
 
-// "reference" = the reference line-up; "alternative" = any other tested line-up offered today, or none.
-// Which line-ups are offered follows the polls (2026-12-12: a new poll took Attal out of the reference, no
-// alternative left), so no test names one.
-function scenarioKey(summary, which) {
-  if (which === "reference") return summary.reference;
-  return Object.keys(summary.scenarios).find((k) => !summary.scenarios[k].derived && !summary.scenarios[k].reference);
-}
-
-function load(which) {
+// the reference line-up, the only one offered (owner's call, 2026-12-13)
+function load() {
   const summary = JSON.parse(readFileSync("site/data/summary.json"));
-  const key = scenarioKey(summary, which);
-  if (!key) return null;
+  const key = summary.reference;
   const sc = summary.scenarios[key];
   const d = makeData(new Uint16Array(readFileSync(`site/data/r1_${key}.bin`).buffer.slice(0)),
     new Uint8Array(readFileSync(`site/data/r2b_${key}.bin`)), sc.candidates.length, sc.pairs.length, sc.pairs);
@@ -93,10 +85,8 @@ function roles(sc) {
 
 // The same option set and group sizes as the page. A persona gives { candidate index: group } and the favourite
 // (the page's Q1, counted as supported) or ABSTAIN.
-function run(which, persona) {
-  const loaded = load(which);
-  if (!loaded) return null;
-  const { summary, sc, d } = loaded;
+function run(persona) {
+  const { summary, sc, d } = load();
   const r = roles(sc);
   const [g, cur] = persona(r);
   const groups = sc.candidates.map((_, i) => g[i] ?? ACCEPTABLE);
@@ -107,7 +97,7 @@ function run(which, persona) {
 
 // Real simulations: the unperturbed baseline matches the published P(win), the leader refused, no vote cast.
 {
-  const { res, r, sc } = run("reference", (r) => [{ [r.fav]: UNACCEPTABLE }, ABSTAIN]);
+  const { res, r, sc } = run((r) => [{ [r.fav]: UNACCEPTABLE }, ABSTAIN]);
   const base = res.find((x) => x.option === ABSTAIN);
   assert.ok(Math.abs(base.unacc.p - sc.candidates[r.fav].p_win) < 0.01, "baseline matches published P(win) " +
     "(site/data/*.bin are git-ignored: if they predate summary.json, run « uv run pipeline/model.py » first)");
@@ -116,24 +106,20 @@ function run(which, persona) {
 // Voters by position in the race, as the page asks: the favourite (supported), then others supported or refused.
 // Never a refused candidate; the answer is the best score or equal to it within noise; the favourite is left only
 // for a measurable gain.
-for (const [label, which, persona] of [
-  ["abstainer refusing the favourite", "reference", (r) => [{ [r.fav]: UNACCEPTABLE }, ABSTAIN]],
-  ["favourite's supporter refusing the runner-up", "reference", (r) => [{ [r.fav]: SUPPORT, [r.second]: UNACCEPTABLE }, r.fav]],
-  ["runner-up's supporter refusing the favourite", "reference", (r) => [{ [r.second]: SUPPORT, [r.fav]: UNACCEPTABLE }, r.second]],
-  ["third's supporter refusing the two leaders", "reference",
+for (const [label, persona] of [
+  ["abstainer refusing the favourite", (r) => [{ [r.fav]: UNACCEPTABLE }, ABSTAIN]],
+  ["favourite's supporter refusing the runner-up", (r) => [{ [r.fav]: SUPPORT, [r.second]: UNACCEPTABLE }, r.fav]],
+  ["runner-up's supporter refusing the favourite", (r) => [{ [r.second]: SUPPORT, [r.fav]: UNACCEPTABLE }, r.second]],
+  ["third's supporter refusing the two leaders",
     (r) => [{ [r.third]: SUPPORT, [r.fav]: UNACCEPTABLE, [r.second]: UNACCEPTABLE }, r.third]],
-  ["last candidate's supporter refusing the favourite", "reference", (r) => [{ [r.last]: SUPPORT, [r.fav]: UNACCEPTABLE }, r.last]],
-  ["last candidate's supporter, no one refused", "reference", (r) => [{ [r.last]: SUPPORT }, r.last]],
-  ["several supported, the favourite refused", "reference",
+  ["last candidate's supporter refusing the favourite", (r) => [{ [r.last]: SUPPORT, [r.fav]: UNACCEPTABLE }, r.last]],
+  ["last candidate's supporter, no one refused", (r) => [{ [r.last]: SUPPORT }, r.last]],
+  ["several supported, the favourite refused",
     (r) => [{ [r.second]: SUPPORT, [r.third]: SUPPORT, [r.last]: SUPPORT, [r.fav]: UNACCEPTABLE }, r.last]],
-  ["last candidate's supporter refusing the favourite (alternative line-up)", "alternative",
-    (r) => [{ [r.last]: SUPPORT, [r.fav]: UNACCEPTABLE }, r.last]],
   // review Dec 2026: a supported candidate who changes nothing was advised as « à peine mieux » over no vote at all
-  ["undecided supporting the last candidate (alternative line-up)", "alternative", (r) => [{ [r.last]: SUPPORT }, ABSTAIN]],
+  ["undecided supporting the last candidate", (r) => [{ [r.last]: SUPPORT }, ABSTAIN]],
 ]) {
-  const ran = run(which, persona);
-  if (!ran) { console.log(`  ${label}: skipped, no ${which} line-up offered today`); continue; }
-  const { v, res, groups, cur } = ran;
+  const { v, res, groups, cur } = run(persona);
   const row = (o) => res.find((x) => x.option === o);
   if (v !== ABSTAIN) assert.notEqual(groups[v], UNACCEPTABLE, `${label}: advised a refused candidate`);
   const best = Math.max(...res.filter((x) => x.option === ABSTAIN || groups[x.option] !== UNACCEPTABLE).map((x) => x.score.p));
