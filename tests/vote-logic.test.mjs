@@ -98,11 +98,13 @@ function run(key, g, curId) {
   return { v, res, groups, cur, ids, I, N, sc };
 }
 
-// Real simulations: the unperturbed baseline matches the published P(win).
+// Real simulations: the unperturbed baseline matches the published P(win). The refused candidate is whoever
+// leads today, read from the data, so the test names no one.
 {
-  const { res, I, sc } = run("lepen", { "le-pen": UNACCEPTABLE }, "glucksmann");
-  const base = res.find((r) => r.option === I("glucksmann"));
-  assert.ok(Math.abs(base.unacc.p - sc.candidates[I("le-pen")].p_win) < 0.01, "baseline matches published P(win) " +
+  const leader = load("lepen").sc.candidates.reduce((a, b) => ((b.p_win ?? 0) > (a.p_win ?? 0) ? b : a));
+  const { res, I, sc } = run("lepen", { [leader.id]: UNACCEPTABLE }, "abstain");
+  const base = res.find((r) => r.option === ABSTAIN);
+  assert.ok(Math.abs(base.unacc.p - sc.candidates[I(leader.id)].p_win) < 0.01, "baseline matches published P(win) " +
     "(site/data/*.bin are git-ignored: if they predate summary.json, run « uv run pipeline/model.py » first)");
 }
 
