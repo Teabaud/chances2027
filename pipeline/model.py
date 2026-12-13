@@ -445,7 +445,13 @@ def summarise(sim: dict, avg, names: dict[str, str]) -> dict:
 
 def export_draws(sim: dict, scen: str) -> None:
     (np.round(sim["r1"] * 10000)).astype("<u2").tofile(OUT / f"r1_{scen}.bin")
-    (np.round(sim["r2"] * 10000)).astype("<u2").tofile(OUT / f"r2_{scen}.bin")
+    # the run-offs: only who wins each draw, one bit (1: the lower-indexed candidate of the pair), in draw-major order
+    # as site/vote-logic.js reads it. The vote share took 2 bytes where the test only asks « above 50 % ? »: 1.3 MB
+    # downloaded for 82 KB of answer. From the exact share, as summarise() counts the published winners, so the test's
+    # run-offs are the home page's (rounding to 2 bytes first gave a few draws in 10 000 to the other candidate).
+    # A new name (r2b_, not r2_): a page still holding the old code fails to load it (an odd-length 404 page) instead
+    # of misreading the bits.
+    np.packbits(sim["r2"].ravel() > 0.5, bitorder="little").tofile(OUT / f"r2b_{scen}.bin")
 
 
 def polls_table(used: pd.DataFrame) -> list[dict]:
@@ -494,7 +500,7 @@ def scenario_summary(sc: dict, sim: dict, names: dict[str, str]) -> dict:
 def main(asof: pd.Timestamp | None = None) -> None:
     asof = asof or pd.Timestamp(date.today())
     OUT.mkdir(parents=True, exist_ok=True)
-    for stale in OUT.glob("r?_*.bin"):  # the offered scenarios change from day to day
+    for stale in OUT.glob("r*_*.bin"):  # the offered scenarios change from day to day
         stale.unlink()
     polls = pd.read_csv(POLLS)
     names = candidate_names(polls)

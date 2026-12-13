@@ -200,6 +200,7 @@ select { font: inherit; padding: 10px; border-radius: 3px; border: 1px solid var
 /* explanations under charts, compact caveats */
 details.help { margin: 6px 0 14px; font-size: 0.88rem; color: var(--ink-2); }
 details.help > summary { padding: 11px 0; font-weight: 400; text-decoration: underline; text-underline-offset: 3px; }
+details[open] > summary .change { display: none; } /* open, the choices are right there */
 details.help > div { margin-top: 6px; }
 details.help p { margin: 4px 0; }
 

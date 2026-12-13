@@ -9,7 +9,7 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:title" content="Présidentielle 2027 : votre vote peut-il changer l'élection ?">
-<meta property="og:description" content="En moins d'une minute, d'après les sondages : votre meilleur vote au premier tour. Aucune donnée ne quitte votre appareil.">
+<meta property="og:description" content="En moins de 2 minutes, d'après les sondages : votre meilleur vote au premier tour. Aucune donnée ne quitte votre appareil.">
 <meta property="og:url" content="https://teabaud.github.io/chances2027/vote.html">
 <meta property="og:image" content="https://teabaud.github.io/chances2027/og.png">
 <meta property="og:image:width" content="1200">
@@ -27,7 +27,7 @@
 </nav></header>
 <main>
   <div id="status"></div>
-  <details class="help" id="lineup" hidden><summary>Liste de candidats</summary><div id="scenarios"></div></details>
+  <details class="help" id="lineup" hidden><summary>Scénario</summary><div id="scenarios"></div></details>
   <div id="tool" class="flow"><p class="muted step-count">Chargement… Si rien ne s'affiche, rechargez la page.</p></div>
 
   <details class="detail" id="detail" hidden>
@@ -37,8 +37,10 @@
   <details class="help">
     <summary>Comment l'outil choisit votre meilleur vote</summary>
     <div><p>Chaque issue reçoit une valeur : 2 si un candidat que vous soutenez gagne (votre candidat préféré en fait partie), 1 si c'est un candidat acceptable,
-      0 si c'est un candidat inacceptable pour vous. L'outil conseille le vote dont la valeur moyenne est la plus haute. Quand deux votes
-      font aussi bien, à la précision du calcul près, il garde votre candidat préféré. <a href="methode.html">La méthode en détail</a>.</p></div>
+      0 si c'est un candidat inacceptable pour vous. L'outil calcule la valeur moyenne de chaque vote. Il ne conseille
+      de changer de vote que pour un vote dont la valeur est plus haute de façon mesurable, au-delà de la précision du calcul, et qui
+      améliore de façon mesurable au moins un des chiffres affichés, même si l'arrondi ne change pas ce chiffre. Parmi ces votes, il conseille le meilleur,
+      ou, si d'autres font à peu près aussi bien, celui que vous préférez. <a href="methode.html">La méthode en détail</a>.</p></div>
   </details>
   <details class="help">
     <summary>Ce que l'outil ne prend pas en compte</summary>

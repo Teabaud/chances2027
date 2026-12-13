@@ -1,4 +1,5 @@
 // Shared helpers: data loading, wording of probabilities, scenario choice, tiny SVG helpers.
+import { pctLevel } from "./vote-logic.js";
 
 // « de » / « que » before a name: « d'Édouard Philippe », « qu'Éric Zemmour »
 export const elide = (word, name) => (/^[aeiouàâéèêîôû]/i.test(name) ? `${word.slice(0, -1)}'${name}` : `${word} ${name}`);
@@ -47,20 +48,17 @@ export async function loadSummary() {
   return res.json();
 }
 
-// « 33 chances sur 100 », never 0 or 100.
+// A chance on 100, the same rounding on every page (pctLevel, in vote-logic.js): a whole number, never 0 or 100.
+// « 33 chances sur 100 »
 export function chances(p) {
-  const pct = 100 * p;
-  if (pct < 1) return "moins de 1 chance sur 100";
-  if (pct > 99) return "plus de 99 chances sur 100";
-  const n = Math.round(pct);
-  return `${n} chance${n > 1 ? "s" : ""} sur 100`;
+  const n = pctLevel(p);
+  return n === 0 ? "moins de 1 chance sur 100" : n === 100 ? "plus de 99 chances sur 100" : `${n} chance${n > 1 ? "s" : ""} sur 100`;
 }
 
-export function pctShort(p) {
-  const pct = 100 * p;
-  if (pct < 1) return "<1";
-  if (pct > 99) return ">99";
-  return String(Math.round(pct));
+// « 33 », « <1 », « >99 » in tables and charts; « moins de 1 », « plus de 99 » in sentences
+export function pctShort(p, { words = false } = {}) {
+  const n = pctLevel(p);
+  return n === 0 ? (words ? "moins de 1" : "<1") : n === 100 ? (words ? "plus de 99" : ">99") : String(n);
 }
 
 export function frDate(iso) {
@@ -126,9 +124,23 @@ export function scenarioTabs(el, summary, current, onChange) {
       `corrigés de l'écart mesuré dans ${cur.delta_polls} sondages qui ont testé les deux noms.`;
     el.append(note);
   }
-  // folded, the summary still says which list the page uses
-  const label = el.closest("details")?.querySelector("summary");
-  if (label) label.textContent = `Liste de candidats : ${[...el.querySelectorAll("input:checked + span")].map((x) => x.textContent).join(", ")}`;
+  // folded, the summary says which scenario the page uses and that it can be changed: « Liste de candidats : Marine
+  // Le Pen, Attal + Philippe » read as a list of three candidates, and nobody looking for Bardella opened it (Dec 2026)
+  const box = el.closest("details"), label = box?.querySelector("summary");
+  // a single line-up has nothing to choose: no heading that opens on an empty panel
+  if (box) box.hidden = !el.querySelector(".choice");
+  // Each choice says what it rules out too: « avec Marine Le Pen et Philippe » still read as a list of two.
+  if (label) {
+    const and = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} et ${xs.at(-1)}` : xs[0]);
+    const parts = [...el.querySelectorAll(".choice")].map((g) => {
+      const on = g.querySelector("input:checked + span").textContent;
+      if (g.querySelector("input").name === "scen-rn") return `${on} plutôt que ${g.querySelector("input:not(:checked) + span").textContent}`;
+      const ins = on.split(" + "), outs = alts.map(surname).filter((n) => !ins.includes(n));
+      return outs.length ? `${and(ins)} sans ${and(outs)}` : `${and(ins)} ${ins.length === 2 ? "tous les deux" : "tous"} candidats`;
+    });
+    label.textContent = `Scénario : ${parts.join(", ")} `;
+    label.insertAdjacentHTML("beforeend", `<span class="change">(changer de scénario)</span>`);
+  }
 }
 
 // What a choice is saved as (preference, links): the reference scenarios by meaning, since their ids change when
@@ -195,7 +207,7 @@ function swapSentence(summary) {
   if (!k) return "";
   const [inRef, swapped] = summary.scenarios[k].swap;
   return ` Pour ${nameOf(summary, k, swapped)} à la place ${elide("de", nameOf(summary, summary.reference, inRef))}, ` +
-    `choisissez « ${nameOf(summary, k, swapped)} » dans la liste de candidats.`;
+    `choisissez « ${nameOf(summary, k, swapped)} » sous « Scénario ».`;
 }
 
 // One-line caveat that opens on click. Far from the vote: « ces chiffres bougeront encore ». Closer: « pas un sondage ».

@@ -1,15 +1,16 @@
 // Pure decision logic for « Faire le test » (no DOM). Works on the exported simulations:
-// r1: S×K first-round shares, r2: S×P second-round shares of the lower-indexed candidate of each pair.
+// r1: S×K first-round shares, r2: S×P second-round winners, 1 when the lower-indexed candidate of the pair wins.
 // A bloc of N voters "like you" moves from their current intention to another option; second-round
 // preferences are unchanged (same voters, already in the polls). Common random numbers throughout.
 
 export const ABSTAIN = -1;
 export const SUPPORT = 2, ACCEPTABLE = 1, UNACCEPTABLE = 0;
 
-export function makeData(r1u16, r2u16, K, P, pairs) {
+// r2bits: the run-off file, one bit per draw and pair, packed 8 to a byte, lowest bit first (pipeline/model.py)
+export function makeData(r1u16, r2bits, K, P, pairs) {
   const S = r1u16.length / K;
   const r1 = Float64Array.from(r1u16, (v) => v / 10000);
-  const r2 = Float64Array.from(r2u16, (v) => v / 10000);
+  const r2 = Uint8Array.from({ length: S * P }, (_, i) => (r2bits[i >> 3] >> (i & 7)) & 1);
   const pairIndex = new Int32Array(K * K).fill(-1);
   pairs.forEach(([i, j], n) => { pairIndex[i * K + j] = n; pairIndex[j * K + i] = n; });
   return { S, K, P, r1, r2, pairs, pairIndex };
@@ -41,7 +42,7 @@ export function winners(data, from, to, delta) {
   const out = new Int8Array(S);
   for (let s = 0; s < S; s++) {
     const a = top2[2 * s], b = top2[2 * s + 1], n = pairIndex[a * K + b], low = pairs[n][0];
-    out[s] = r2[s * P + n] > 0.5 ? low : (low === a ? b : a);
+    out[s] = r2[s * P + n] ? low : (low === a ? b : a);
   }
   return out;
 }
@@ -123,21 +124,63 @@ export function decisiveChange(data, from, to, delta) {
   return { share: changed / data.S, entered, left, swapShare: n / data.S, stayed, before: inBefore / data.S, after: inAfter / data.S };
 }
 
-// The advice: the vote with the best expected value (res = evaluate(...)). One objective, so one answer: no trade-off
-// left to the voter. Options whose score is within the simulation noise of the best (compared draw by draw) count as
-// equally good; among them, the one the user likes most: the planned vote if supported, another supported candidate,
-// the planned vote, an acceptable candidate, then blank/abstention. Never a refused candidate, even the planned one.
-// The size of the gain is for the wording, not here. Returns an option index or ABSTAIN.
+// A chance as every page writes it, on 100: a whole number, « <1 » as 0 and « >99 » as 100 (site/common.js words it).
+// Presentation only: the advice is decided on the exact figures, never on these.
+export const pctLevel = (p) => (p < 0.01 ? 0 : p > 0.99 ? 100 : Math.round(100 * p));
+
+// A change is measurable when it is more than twice its standard error, compared draw by draw with the current vote.
+export const measurable = (m) => Math.abs(m.diff) > 2 * m.se;
+export const avoid = (m) => ({ p: 1 - m.p, diff: -m.diff, se: m.se }); // « éviter » goes up when things improve
+
+// The votes that do better than the current one: measurably on the whole (expected value) and on at least one figure
+// the page shows (a supported candidate wins more often, or a refused one less often), so the table never lists a vote
+// above the current one without a ▲. sign -1: the votes that do worse, the same way (a ▼ on screen).
+function betterVotes(res, current, groups, sign = 1) {
+  const up = (r) => (groups.includes(SUPPORT) && sign * r.support.diff > 0 && measurable(r.support)) ||
+    (groups.includes(UNACCEPTABLE) && sign * r.unacc.diff < 0 && measurable(r.unacc));
+  return res.filter((r) => r.option !== current && sign * r.score.diff > 0 && measurable(r.score) && up(r));
+}
+
+// Among the better votes, those as good as the best one within the noise (compared draw by draw): a near-tie the day's
+// simulations cannot settle. It is settled by the visitor: a candidate they support, then an acceptable one, then
+// blank, then the exact value. Returns them in that order (the advice first), or [] when no vote does better.
+export function nearBest(res, current, groups) {
+  const better = betterVotes(res, current, groups).filter((r) => r.option === ABSTAIN || groups[r.option] !== UNACCEPTABLE);
+  if (!better.length) return [];
+  const top = better.reduce((a, b) => (b.score.p > a.score.p ? b : a)), value = Int8Array.from(groups);
+  const close = better.filter((r) => r === top || !measurable(paired(top.winners, r.winners, value)));
+  const rank = (o) => (o === ABSTAIN ? 0.5 : groups[o]);
+  return close.sort((a, b) => rank(b.option) - rank(a.option) || b.score.p - a.score.p);
+}
+
+// The advice (res = evaluate(...)): the current vote unless another does better (betterVotes), the visitor's pick of
+// the near-best ones if so (nearBest). A refused current vote is always left: for the best other vote, blank included.
+// One objective, so one answer: no trade-off left to the voter. The size of the gain is for the wording, not here.
+// Returns an option index or ABSTAIN.
 export function advise(res, current, groups) {
-  const rank = (o) => (o === current ? (o !== ABSTAIN && groups[o] === SUPPORT ? 3 : 1.5)
-    : o === ABSTAIN ? 0.5 : groups[o]);
-  const allowed = res.filter((r) => r.option === ABSTAIN || groups[r.option] !== UNACCEPTABLE);
-  const value = Int8Array.from(groups);
-  const top = allowed.reduce((a, b) => (b.score.p > a.score.p ? b : a));
-  const equal = allowed.filter((r) => {
-    if (r === top) return true;
-    const d = paired(top.winners, r.winners, value);
-    return Math.abs(d.diff) <= 2 * d.se;
-  });
-  return equal.sort((a, b) => rank(b.option) - rank(a.option) || b.score.p - a.score.p)[0].option;
+  const near = nearBest(res, current, groups);
+  if (near.length) return near[0].option;
+  if (current === ABSTAIN || groups[current] !== UNACCEPTABLE) return current;
+  return res.filter((r) => r.option === ABSTAIN || groups[r.option] !== UNACCEPTABLE).reduce((a, b) => (b.score.p > a.score.p ? b : a)).option;
+}
+
+// The comparison table's groups, top to bottom: 4 the advice, 3 the other votes that do better, 2 the votes that do
+// neither clearly better nor clearly worse, 0 those that do worse (betterVotes with sign -1, so with a ▼ on screen).
+// The groups compare each vote with the current one, as the arrows do, never two other votes with each other. A
+// vote within the noise of the current one shares its group: a group lower, its figures, a point higher by rounding,
+// read as a contradiction (user tests, Dec 2026). A favourite heads its group; without a favourite, blank is only the
+// point of comparison, never a choice: it comes last in it, so it never heads votes that show the same figures.
+export function rankKey(res, current, groups) {
+  const better = new Set(betterVotes(res, current, groups)), worse = new Set(betterVotes(res, current, groups, -1));
+  const first = advise(res, current, groups);
+  return (r) => (r.option === first && r.option !== current ? 4 : better.has(r) ? 3
+    : worse.has(r) ? 0 : 2);
+}
+// Only the groups are an order: inside one, two votes are often within the noise of each other, or apart by less than
+// the rounding, and an order by exact value read as a contradiction of the figures on screen (user tests, Dec 2026). So
+// inside a group: the favourite, supported candidates, acceptable, blank, then `order` (the table's alphabetical one);
+// blank as the point of comparison last.
+export function rankVotes(res, current, groups, order = (o) => o) {
+  const key = rankKey(res, current, groups), pref = (o) => (o === current ? (o === ABSTAIN ? -1 : 3) : o === ABSTAIN ? 0.5 : groups[o]);
+  return [...res].sort((a, b) => key(b) - key(a) || pref(b.option) - pref(a.option) || order(a.option) - order(b.option));
 }

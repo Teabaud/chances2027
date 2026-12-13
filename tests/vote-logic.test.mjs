@@ -1,7 +1,10 @@
 // Run: node tests/vote-logic.test.mjs  (checks the « Mon vote » logic on a toy case and on the real simulations)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, decisiveChange, chanceOf, evaluate, makeData, mostLikely } from "../site/vote-logic.js";
+import { ABSTAIN, ACCEPTABLE, SUPPORT, UNACCEPTABLE, advise, decisiveChange, chanceOf, evaluate, makeData, measurable, mostLikely, pctLevel } from "../site/vote-logic.js";
+
+// the run-off file as the pipeline writes it: one bit per share, set when the lower-indexed candidate gets over 50 %
+const bits = (shares) => { const b = new Uint8Array(Math.ceil(shares.length / 8)); shares.forEach((v, i) => { if (v > 5000) b[i >> 3] |= 1 << (i & 7); }); return b; };
 
 const SHARE = 0.02; // group of voters « like you », as in site/vote.js
 
@@ -14,7 +17,7 @@ const SHARE = 0.02; // group of voters « like you », as in site/vote.js
     r1.set([4000, 3000 + tilt, 3000 - tilt], s * K);
     r2.set([4000, 6000, 5000], s * 3);                 // A vs B: A 40 → B wins; A vs C: A 60 → A wins
   }
-  const d = makeData(r1, r2, K, 3, pairs);
+  const d = makeData(r1, bits(r2), K, 3, pairs);
   const groups = [UNACCEPTABLE, SUPPORT, ACCEPTABLE];
   const res = evaluate(d, groups, 2, 0.02, [1, 2, ABSTAIN]);
   assert.equal(advise(res, 2, groups), 1, "moving to B stops A and lets a supported candidate win");
@@ -43,7 +46,7 @@ function planningA(r2) {
     r2u.set(r2, s * 3);
   }
   const groups = [UNACCEPTABLE, SUPPORT, ACCEPTABLE];
-  return advise(evaluate(makeData(r1, r2u, K, 3, pairs), groups, 0, 0.02, [0, 1, 2, ABSTAIN]), 0, groups);
+  return advise(evaluate(makeData(r1, bits(r2u), K, 3, pairs), groups, 0, 0.02, [0, 1, 2, ABSTAIN]), 0, groups);
 }
 // A loses to both B and C: B wins its run-off (2) where C would (1) → the supported candidate.
 assert.equal(planningA([4000, 4000, 5000]), 1, "supported candidate when it stops A as well");
@@ -58,7 +61,7 @@ assert.notEqual(planningA([6000, 6000, 5000]), 0, "a refused planned vote is nev
   const r1 = new Uint16Array(S * K), r2 = new Uint16Array(S * 3);
   for (let s = 0; s < S; s++) { r1.set([4000, 3500, 2500], s * K); r2.set([3000, 3000, 5000], s * 3); }
   const groups = [UNACCEPTABLE, ACCEPTABLE, ACCEPTABLE];
-  const d = makeData(r1, r2, K, 3, pairs);
+  const d = makeData(r1, bits(r2), K, 3, pairs);
   assert.equal(advise(evaluate(d, groups, 1, 0.02, [1, 2, ABSTAIN]), 1, groups), 1, "tie → planned vote");
 }
 
@@ -76,7 +79,7 @@ function load(name) {
   if (!key) return null;
   const sc = summary.scenarios[key];
   const d = makeData(new Uint16Array(readFileSync(`site/data/r1_${key}.bin`).buffer.slice(0)),
-    new Uint16Array(readFileSync(`site/data/r2_${key}.bin`).buffer.slice(0)), sc.candidates.length, sc.pairs.length, sc.pairs);
+    new Uint8Array(readFileSync(`site/data/r2b_${key}.bin`)), sc.candidates.length, sc.pairs.length, sc.pairs);
   const ids = sc.candidates.map((c) => c.id);
   return { summary, sc, d, ids, I: (x) => ids.indexOf(x) };
 }
@@ -119,6 +122,8 @@ for (const [label, key, g, curId] of [
   ["left voter planning Tondelier (alternative line-up)", "alternative", { tondelier: SUPPORT, "le-pen": UNACCEPTABLE, zemmour: UNACCEPTABLE }, "tondelier"],
   ["older link: several supported", "lepen",
     { glucksmann: SUPPORT, melenchon: SUPPORT, roussel: SUPPORT, tondelier: SUPPORT, "le-pen": UNACCEPTABLE, zemmour: UNACCEPTABLE }, "tondelier"],
+  // review Dec 2026: a supported candidate who changes nothing was advised as « à peine mieux » over no vote at all
+  ["undecided supporting Arthaud (sans Attal)", "sans Attal", { arthaud: SUPPORT }, "abstain"],
 ]) {
   const ran = run(key, g, curId);
   if (!ran) { console.log(`  ${label}: skipped, no ${key} scenario offered today`); continue; }
@@ -127,13 +132,23 @@ for (const [label, key, g, curId] of [
   if (v !== ABSTAIN) assert.notEqual(groups[v], UNACCEPTABLE, `${label}: advised a refused candidate`);
   const best = Math.max(...res.filter((r) => r.option === ABSTAIN || groups[r.option] !== UNACCEPTABLE).map((r) => r.score.p));
   assert.ok(best - row(v).score.p < 0.02, `${label}: ${N(v)} is far from the best score`);
-  if (v !== cur && (cur === ABSTAIN || groups[cur] !== UNACCEPTABLE) && groups[v] !== SUPPORT) {
-    const r = row(v);
-    assert.ok(r.score.diff > 2 * r.score.se, `${label}: left the planned vote within noise`);
+  // the planned vote is left only for a measurable gain; then for the exact best of the better votes, or for one the
+  // visitor likes more that the simulations cannot tell apart from it (a near-tie)
+  const allowed = (o) => o === ABSTAIN || groups[o] !== UNACCEPTABLE;
+  if (allowed(cur)) {
+    const better = res.filter((r) => allowed(r.option) && r.option !== cur && r.score.diff > 0 && measurable(r.score));
+    if (!better.length) assert.equal(v, cur, `${label}: left the planned vote without a measurable gain`);
+    else {
+      const best = better.reduce((a, b) => (b.score.p > a.score.p ? b : a)).option, g = (o) => (o === ABSTAIN ? 0.5 : groups[o]);
+      assert.ok(better.some((r) => r.option === v), `${label}: advised a vote that is not measurably better`);
+      assert.ok(v === best || g(v) > g(best), `${label}: left the exact best for a vote the visitor does not prefer`);
+    }
   }
   // ponytail: no expected names here, the real simulations change daily; fixed outcomes live in the toy cases above
   console.log(`  ${label}: → ${N(v)}`);
 }
+// one rounding for every page: never « 0 » or « 100 », whatever the float
+assert.deepEqual([0.0049, 0.0099, 0.01, 0.4999, 0.5, 0.99, 0.995, 0.9951].map(pctLevel), [0, 0, 1, 50, 50, 99, 100, 100]);
 console.log("vote-logic tests ok");
 
 // Saved choices and links: the reference scenarios are kept by meaning and follow the reference when it changes.
