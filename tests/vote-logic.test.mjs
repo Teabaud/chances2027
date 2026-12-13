@@ -65,89 +65,93 @@ assert.notEqual(planningA([6000, 6000, 5000]), 0, "a refused planned vote is nev
   assert.equal(advise(evaluate(d, groups, 1, 0.02, [1, 2, ABSTAIN]), 1, groups), 1, "tie → planned vote");
 }
 
-// "lepen" = the reference scenario; "alternative" = any other tested Le Pen line-up offered today, or none.
+// "reference" = the reference line-up; "alternative" = any other tested line-up offered today, or none.
 // Which line-ups are offered follows the polls (2026-12-12: a new poll took Attal out of the reference, no
-// alternative left), so no test may name one.
-function scenarioKey(summary, name) {
-  if (name === "lepen") return summary.reference;
+// alternative left), so no test names one.
+function scenarioKey(summary, which) {
+  if (which === "reference") return summary.reference;
   return Object.keys(summary.scenarios).find((k) => !summary.scenarios[k].derived && !summary.scenarios[k].reference);
 }
 
-function load(name) {
+function load(which) {
   const summary = JSON.parse(readFileSync("site/data/summary.json"));
-  const key = scenarioKey(summary, name);
+  const key = scenarioKey(summary, which);
   if (!key) return null;
   const sc = summary.scenarios[key];
   const d = makeData(new Uint16Array(readFileSync(`site/data/r1_${key}.bin`).buffer.slice(0)),
     new Uint8Array(readFileSync(`site/data/r2b_${key}.bin`)), sc.candidates.length, sc.pairs.length, sc.pairs);
-  const ids = sc.candidates.map((c) => c.id);
-  return { summary, sc, d, ids, I: (x) => ids.indexOf(x) };
+  return { summary, sc, d };
 }
 
-// The same option set and group sizes as the page.
-function run(key, g, curId) {
-  const loaded = load(key);
+// Roles, not names: who leads or trails comes from the day's simulations. A named candidate can leave the line-up
+// (the lookup then gave -1 and the test ran on garbage), and the public build log must not pair parties with advice.
+function roles(sc) {
+  const c = sc.candidates, win = (i) => c[i].p_win ?? 0; // no P(win) without run-off polls
+  const byWin = [...c.keys()].sort((a, b) => win(b) - win(a) || c[b].p_qualify - c[a].p_qualify);
+  return { fav: byWin[0], second: byWin[1], third: byWin[2], last: byWin.at(-1) };
+}
+
+// The same option set and group sizes as the page. A persona gives { candidate index: group } and the favourite
+// (the page's Q1, counted as supported) or ABSTAIN.
+function run(which, persona) {
+  const loaded = load(which);
   if (!loaded) return null;
-  const { summary, sc, d, ids, I } = loaded;
-  const groups = ids.map((id) => g[id] ?? ACCEPTABLE);
-  const cur = curId === "abstain" ? ABSTAIN : I(curId);
-  const opts = [...ids.keys()].filter((i) => i === cur || groups[i] === SUPPORT || (sc.candidates[i].p_qualify >= 0.005 && groups[i] !== UNACCEPTABLE)).concat(ABSTAIN);
+  const { summary, sc, d } = loaded;
+  const r = roles(sc);
+  const [g, cur] = persona(r);
+  const groups = sc.candidates.map((_, i) => g[i] ?? ACCEPTABLE);
+  const opts = [...sc.candidates.keys()].filter((i) => i === cur || groups[i] === SUPPORT || (sc.candidates[i].p_qualify >= 0.005 && groups[i] !== UNACCEPTABLE)).concat(ABSTAIN);
   const res = evaluate(d, groups, cur, SHARE / summary.electorate.expressed_r1, opts);
-  const v = advise(res, cur, groups);
-  const N = (o) => (o === null ? "—" : o === ABSTAIN ? "blanc" : ids[o]);
-  return { v, res, groups, cur, ids, I, N, sc };
+  return { v: advise(res, cur, groups), res, groups, cur, r, sc };
 }
 
-// Real simulations: the unperturbed baseline matches the published P(win). The refused candidate is whoever
-// leads today, read from the data, so the test names no one.
+// Real simulations: the unperturbed baseline matches the published P(win), the leader refused, no vote cast.
 {
-  const leader = load("lepen").sc.candidates.reduce((a, b) => ((b.p_win ?? 0) > (a.p_win ?? 0) ? b : a));
-  const { res, I, sc } = run("lepen", { [leader.id]: UNACCEPTABLE }, "abstain");
-  const base = res.find((r) => r.option === ABSTAIN);
-  assert.ok(Math.abs(base.unacc.p - sc.candidates[I(leader.id)].p_win) < 0.01, "baseline matches published P(win) " +
+  const { res, r, sc } = run("reference", (r) => [{ [r.fav]: UNACCEPTABLE }, ABSTAIN]);
+  const base = res.find((x) => x.option === ABSTAIN);
+  assert.ok(Math.abs(base.unacc.p - sc.candidates[r.fav].p_win) < 0.01, "baseline matches published P(win) " +
     "(site/data/*.bin are git-ignored: if they predate summary.json, run « uv run pipeline/model.py » first)");
 }
 
-// Personas across the spectrum, as the page asks: the planned vote is the favourite, plus refused candidates.
-// Never a refused candidate; the answer is the best score or equal to it within noise; the planned vote is left only
-// when another vote is measurably better.
-for (const [label, key, g, curId] of [
-  ["abstainer refusing Mélenchon", "lepen", { melenchon: UNACCEPTABLE }, "abstain"],
-  ["LFI", "lepen", { melenchon: SUPPORT, "le-pen": UNACCEPTABLE }, "melenchon"],
-  ["PS", "lepen", { glucksmann: SUPPORT, "le-pen": UNACCEPTABLE, zemmour: UNACCEPTABLE }, "glucksmann"],
-  ["Renaissance", "lepen", { attal: SUPPORT, "le-pen": UNACCEPTABLE, melenchon: UNACCEPTABLE }, "attal"],
-  ["LR", "lepen", { retailleau: SUPPORT, melenchon: UNACCEPTABLE }, "retailleau"],
-  ["RN", "lepen", { "le-pen": SUPPORT, melenchon: UNACCEPTABLE }, "le-pen"],
-  ["Reconquête", "lepen", { zemmour: SUPPORT, melenchon: UNACCEPTABLE, glucksmann: UNACCEPTABLE }, "zemmour"],
-  ["Philippe voter, no one refused", "lepen", { philippe: SUPPORT }, "philippe"],
-  ["planning Le Pen, refusing her, nothing supported", "lepen", { "le-pen": UNACCEPTABLE }, "le-pen"],
-  ["left voter planning Tondelier (alternative line-up)", "alternative", { tondelier: SUPPORT, "le-pen": UNACCEPTABLE, zemmour: UNACCEPTABLE }, "tondelier"],
-  ["older link: several supported", "lepen",
-    { glucksmann: SUPPORT, melenchon: SUPPORT, roussel: SUPPORT, tondelier: SUPPORT, "le-pen": UNACCEPTABLE, zemmour: UNACCEPTABLE }, "tondelier"],
+// Voters by position in the race, as the page asks: the favourite (supported), then others supported or refused.
+// Never a refused candidate; the answer is the best score or equal to it within noise; the favourite is left only
+// for a measurable gain.
+for (const [label, which, persona] of [
+  ["abstainer refusing the favourite", "reference", (r) => [{ [r.fav]: UNACCEPTABLE }, ABSTAIN]],
+  ["favourite's supporter refusing the runner-up", "reference", (r) => [{ [r.fav]: SUPPORT, [r.second]: UNACCEPTABLE }, r.fav]],
+  ["runner-up's supporter refusing the favourite", "reference", (r) => [{ [r.second]: SUPPORT, [r.fav]: UNACCEPTABLE }, r.second]],
+  ["third's supporter refusing the two leaders", "reference",
+    (r) => [{ [r.third]: SUPPORT, [r.fav]: UNACCEPTABLE, [r.second]: UNACCEPTABLE }, r.third]],
+  ["last candidate's supporter refusing the favourite", "reference", (r) => [{ [r.last]: SUPPORT, [r.fav]: UNACCEPTABLE }, r.last]],
+  ["last candidate's supporter, no one refused", "reference", (r) => [{ [r.last]: SUPPORT }, r.last]],
+  ["several supported, the favourite refused", "reference",
+    (r) => [{ [r.second]: SUPPORT, [r.third]: SUPPORT, [r.last]: SUPPORT, [r.fav]: UNACCEPTABLE }, r.last]],
+  ["last candidate's supporter refusing the favourite (alternative line-up)", "alternative",
+    (r) => [{ [r.last]: SUPPORT, [r.fav]: UNACCEPTABLE }, r.last]],
   // review Dec 2026: a supported candidate who changes nothing was advised as « à peine mieux » over no vote at all
-  ["undecided supporting Arthaud (sans Attal)", "sans Attal", { arthaud: SUPPORT }, "abstain"],
+  ["undecided supporting the last candidate (alternative line-up)", "alternative", (r) => [{ [r.last]: SUPPORT }, ABSTAIN]],
 ]) {
-  const ran = run(key, g, curId);
-  if (!ran) { console.log(`  ${label}: skipped, no ${key} scenario offered today`); continue; }
-  const { v, res, groups, cur, N } = ran;
-  const row = (o) => res.find((r) => r.option === o);
+  const ran = run(which, persona);
+  if (!ran) { console.log(`  ${label}: skipped, no ${which} line-up offered today`); continue; }
+  const { v, res, groups, cur } = ran;
+  const row = (o) => res.find((x) => x.option === o);
   if (v !== ABSTAIN) assert.notEqual(groups[v], UNACCEPTABLE, `${label}: advised a refused candidate`);
-  const best = Math.max(...res.filter((r) => r.option === ABSTAIN || groups[r.option] !== UNACCEPTABLE).map((r) => r.score.p));
-  assert.ok(best - row(v).score.p < 0.02, `${label}: ${N(v)} is far from the best score`);
+  const best = Math.max(...res.filter((x) => x.option === ABSTAIN || groups[x.option] !== UNACCEPTABLE).map((x) => x.score.p));
+  assert.ok(best - row(v).score.p < 0.02, `${label}: the advised vote is far from the best score`);
   // the planned vote is left only for a measurable gain; then for the exact best of the better votes, or for one the
   // visitor likes more that the simulations cannot tell apart from it (a near-tie)
   const allowed = (o) => o === ABSTAIN || groups[o] !== UNACCEPTABLE;
   if (allowed(cur)) {
-    const better = res.filter((r) => allowed(r.option) && r.option !== cur && r.score.diff > 0 && measurable(r.score));
+    const better = res.filter((x) => allowed(x.option) && x.option !== cur && x.score.diff > 0 && measurable(x.score));
     if (!better.length) assert.equal(v, cur, `${label}: left the planned vote without a measurable gain`);
     else {
-      const best = better.reduce((a, b) => (b.score.p > a.score.p ? b : a)).option, g = (o) => (o === ABSTAIN ? 0.5 : groups[o]);
-      assert.ok(better.some((r) => r.option === v), `${label}: advised a vote that is not measurably better`);
-      assert.ok(v === best || g(v) > g(best), `${label}: left the exact best for a vote the visitor does not prefer`);
+      const top = better.reduce((a, b) => (b.score.p > a.score.p ? b : a)).option, g = (o) => (o === ABSTAIN ? 0.5 : groups[o]);
+      assert.ok(better.some((x) => x.option === v), `${label}: advised a vote that is not measurably better`);
+      assert.ok(v === top || g(v) > g(top), `${label}: left the exact best for a vote the visitor does not prefer`);
     }
   }
-  // ponytail: no expected names here, the real simulations change daily; fixed outcomes live in the toy cases above
-  console.log(`  ${label}: → ${N(v)}`);
+  // ponytail: no names in or out, the real simulations change daily; fixed outcomes live in the toy cases above
+  console.log(`  ${label}: ok, ${v === cur ? "keeps the planned vote" : "another vote"}`);
 }
 // one rounding for every page: never « 0 » or « 100 », whatever the float
 assert.deepEqual([0.0049, 0.0099, 0.01, 0.4999, 0.5, 0.99, 0.995, 0.9951].map(pctLevel), [0, 0, 1, 50, 50, 99, 100, 100]);

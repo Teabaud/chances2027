@@ -75,7 +75,7 @@ export function setScenario(s) {
 
 // Two rows of « pick one » buttons, nothing else to read: « Marine Le Pen · Jordan Bardella » (when a derived
 // scenario exists), then « Attal + Philippe · Attal · Philippe » (the ALTERNATIVES of model.py that each tested
-// line-up keeps). Every tested line-up has its derived twin, so any button of one row combines with the other row.
+// line-up keeps; « Avec Philippe · Sans Philippe » when the polls left only one of them in the reference). Every tested line-up has its derived twin, so any button of one row combines with the other row.
 export function scenarioTabs(el, summary, current, onChange) {
   const sc = summary.scenarios;
   const cur = sc[current];
@@ -83,9 +83,12 @@ export function scenarioTabs(el, summary, current, onChange) {
   const twin = (k) => Object.keys(sc).find((d) => sc[d].base === k);
   const ref = derivedKey(summary);
   const [inRef, swapped] = ref ? sc[ref].swap : [];
-  const surname = (id) => nameOf(summary, summary.reference, id).split(" ").slice(1).join(" "); // alternatives are in the reference
-  const alts = summary.constants.alternatives ?? [];
-  const altLabel = (k) => alts.filter((id) => sc[k].lineup.includes(id)).map(surname).join(" + ");
+  const surname = (id) => nameOf(summary, summary.reference, id).split(" ").slice(1).join(" ");
+  // only the alternatives in today's reference: the polls can take one out (Attal, 2026-12-12), and an absent one
+  // has no name to show (an empty button, « et Philippe »)
+  const alts = (summary.constants.alternatives ?? []).filter((id) => sc[summary.reference].lineup.includes(id));
+  const altLabel = (k) => alts.length === 1 ? `${sc[k].lineup.includes(alts[0]) ? "Avec" : "Sans"} ${surname(alts[0])}`
+    : alts.filter((id) => sc[k].lineup.includes(id)).map(surname).join(" + ");
   // the reference (every alternative) first, then alphabetical: no candidate comes first by our choice
   const lineups = Object.keys(sc).filter((k) => !sc[k].derived)
     .sort((a, b) => sc[b].reference - sc[a].reference || altLabel(a).localeCompare(altLabel(b), "fr"));
@@ -116,7 +119,8 @@ export function scenarioTabs(el, summary, current, onChange) {
     { key: twin(base) ?? ref, label: nameOf(summary, ref, swapped) },
   ], `Un seul des deux sera candidat\u202f: ${nameOf(summary, summary.reference, inRef)} ou ${nameOf(summary, ref, swapped)}\u202f?`);
   if (lineups.length > 1 && alts.length) row("scen-lu", lineups.map((k) => ({ key: cur.derived ? twin(k) ?? k : k, label: altLabel(k) })),
-    `${alts.map(surname).join(" et ")}\u202f: ${alts.length === 2 ? "tous les deux candidats, ou un seul\u202f?" : "tous candidats, ou une partie\u202f?"}`);
+    alts.length === 1 ? `${surname(alts[0])} dans la liste, ou non\u202f?`
+      : `${alts.map(surname).join(" et ")}\u202f: ${alts.length === 2 ? "tous les deux candidats, ou un seul\u202f?" : "tous candidats, ou une partie\u202f?"}`);
   if (cur.derived) {
     const note = document.createElement("p");
     note.className = "small muted";
@@ -135,6 +139,7 @@ export function scenarioTabs(el, summary, current, onChange) {
     const parts = [...el.querySelectorAll(".choice")].map((g) => {
       const on = g.querySelector("input:checked + span").textContent;
       if (g.querySelector("input").name === "scen-rn") return `${on} plutôt que ${g.querySelector("input:not(:checked) + span").textContent}`;
+      if (alts.length === 1) return on.replace(/^(Avec|Sans) /, (w) => w.toLowerCase()); // « avec / sans Philippe »
       const ins = on.split(" + "), outs = alts.map(surname).filter((n) => !ins.includes(n));
       return outs.length ? `${and(ins)} sans ${and(outs)}` : `${and(ins)} ${ins.length === 2 ? "tous les deux" : "tous"} candidats`;
     });
