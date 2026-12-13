@@ -45,10 +45,6 @@
  "constants": {
   "window_days": 45,
   "min_lineup_pollsters": 3,
-  "alternatives": [
-   "attal",
-   "philippe"
-  ],
   "late_days": 14,
   "blackout": [
    [
