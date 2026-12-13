@@ -70,14 +70,9 @@ def test_no_look_ahead() -> None:
         assert np.allclose(a[k]["avg"].shares, b[k]["avg"].shares), f"{k}: shares depend on future polls"
 
 
-def test_lineup_id_ignores_the_reference() -> None:
+def test_lineup_id_ignores_the_order() -> None:
     lineup = [c for c in REF if c != "attal"]
     assert model.lineup_id(lineup) == model.lineup_id(list(reversed(lineup)))
-    sc = by_key(model.build_scenarios(POLLS, REF, ASOF, NAMES))
-    other_ref = [c for c in REF if c != "philippe"]
-    sc2 = by_key(model.build_scenarios(POLLS, other_ref, ASOF, NAMES))
-    shared = set(sc) & set(sc2) - {k for k in sc if k.startswith("sw-")}
-    assert shared, "the same line-up must keep the same id when the reference changes"
 
 
 def test_pollster_counts_are_honest() -> None:
@@ -91,15 +86,13 @@ def test_pollster_counts_are_honest() -> None:
             assert s["n_pollsters"] == model.pollsters_testing(POLLS, s["lineup"], ASOF), s["key"]
 
 
-def test_offered_lineups_are_the_reference_and_one_alternative_out() -> None:
-    """Owner's design (2026-12-10): « Attal + Philippe · Attal · Philippe », each also with the other RN name."""
+def test_offered_scenarios_are_the_reference_and_its_twin() -> None:
+    """Owner's call (2026-12-13): Le Pen or Bardella, always on the reference line-up; no other line-up."""
     day = pd.Timestamp("2026-12-09")
     ref = model.reference_lineup(POLLS, day)
     sc = model.build_scenarios(POLLS, ref, day, NAMES)
-    tested = [s for s in sc if not s["derived"]]
-    assert {frozenset(set(ref) - set(s["lineup"])) for s in tested} == {frozenset(), frozenset({"attal"}), frozenset({"philippe"})}
-    twins = {s["base"] for s in sc if s["derived"]}
-    assert twins == {s["key"] for s in tested}, "every tested line-up must have its Bardella twin"
+    assert [(s["derived"], s["reference"]) for s in sc] == [(False, True), (True, True)]
+    assert sc[1]["base"] == sc[0]["key"]
 
 
 def test_missing_bardella_pairs_fail_loudly() -> None:
@@ -181,28 +174,13 @@ def test_no_second_round_polls_still_publishes_without_win_chances() -> None:
     json.dumps(s, allow_nan=False)
 
 
-def test_a_failing_alternative_line_up_is_skipped() -> None:
-    real = model.r1_average
-
-    def flaky(polls: pd.DataFrame, lineup: list[str], *rest):
-        if sorted(lineup) != sorted(REF):
-            raise ValueError("boom")
-        return real(polls, lineup, *rest)
-
-    model.r1_average = flaky
-    try:
-        sc = model.build_scenarios(POLLS, REF, ASOF, NAMES, derived=False)
-    finally:
-        model.r1_average = real
-    assert [s["reference"] for s in sc] == [True]
-
 def test_a_scenario_failing_in_simulation_is_dropped() -> None:
-    """The 2026-11-18 crash was in the simulation of one alternative line-up: it must not stop the others."""
-    scenarios = model.build_scenarios(POLLS, REF, ASOF, NAMES, derived=False)
+    """The 2026-11-18 crash was in the simulation of one scenario: it must not stop the others."""
+    scenarios = model.build_scenarios(POLLS, REF, ASOF, NAMES)
     real = model.simulate_scenario
 
     def flaky(sc: dict, *rest) -> dict:
-        if not sc["reference"]:
+        if sc["derived"]:
             raise IndexError("proxy table")
         return real(sc, *rest)
 
@@ -211,7 +189,8 @@ def test_a_scenario_failing_in_simulation_is_dropped() -> None:
         done = model.simulate_all(scenarios, *model.load_params(), np.random.default_rng(0), NAMES)
     finally:
         model.simulate_scenario = real
-    assert len(scenarios) > 1 and [sc["reference"] for sc, _, _ in done] == [True]
+    assert len(scenarios) > 1 and [sc["derived"] for sc, _, _ in done] == [False]
+
 
 def test_publication_gate() -> None:
     """Legal blackout (loi 77-808) on both rounds; never republish R1 chances after the vote; nothing after 2 May."""
@@ -227,7 +206,6 @@ def test_publication_gate() -> None:
     assert not frozen(t(2027, 4, 19, 7), True)
     assert frozen(t(2027, 5, 1, 12), True)
     assert frozen(t(2027, 5, 3, 7), True), "nothing is published after the second round"
-
 
 
 def test_calendar_reminder_comes_the_evening_before_the_blackout() -> None:

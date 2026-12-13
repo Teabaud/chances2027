@@ -43,11 +43,8 @@ TURNOUT_EXPRESSED_R1, TURNOUT_EXPRESSED_R2 = 0.72, 0.63
 MODEL_SD_FLOOR = 0.15  # logit; error of a strength-model estimate for an unpolled pair
 QUANTILES = [0.05, 0.1, 0.5, 0.9, 0.95]
 REFERENCE_COVERAGE = 0.5  # in the reference line-up if in ≥ half the recent R1 hypotheses, pollsters weighted equally
-MIN_LINEUP_POLLSTERS = 3  # an alternative line-up is offered only if this many pollsters tested it recently
+MIN_LINEUP_POLLSTERS = 3  # a history point from fewer pollsters is drawn dashed (site/home.js)
 MIN_DELTA_POLLS = 3  # the derived scenario needs this many polls that tested both SWAP names
-# The visitor can take one of these out of the reference line-up (site: « Attal + Philippe · Attal · Philippe »),
-# each line-up offered only while MIN_LINEUP_POLLSTERS tested it. Which candidates: the owner's call (2026-12-10).
-ALTERNATIVES: tuple[str, ...] = ("attal", "philippe")
 # One RN candidate is estimated from the polls of the other: whichever the polls cover is in the reference line-up,
 # the other is derived. Set to None once the candidacy is settled.
 SWAP: tuple[str, str] | None = ("le-pen", "bardella")
@@ -195,22 +192,6 @@ def lineup_id(lineup: list[str]) -> str:
     return "lu-" + hashlib.sha1(",".join(sorted(lineup)).encode()).hexdigest()[:8]
 
 
-def lineup_label(lineup: list[str], reference: list[str], names: dict[str, str]) -> str:
-    """Short label vs the reference, surnames only: 'avec Hollande, sans Glucksmann, sans Attal'."""
-    surname = lambda c: names.get(c, c).split(" ", 1)[-1]  # 'Marine Le Pen' -> 'Le Pen'
-    return ", ".join(
-        [f"avec {surname(c)}" for c in lineup if c not in reference]
-        + [f"sans {surname(c)}" for c in reference if c not in lineup]
-    )
-
-
-def tested_lineups(r1: pd.DataFrame, reference: list[str], asof: pd.Timestamp) -> list[list[str]]:
-    """The reference line-up, then the reference without one of ALTERNATIVES, for each such line-up tested by
-    ≥ MIN_LINEUP_POLLSTERS pollsters recently."""
-    without = [[c for c in reference if c != alt] for alt in ALTERNATIVES if alt in reference]
-    return [reference] + [lu for lu in without if pollsters_testing(r1, lu, asof) >= MIN_LINEUP_POLLSTERS]
-
-
 def reference_lineup(polls: pd.DataFrame, asof: pd.Timestamp) -> list[str]:
     """Candidates in at least REFERENCE_COVERAGE of the R1 hypotheses of the last R1_WINDOW_DAYS, each pollster
     weighing the same however many hypotheses it tests. Computed, not hand-picked: who runs is not our call."""
@@ -241,7 +222,7 @@ def build_scenarios(
     only: list[list[str]] | None = None,
     derived: bool = True,
 ) -> list[dict]:
-    """Every scenario for one date, from the polls published by then (no look-ahead): each tested line-up (or the
+    """Every scenario for one date, from the polls published by then (no look-ahead): the reference line-up (or the
     given `only` line-ups, for the history backfill), plus the reference line-up with the other SWAP name, derived
     from the polls of the first (R1 and R2) shifted by the gap measured in polls that tested both. Too few such
     polls: no derived scenario."""
@@ -251,17 +232,11 @@ def build_scenarios(
     polled = r2_averages(r2, asof, (R2_DATE - asof).days).assign(extra_sd=0.0)
     out = []
     d2 = (R2_DATE - asof).days
-    for lineup in only if only is not None else tested_lineups(r1, reference, asof):
+    # ponytail: the reference line-up only (owner's call, 2026-12-13): offer other line-ups when there is a need
+    for lineup in only if only is not None else [reference]:
         is_ref = sorted(lineup) == sorted(reference)
-        try:
-            avg = r1_average(r1, lineup, asof, d1)
-            n_pollsters = pollsters_testing(r1, lineup, asof)
-        except Exception as err:  # one odd line-up must not take the others down; the reference must not fail
-            if is_ref:
-                raise
-            if only is None:  # today's run only: past dates would repeat the same warning every day
-                warn(f"line-up {lineup_label(lineup, reference, names)} skipped: {err!r}")
-            continue
+        avg = r1_average(r1, lineup, asof, d1)
+        n_pollsters = pollsters_testing(r1, lineup, asof)
         if avg.polls.empty:
             continue
         out.append(
@@ -278,7 +253,7 @@ def build_scenarios(
                 "n_pollsters": n_pollsters,
                 "delta_polls": None,
                 "base": None,
-                "label": "Liste de référence" if is_ref else lineup_label(lineup, reference, names),
+                "label": "Liste de référence",
             }
         )
     pair = swap_pair(reference)
@@ -536,7 +511,6 @@ def main(asof: pd.Timestamp | None = None) -> None:
         "constants": {
             "window_days": R1_WINDOW_DAYS,
             "min_lineup_pollsters": MIN_LINEUP_POLLSTERS,
-            "alternatives": list(ALTERNATIVES),
             "late_days": backtest["late_days"],
             "blackout": [[a.isoformat(), b.isoformat()] for a, b in BLACKOUT],
         },
