@@ -62,17 +62,18 @@ assert.notEqual(planningA([6000, 6000, 5000]), 0, "a refused planned vote is nev
   assert.equal(advise(evaluate(d, groups, 1, 0.02, [1, 2, ABSTAIN]), 1, groups), 1, "tie → planned vote");
 }
 
-// "lepen" = the reference scenario; any other name = the Le Pen line-up with that label (e.g. "sans Attal")
+// "lepen" = the reference scenario; "alternative" = any other tested Le Pen line-up offered today, or none.
+// Which line-ups are offered follows the polls (2026-12-12: a new poll took Attal out of the reference, no
+// alternative left), so no test may name one.
 function scenarioKey(summary, name) {
   if (name === "lepen") return summary.reference;
-  const key = Object.keys(summary.scenarios).find((k) => !summary.scenarios[k].derived && summary.scenarios[k].label === name);
-  assert.ok(key, `no scenario labelled ${name}`);
-  return key;
+  return Object.keys(summary.scenarios).find((k) => !summary.scenarios[k].derived && !summary.scenarios[k].reference);
 }
 
 function load(name) {
   const summary = JSON.parse(readFileSync("site/data/summary.json"));
   const key = scenarioKey(summary, name);
+  if (!key) return null;
   const sc = summary.scenarios[key];
   const d = makeData(new Uint16Array(readFileSync(`site/data/r1_${key}.bin`).buffer.slice(0)),
     new Uint16Array(readFileSync(`site/data/r2_${key}.bin`).buffer.slice(0)), sc.candidates.length, sc.pairs.length, sc.pairs);
@@ -82,7 +83,9 @@ function load(name) {
 
 // The same option set and group sizes as the page.
 function run(key, g, curId) {
-  const { summary, sc, d, ids, I } = load(key);
+  const loaded = load(key);
+  if (!loaded) return null;
+  const { summary, sc, d, ids, I } = loaded;
   const groups = ids.map((id) => g[id] ?? ACCEPTABLE);
   const cur = curId === "abstain" ? ABSTAIN : I(curId);
   const opts = [...ids.keys()].filter((i) => i === cur || groups[i] === SUPPORT || (sc.candidates[i].p_qualify >= 0.005 && groups[i] !== UNACCEPTABLE)).concat(ABSTAIN);
@@ -113,11 +116,13 @@ for (const [label, key, g, curId] of [
   ["Reconquête", "lepen", { zemmour: SUPPORT, melenchon: UNACCEPTABLE, glucksmann: UNACCEPTABLE }, "zemmour"],
   ["Philippe voter, no one refused", "lepen", { philippe: SUPPORT }, "philippe"],
   ["planning Le Pen, refusing her, nothing supported", "lepen", { "le-pen": UNACCEPTABLE }, "le-pen"],
-  ["left voter planning Tondelier (sans Attal)", "sans Attal", { tondelier: SUPPORT, "le-pen": UNACCEPTABLE, zemmour: UNACCEPTABLE }, "tondelier"],
+  ["left voter planning Tondelier (alternative line-up)", "alternative", { tondelier: SUPPORT, "le-pen": UNACCEPTABLE, zemmour: UNACCEPTABLE }, "tondelier"],
   ["older link: several supported", "lepen",
     { glucksmann: SUPPORT, melenchon: SUPPORT, roussel: SUPPORT, tondelier: SUPPORT, "le-pen": UNACCEPTABLE, zemmour: UNACCEPTABLE }, "tondelier"],
 ]) {
-  const { v, res, groups, cur, N } = run(key, g, curId);
+  const ran = run(key, g, curId);
+  if (!ran) { console.log(`  ${label}: skipped, no ${key} scenario offered today`); continue; }
+  const { v, res, groups, cur, N } = ran;
   const row = (o) => res.find((r) => r.option === o);
   if (v !== ABSTAIN) assert.notEqual(groups[v], UNACCEPTABLE, `${label}: advised a refused candidate`);
   const best = Math.max(...res.filter((r) => r.option === ABSTAIN || groups[r.option] !== UNACCEPTABLE).map((r) => r.score.p));
