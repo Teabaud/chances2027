@@ -193,19 +193,19 @@ def test_a_scenario_failing_in_simulation_is_dropped() -> None:
 
 
 def test_publication_gate() -> None:
-    """Legal blackout (loi 77-808) on both rounds; never republish R1 chances after the vote; nothing after 2 May."""
+    """Legal blackout (loi 77-808) on both rounds; never republish R1 chances after the vote; nothing after 25 April."""
     from blackout import PARIS, frozen
 
     def t(*a: int) -> datetime:
         return datetime(*a, tzinfo=PARIS)
 
-    assert not frozen(t(2027, 4, 16, 17, 59), False)
-    assert frozen(t(2027, 4, 16, 18, 0), False)
-    assert frozen(t(2027, 4, 17, 12), True)
-    assert frozen(t(2027, 4, 19, 7), False), "no results entered: never republish R1 chances after the vote"
-    assert not frozen(t(2027, 4, 19, 7), True)
-    assert frozen(t(2027, 5, 1, 12), True)
-    assert frozen(t(2027, 5, 3, 7), True), "nothing is published after the second round"
+    assert not frozen(t(2027, 4, 9, 17, 59), False)
+    assert frozen(t(2027, 4, 9, 18, 0), False)
+    assert frozen(t(2027, 4, 10, 12), True)
+    assert frozen(t(2027, 4, 12, 7), False), "no results entered: never republish R1 chances after the vote"
+    assert not frozen(t(2027, 4, 12, 7), True)
+    assert frozen(t(2027, 4, 24, 12), True)
+    assert frozen(t(2027, 4, 26, 7), True), "nothing is published after the second round"
 
 
 def test_calendar_reminder_comes_the_evening_before_the_blackout() -> None:
@@ -344,7 +344,7 @@ def test_backfill_skips_a_past_date_that_fails() -> None:
 
 def test_r2_scenario_with_no_run_off_poll_in_the_window() -> None:
     """Between rounds with no head-to-head in the last 120 days the reference scenario crashed (review M1)."""
-    sc = model.build_r2_scenario(POLLS, ["le-pen", "philippe"], [30.0, 20.0], pd.Timestamp("2027-04-19"), NAMES)
+    sc = model.build_r2_scenario(POLLS, ["le-pen", "philippe"], [30.0, 20.0], pd.Timestamp("2027-04-12"), NAMES)
     p1, p2, rn = model.load_params()
     s = model.summarise(model.simulate_scenario(sc, p1, p2, rn, np.random.default_rng(0)), sc["avg"], NAMES)
     assert all(c["p_win"] is None for c in s["candidates"])
