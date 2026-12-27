@@ -1,4 +1,4 @@
-# Copy to data/results.toml on election night (18 April 2027), once the Interior Ministry gives the two finalists,
+# Copy to data/results.toml on election night (11 April 2027), once the Interior Ministry gives the two finalists,
 # then push: the next daily run publishes the second-round forecast. Until then the site keeps the pre-vote numbers,
 # with a banner saying the first round has taken place. Ids as in data/polls.csv (column « candidate »).
 [r1]

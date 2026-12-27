@@ -5,9 +5,10 @@ CALSCALE:GREGORIAN
 METHOD:PUBLISH
 BEGIN:VEVENT
 UID:rappel-premier-tour-2027@teabaud.github.io
-DTSTAMP:20261210T120000Z
-DTSTART:20270415T170000Z
-DTEND:20270415T171500Z
+DTSTAMP:20261227T120000Z
+SEQUENCE:1
+DTSTART:20270408T170000Z
+DTEND:20270408T171500Z
 SUMMARY:Refaire le test : votre vote peut-il changer l'élection ?
 DESCRIPTION:Les sondages bougent jusqu'au bout. Refaites le test avec les d
  erniers chiffres\, avant qu'il ne ferme vendredi à 18 h (la loi interdit 
