@@ -45,7 +45,7 @@ jobs:
       - name: Version the site's own files
         if: steps.guard.outputs.frozen == 'false'
         run: sed -i -E "s/(\"(\.\/)?[a-z-]+\.(js|css))\"/\1?v=${GITHUB_SHA::8}\"/g" site/*.html site/*.js
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: steps.guard.outputs.frozen == 'false'
         with:
           path: site
